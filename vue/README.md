@@ -49,5 +49,5 @@ serializes.
 
 ## License
 
-Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
-[MIT license](LICENSE-MIT) at your option.
+Licensed under either of [Apache License, Version 2.0](https://github.com/rsansores/magic_certifications/blob/main/LICENSE-APACHE) or
+[MIT license](https://github.com/rsansores/magic_certifications/blob/main/LICENSE-MIT) at your option.
