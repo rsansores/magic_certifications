@@ -59,15 +59,18 @@ fn versions() -> [Version; 2] {
     second.content.syllabus.push(Item::Quiz(
         Quiz::new("advanced", "Beyond the basics", 1)
             .description("For those who use the app every day.")
-            .question(Question::new(
-                "both",
-                "Which are true?",
-                [
-                    Choice::new("a", "The first", true),
-                    Choice::new("b", "The second", true),
-                    Choice::new("c", "Neither", false),
-                ],
-            )),
+            .question(
+                Question::new(
+                    "both",
+                    "Which are true?",
+                    [
+                        Choice::new("a", "The first", true),
+                        Choice::new("b", "The second", true),
+                        Choice::new("c", "Neither", false),
+                    ],
+                )
+                .multiple(),
+            ),
     ));
     [first, second]
 }
@@ -229,8 +232,16 @@ fn the_package_refuses_what_the_crate_refuses() {
         ("no correct choice", |c| {
             quiz(c).questions[1].choices[0].correct = false
         }),
-        ("two correct choices", |c| {
+        ("two correct choices of a single-choice question", |c| {
             quiz(c).questions[1].choices[1].correct = true
+        }),
+        ("two correct choices of a multiple-choice question", |c| {
+            quiz(c).questions[1].multiple = true;
+            quiz(c).questions[1].choices[1].correct = true;
+        }),
+        ("no correct choice of a multiple-choice question", |c| {
+            quiz(c).questions[1].multiple = true;
+            quiz(c).questions[1].choices[0].correct = false;
         }),
         ("a choice's key another has", |c| {
             quiz(c).questions[0].choices[1].key = "yes".into()

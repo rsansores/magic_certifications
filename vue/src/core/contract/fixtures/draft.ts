@@ -32,6 +32,7 @@ export default {
           {
             "key": "q1",
             "text": "Question q1?",
+            "multiple": false,
             "choices": [
               {
                 "key": "yes",
@@ -48,6 +49,7 @@ export default {
           {
             "key": "q2",
             "text": "Question q2?",
+            "multiple": false,
             "choices": [
               {
                 "key": "yes",
@@ -64,6 +66,7 @@ export default {
           {
             "key": "q3",
             "text": "Question q3?",
+            "multiple": false,
             "choices": [
               {
                 "key": "yes",
@@ -89,6 +92,7 @@ export default {
           {
             "key": "both",
             "text": "Which are true?",
+            "multiple": true,
             "choices": [
               {
                 "key": "a",

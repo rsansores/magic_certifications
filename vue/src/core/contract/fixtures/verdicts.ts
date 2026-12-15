@@ -41,6 +41,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -57,6 +58,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -73,6 +75,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -121,6 +124,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -137,6 +141,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -153,6 +158,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -207,6 +213,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -223,6 +230,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -239,6 +247,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -287,6 +296,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -303,6 +313,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -319,6 +330,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -373,6 +385,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -389,6 +402,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -405,6 +419,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -453,6 +468,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -469,6 +485,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -485,6 +502,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -533,6 +551,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -549,6 +568,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -565,6 +585,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -619,6 +640,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -635,6 +657,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -651,6 +674,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -699,6 +723,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -715,6 +740,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -731,6 +757,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -785,6 +812,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -801,6 +829,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -817,6 +846,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -871,6 +901,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -887,6 +918,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -903,6 +935,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -957,6 +990,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -973,6 +1007,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -989,6 +1024,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -1037,6 +1073,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -1053,6 +1090,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -1069,6 +1107,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -1123,6 +1162,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -1139,6 +1179,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -1155,6 +1196,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -1209,6 +1251,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -1225,6 +1268,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -1241,6 +1285,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -1295,6 +1340,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -1311,6 +1357,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -1327,6 +1374,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -1381,6 +1429,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -1397,6 +1446,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -1413,6 +1463,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -2896,6 +2947,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -2912,6 +2964,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -2928,6 +2981,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -2982,6 +3036,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -2998,6 +3053,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -3014,6 +3070,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -3068,6 +3125,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -3084,6 +3142,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -3100,6 +3159,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -3154,6 +3214,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -3170,6 +3231,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -3186,6 +3248,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -3234,6 +3297,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -3250,6 +3314,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -3266,6 +3331,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -3320,6 +3386,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -3336,6 +3403,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -3352,6 +3420,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -3406,6 +3475,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -3422,6 +3492,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -3438,6 +3509,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -3492,6 +3564,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -3508,6 +3581,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -3524,6 +3598,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -3578,6 +3653,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -3594,6 +3670,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -3610,6 +3687,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -3664,6 +3742,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -3680,6 +3759,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -3696,6 +3776,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -3750,6 +3831,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -3766,6 +3848,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -3782,6 +3865,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -3836,6 +3920,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -3852,6 +3937,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -3868,6 +3954,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -3922,6 +4009,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -3938,6 +4026,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -3954,6 +4043,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -4002,6 +4092,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -4018,6 +4109,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -4034,6 +4126,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -4125,6 +4218,7 @@ export default [
                 }
               ],
               "key": "q0",
+              "multiple": false,
               "text": "Question q0?"
             },
             {
@@ -4141,6 +4235,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -4157,6 +4252,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -4173,6 +4269,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             },
             {
@@ -4189,6 +4286,7 @@ export default [
                 }
               ],
               "key": "q4",
+              "multiple": false,
               "text": "Question q4?"
             },
             {
@@ -4205,6 +4303,7 @@ export default [
                 }
               ],
               "key": "q5",
+              "multiple": false,
               "text": "Question q5?"
             },
             {
@@ -4221,6 +4320,7 @@ export default [
                 }
               ],
               "key": "q6",
+              "multiple": false,
               "text": "Question q6?"
             },
             {
@@ -4237,6 +4337,7 @@ export default [
                 }
               ],
               "key": "q7",
+              "multiple": false,
               "text": "Question q7?"
             },
             {
@@ -4253,6 +4354,7 @@ export default [
                 }
               ],
               "key": "q8",
+              "multiple": false,
               "text": "Question q8?"
             },
             {
@@ -4269,6 +4371,7 @@ export default [
                 }
               ],
               "key": "q9",
+              "multiple": false,
               "text": "Question q9?"
             },
             {
@@ -4285,6 +4388,7 @@ export default [
                 }
               ],
               "key": "q10",
+              "multiple": false,
               "text": "Question q10?"
             },
             {
@@ -4301,6 +4405,7 @@ export default [
                 }
               ],
               "key": "q11",
+              "multiple": false,
               "text": "Question q11?"
             },
             {
@@ -4317,6 +4422,7 @@ export default [
                 }
               ],
               "key": "q12",
+              "multiple": false,
               "text": "Question q12?"
             },
             {
@@ -4333,6 +4439,7 @@ export default [
                 }
               ],
               "key": "q13",
+              "multiple": false,
               "text": "Question q13?"
             },
             {
@@ -4349,6 +4456,7 @@ export default [
                 }
               ],
               "key": "q14",
+              "multiple": false,
               "text": "Question q14?"
             },
             {
@@ -4365,6 +4473,7 @@ export default [
                 }
               ],
               "key": "q15",
+              "multiple": false,
               "text": "Question q15?"
             },
             {
@@ -4381,6 +4490,7 @@ export default [
                 }
               ],
               "key": "q16",
+              "multiple": false,
               "text": "Question q16?"
             },
             {
@@ -4397,6 +4507,7 @@ export default [
                 }
               ],
               "key": "q17",
+              "multiple": false,
               "text": "Question q17?"
             },
             {
@@ -4413,6 +4524,7 @@ export default [
                 }
               ],
               "key": "q18",
+              "multiple": false,
               "text": "Question q18?"
             },
             {
@@ -4429,6 +4541,7 @@ export default [
                 }
               ],
               "key": "q19",
+              "multiple": false,
               "text": "Question q19?"
             },
             {
@@ -4445,6 +4558,7 @@ export default [
                 }
               ],
               "key": "q20",
+              "multiple": false,
               "text": "Question q20?"
             },
             {
@@ -4461,6 +4575,7 @@ export default [
                 }
               ],
               "key": "q21",
+              "multiple": false,
               "text": "Question q21?"
             },
             {
@@ -4477,6 +4592,7 @@ export default [
                 }
               ],
               "key": "q22",
+              "multiple": false,
               "text": "Question q22?"
             },
             {
@@ -4493,6 +4609,7 @@ export default [
                 }
               ],
               "key": "q23",
+              "multiple": false,
               "text": "Question q23?"
             },
             {
@@ -4509,6 +4626,7 @@ export default [
                 }
               ],
               "key": "q24",
+              "multiple": false,
               "text": "Question q24?"
             },
             {
@@ -4525,6 +4643,7 @@ export default [
                 }
               ],
               "key": "q25",
+              "multiple": false,
               "text": "Question q25?"
             },
             {
@@ -4541,6 +4660,7 @@ export default [
                 }
               ],
               "key": "q26",
+              "multiple": false,
               "text": "Question q26?"
             },
             {
@@ -4557,6 +4677,7 @@ export default [
                 }
               ],
               "key": "q27",
+              "multiple": false,
               "text": "Question q27?"
             },
             {
@@ -4573,6 +4694,7 @@ export default [
                 }
               ],
               "key": "q28",
+              "multiple": false,
               "text": "Question q28?"
             },
             {
@@ -4589,6 +4711,7 @@ export default [
                 }
               ],
               "key": "q29",
+              "multiple": false,
               "text": "Question q29?"
             },
             {
@@ -4605,6 +4728,7 @@ export default [
                 }
               ],
               "key": "q30",
+              "multiple": false,
               "text": "Question q30?"
             },
             {
@@ -4621,6 +4745,7 @@ export default [
                 }
               ],
               "key": "q31",
+              "multiple": false,
               "text": "Question q31?"
             },
             {
@@ -4637,6 +4762,7 @@ export default [
                 }
               ],
               "key": "q32",
+              "multiple": false,
               "text": "Question q32?"
             },
             {
@@ -4653,6 +4779,7 @@ export default [
                 }
               ],
               "key": "q33",
+              "multiple": false,
               "text": "Question q33?"
             },
             {
@@ -4669,6 +4796,7 @@ export default [
                 }
               ],
               "key": "q34",
+              "multiple": false,
               "text": "Question q34?"
             },
             {
@@ -4685,6 +4813,7 @@ export default [
                 }
               ],
               "key": "q35",
+              "multiple": false,
               "text": "Question q35?"
             },
             {
@@ -4701,6 +4830,7 @@ export default [
                 }
               ],
               "key": "q36",
+              "multiple": false,
               "text": "Question q36?"
             },
             {
@@ -4717,6 +4847,7 @@ export default [
                 }
               ],
               "key": "q37",
+              "multiple": false,
               "text": "Question q37?"
             },
             {
@@ -4733,6 +4864,7 @@ export default [
                 }
               ],
               "key": "q38",
+              "multiple": false,
               "text": "Question q38?"
             },
             {
@@ -4749,6 +4881,7 @@ export default [
                 }
               ],
               "key": "q39",
+              "multiple": false,
               "text": "Question q39?"
             },
             {
@@ -4765,6 +4898,7 @@ export default [
                 }
               ],
               "key": "q40",
+              "multiple": false,
               "text": "Question q40?"
             },
             {
@@ -4781,6 +4915,7 @@ export default [
                 }
               ],
               "key": "q41",
+              "multiple": false,
               "text": "Question q41?"
             },
             {
@@ -4797,6 +4932,7 @@ export default [
                 }
               ],
               "key": "q42",
+              "multiple": false,
               "text": "Question q42?"
             },
             {
@@ -4813,6 +4949,7 @@ export default [
                 }
               ],
               "key": "q43",
+              "multiple": false,
               "text": "Question q43?"
             },
             {
@@ -4829,6 +4966,7 @@ export default [
                 }
               ],
               "key": "q44",
+              "multiple": false,
               "text": "Question q44?"
             },
             {
@@ -4845,6 +4983,7 @@ export default [
                 }
               ],
               "key": "q45",
+              "multiple": false,
               "text": "Question q45?"
             },
             {
@@ -4861,6 +5000,7 @@ export default [
                 }
               ],
               "key": "q46",
+              "multiple": false,
               "text": "Question q46?"
             },
             {
@@ -4877,6 +5017,7 @@ export default [
                 }
               ],
               "key": "q47",
+              "multiple": false,
               "text": "Question q47?"
             },
             {
@@ -4893,6 +5034,7 @@ export default [
                 }
               ],
               "key": "q48",
+              "multiple": false,
               "text": "Question q48?"
             },
             {
@@ -4909,6 +5051,7 @@ export default [
                 }
               ],
               "key": "q49",
+              "multiple": false,
               "text": "Question q49?"
             },
             {
@@ -4925,6 +5068,7 @@ export default [
                 }
               ],
               "key": "q50",
+              "multiple": false,
               "text": "Question q50?"
             },
             {
@@ -4941,6 +5085,7 @@ export default [
                 }
               ],
               "key": "q51",
+              "multiple": false,
               "text": "Question q51?"
             },
             {
@@ -4957,6 +5102,7 @@ export default [
                 }
               ],
               "key": "q52",
+              "multiple": false,
               "text": "Question q52?"
             },
             {
@@ -4973,6 +5119,7 @@ export default [
                 }
               ],
               "key": "q53",
+              "multiple": false,
               "text": "Question q53?"
             },
             {
@@ -4989,6 +5136,7 @@ export default [
                 }
               ],
               "key": "q54",
+              "multiple": false,
               "text": "Question q54?"
             },
             {
@@ -5005,6 +5153,7 @@ export default [
                 }
               ],
               "key": "q55",
+              "multiple": false,
               "text": "Question q55?"
             },
             {
@@ -5021,6 +5170,7 @@ export default [
                 }
               ],
               "key": "q56",
+              "multiple": false,
               "text": "Question q56?"
             },
             {
@@ -5037,6 +5187,7 @@ export default [
                 }
               ],
               "key": "q57",
+              "multiple": false,
               "text": "Question q57?"
             },
             {
@@ -5053,6 +5204,7 @@ export default [
                 }
               ],
               "key": "q58",
+              "multiple": false,
               "text": "Question q58?"
             },
             {
@@ -5069,6 +5221,7 @@ export default [
                 }
               ],
               "key": "q59",
+              "multiple": false,
               "text": "Question q59?"
             },
             {
@@ -5085,6 +5238,7 @@ export default [
                 }
               ],
               "key": "q60",
+              "multiple": false,
               "text": "Question q60?"
             },
             {
@@ -5101,6 +5255,7 @@ export default [
                 }
               ],
               "key": "q61",
+              "multiple": false,
               "text": "Question q61?"
             },
             {
@@ -5117,6 +5272,7 @@ export default [
                 }
               ],
               "key": "q62",
+              "multiple": false,
               "text": "Question q62?"
             },
             {
@@ -5133,6 +5289,7 @@ export default [
                 }
               ],
               "key": "q63",
+              "multiple": false,
               "text": "Question q63?"
             },
             {
@@ -5149,6 +5306,7 @@ export default [
                 }
               ],
               "key": "q64",
+              "multiple": false,
               "text": "Question q64?"
             },
             {
@@ -5165,6 +5323,7 @@ export default [
                 }
               ],
               "key": "q65",
+              "multiple": false,
               "text": "Question q65?"
             },
             {
@@ -5181,6 +5340,7 @@ export default [
                 }
               ],
               "key": "q66",
+              "multiple": false,
               "text": "Question q66?"
             },
             {
@@ -5197,6 +5357,7 @@ export default [
                 }
               ],
               "key": "q67",
+              "multiple": false,
               "text": "Question q67?"
             },
             {
@@ -5213,6 +5374,7 @@ export default [
                 }
               ],
               "key": "q68",
+              "multiple": false,
               "text": "Question q68?"
             },
             {
@@ -5229,6 +5391,7 @@ export default [
                 }
               ],
               "key": "q69",
+              "multiple": false,
               "text": "Question q69?"
             },
             {
@@ -5245,6 +5408,7 @@ export default [
                 }
               ],
               "key": "q70",
+              "multiple": false,
               "text": "Question q70?"
             },
             {
@@ -5261,6 +5425,7 @@ export default [
                 }
               ],
               "key": "q71",
+              "multiple": false,
               "text": "Question q71?"
             },
             {
@@ -5277,6 +5442,7 @@ export default [
                 }
               ],
               "key": "q72",
+              "multiple": false,
               "text": "Question q72?"
             },
             {
@@ -5293,6 +5459,7 @@ export default [
                 }
               ],
               "key": "q73",
+              "multiple": false,
               "text": "Question q73?"
             },
             {
@@ -5309,6 +5476,7 @@ export default [
                 }
               ],
               "key": "q74",
+              "multiple": false,
               "text": "Question q74?"
             },
             {
@@ -5325,6 +5493,7 @@ export default [
                 }
               ],
               "key": "q75",
+              "multiple": false,
               "text": "Question q75?"
             },
             {
@@ -5341,6 +5510,7 @@ export default [
                 }
               ],
               "key": "q76",
+              "multiple": false,
               "text": "Question q76?"
             },
             {
@@ -5357,6 +5527,7 @@ export default [
                 }
               ],
               "key": "q77",
+              "multiple": false,
               "text": "Question q77?"
             },
             {
@@ -5373,6 +5544,7 @@ export default [
                 }
               ],
               "key": "q78",
+              "multiple": false,
               "text": "Question q78?"
             },
             {
@@ -5389,6 +5561,7 @@ export default [
                 }
               ],
               "key": "q79",
+              "multiple": false,
               "text": "Question q79?"
             },
             {
@@ -5405,6 +5578,7 @@ export default [
                 }
               ],
               "key": "q80",
+              "multiple": false,
               "text": "Question q80?"
             },
             {
@@ -5421,6 +5595,7 @@ export default [
                 }
               ],
               "key": "q81",
+              "multiple": false,
               "text": "Question q81?"
             },
             {
@@ -5437,6 +5612,7 @@ export default [
                 }
               ],
               "key": "q82",
+              "multiple": false,
               "text": "Question q82?"
             },
             {
@@ -5453,6 +5629,7 @@ export default [
                 }
               ],
               "key": "q83",
+              "multiple": false,
               "text": "Question q83?"
             },
             {
@@ -5469,6 +5646,7 @@ export default [
                 }
               ],
               "key": "q84",
+              "multiple": false,
               "text": "Question q84?"
             },
             {
@@ -5485,6 +5663,7 @@ export default [
                 }
               ],
               "key": "q85",
+              "multiple": false,
               "text": "Question q85?"
             },
             {
@@ -5501,6 +5680,7 @@ export default [
                 }
               ],
               "key": "q86",
+              "multiple": false,
               "text": "Question q86?"
             },
             {
@@ -5517,6 +5697,7 @@ export default [
                 }
               ],
               "key": "q87",
+              "multiple": false,
               "text": "Question q87?"
             },
             {
@@ -5533,6 +5714,7 @@ export default [
                 }
               ],
               "key": "q88",
+              "multiple": false,
               "text": "Question q88?"
             },
             {
@@ -5549,6 +5731,7 @@ export default [
                 }
               ],
               "key": "q89",
+              "multiple": false,
               "text": "Question q89?"
             },
             {
@@ -5565,6 +5748,7 @@ export default [
                 }
               ],
               "key": "q90",
+              "multiple": false,
               "text": "Question q90?"
             },
             {
@@ -5581,6 +5765,7 @@ export default [
                 }
               ],
               "key": "q91",
+              "multiple": false,
               "text": "Question q91?"
             },
             {
@@ -5597,6 +5782,7 @@ export default [
                 }
               ],
               "key": "q92",
+              "multiple": false,
               "text": "Question q92?"
             },
             {
@@ -5613,6 +5799,7 @@ export default [
                 }
               ],
               "key": "q93",
+              "multiple": false,
               "text": "Question q93?"
             },
             {
@@ -5629,6 +5816,7 @@ export default [
                 }
               ],
               "key": "q94",
+              "multiple": false,
               "text": "Question q94?"
             },
             {
@@ -5645,6 +5833,7 @@ export default [
                 }
               ],
               "key": "q95",
+              "multiple": false,
               "text": "Question q95?"
             },
             {
@@ -5661,6 +5850,7 @@ export default [
                 }
               ],
               "key": "q96",
+              "multiple": false,
               "text": "Question q96?"
             },
             {
@@ -5677,6 +5867,7 @@ export default [
                 }
               ],
               "key": "q97",
+              "multiple": false,
               "text": "Question q97?"
             },
             {
@@ -5693,6 +5884,7 @@ export default [
                 }
               ],
               "key": "q98",
+              "multiple": false,
               "text": "Question q98?"
             },
             {
@@ -5709,6 +5901,7 @@ export default [
                 }
               ],
               "key": "q99",
+              "multiple": false,
               "text": "Question q99?"
             },
             {
@@ -5725,6 +5918,7 @@ export default [
                 }
               ],
               "key": "q100",
+              "multiple": false,
               "text": "Question q100?"
             },
             {
@@ -5741,6 +5935,7 @@ export default [
                 }
               ],
               "key": "q101",
+              "multiple": false,
               "text": "Question q101?"
             },
             {
@@ -5757,6 +5952,7 @@ export default [
                 }
               ],
               "key": "q102",
+              "multiple": false,
               "text": "Question q102?"
             },
             {
@@ -5773,6 +5969,7 @@ export default [
                 }
               ],
               "key": "q103",
+              "multiple": false,
               "text": "Question q103?"
             },
             {
@@ -5789,6 +5986,7 @@ export default [
                 }
               ],
               "key": "q104",
+              "multiple": false,
               "text": "Question q104?"
             },
             {
@@ -5805,6 +6003,7 @@ export default [
                 }
               ],
               "key": "q105",
+              "multiple": false,
               "text": "Question q105?"
             },
             {
@@ -5821,6 +6020,7 @@ export default [
                 }
               ],
               "key": "q106",
+              "multiple": false,
               "text": "Question q106?"
             },
             {
@@ -5837,6 +6037,7 @@ export default [
                 }
               ],
               "key": "q107",
+              "multiple": false,
               "text": "Question q107?"
             },
             {
@@ -5853,6 +6054,7 @@ export default [
                 }
               ],
               "key": "q108",
+              "multiple": false,
               "text": "Question q108?"
             },
             {
@@ -5869,6 +6071,7 @@ export default [
                 }
               ],
               "key": "q109",
+              "multiple": false,
               "text": "Question q109?"
             },
             {
@@ -5885,6 +6088,7 @@ export default [
                 }
               ],
               "key": "q110",
+              "multiple": false,
               "text": "Question q110?"
             },
             {
@@ -5901,6 +6105,7 @@ export default [
                 }
               ],
               "key": "q111",
+              "multiple": false,
               "text": "Question q111?"
             },
             {
@@ -5917,6 +6122,7 @@ export default [
                 }
               ],
               "key": "q112",
+              "multiple": false,
               "text": "Question q112?"
             },
             {
@@ -5933,6 +6139,7 @@ export default [
                 }
               ],
               "key": "q113",
+              "multiple": false,
               "text": "Question q113?"
             },
             {
@@ -5949,6 +6156,7 @@ export default [
                 }
               ],
               "key": "q114",
+              "multiple": false,
               "text": "Question q114?"
             },
             {
@@ -5965,6 +6173,7 @@ export default [
                 }
               ],
               "key": "q115",
+              "multiple": false,
               "text": "Question q115?"
             },
             {
@@ -5981,6 +6190,7 @@ export default [
                 }
               ],
               "key": "q116",
+              "multiple": false,
               "text": "Question q116?"
             },
             {
@@ -5997,6 +6207,7 @@ export default [
                 }
               ],
               "key": "q117",
+              "multiple": false,
               "text": "Question q117?"
             },
             {
@@ -6013,6 +6224,7 @@ export default [
                 }
               ],
               "key": "q118",
+              "multiple": false,
               "text": "Question q118?"
             },
             {
@@ -6029,6 +6241,7 @@ export default [
                 }
               ],
               "key": "q119",
+              "multiple": false,
               "text": "Question q119?"
             },
             {
@@ -6045,6 +6258,7 @@ export default [
                 }
               ],
               "key": "q120",
+              "multiple": false,
               "text": "Question q120?"
             },
             {
@@ -6061,6 +6275,7 @@ export default [
                 }
               ],
               "key": "q121",
+              "multiple": false,
               "text": "Question q121?"
             },
             {
@@ -6077,6 +6292,7 @@ export default [
                 }
               ],
               "key": "q122",
+              "multiple": false,
               "text": "Question q122?"
             },
             {
@@ -6093,6 +6309,7 @@ export default [
                 }
               ],
               "key": "q123",
+              "multiple": false,
               "text": "Question q123?"
             },
             {
@@ -6109,6 +6326,7 @@ export default [
                 }
               ],
               "key": "q124",
+              "multiple": false,
               "text": "Question q124?"
             },
             {
@@ -6125,6 +6343,7 @@ export default [
                 }
               ],
               "key": "q125",
+              "multiple": false,
               "text": "Question q125?"
             },
             {
@@ -6141,6 +6360,7 @@ export default [
                 }
               ],
               "key": "q126",
+              "multiple": false,
               "text": "Question q126?"
             },
             {
@@ -6157,6 +6377,7 @@ export default [
                 }
               ],
               "key": "q127",
+              "multiple": false,
               "text": "Question q127?"
             },
             {
@@ -6173,6 +6394,7 @@ export default [
                 }
               ],
               "key": "q128",
+              "multiple": false,
               "text": "Question q128?"
             },
             {
@@ -6189,6 +6411,7 @@ export default [
                 }
               ],
               "key": "q129",
+              "multiple": false,
               "text": "Question q129?"
             },
             {
@@ -6205,6 +6428,7 @@ export default [
                 }
               ],
               "key": "q130",
+              "multiple": false,
               "text": "Question q130?"
             },
             {
@@ -6221,6 +6445,7 @@ export default [
                 }
               ],
               "key": "q131",
+              "multiple": false,
               "text": "Question q131?"
             },
             {
@@ -6237,6 +6462,7 @@ export default [
                 }
               ],
               "key": "q132",
+              "multiple": false,
               "text": "Question q132?"
             },
             {
@@ -6253,6 +6479,7 @@ export default [
                 }
               ],
               "key": "q133",
+              "multiple": false,
               "text": "Question q133?"
             },
             {
@@ -6269,6 +6496,7 @@ export default [
                 }
               ],
               "key": "q134",
+              "multiple": false,
               "text": "Question q134?"
             },
             {
@@ -6285,6 +6513,7 @@ export default [
                 }
               ],
               "key": "q135",
+              "multiple": false,
               "text": "Question q135?"
             },
             {
@@ -6301,6 +6530,7 @@ export default [
                 }
               ],
               "key": "q136",
+              "multiple": false,
               "text": "Question q136?"
             },
             {
@@ -6317,6 +6547,7 @@ export default [
                 }
               ],
               "key": "q137",
+              "multiple": false,
               "text": "Question q137?"
             },
             {
@@ -6333,6 +6564,7 @@ export default [
                 }
               ],
               "key": "q138",
+              "multiple": false,
               "text": "Question q138?"
             },
             {
@@ -6349,6 +6581,7 @@ export default [
                 }
               ],
               "key": "q139",
+              "multiple": false,
               "text": "Question q139?"
             },
             {
@@ -6365,6 +6598,7 @@ export default [
                 }
               ],
               "key": "q140",
+              "multiple": false,
               "text": "Question q140?"
             },
             {
@@ -6381,6 +6615,7 @@ export default [
                 }
               ],
               "key": "q141",
+              "multiple": false,
               "text": "Question q141?"
             },
             {
@@ -6397,6 +6632,7 @@ export default [
                 }
               ],
               "key": "q142",
+              "multiple": false,
               "text": "Question q142?"
             },
             {
@@ -6413,6 +6649,7 @@ export default [
                 }
               ],
               "key": "q143",
+              "multiple": false,
               "text": "Question q143?"
             },
             {
@@ -6429,6 +6666,7 @@ export default [
                 }
               ],
               "key": "q144",
+              "multiple": false,
               "text": "Question q144?"
             },
             {
@@ -6445,6 +6683,7 @@ export default [
                 }
               ],
               "key": "q145",
+              "multiple": false,
               "text": "Question q145?"
             },
             {
@@ -6461,6 +6700,7 @@ export default [
                 }
               ],
               "key": "q146",
+              "multiple": false,
               "text": "Question q146?"
             },
             {
@@ -6477,6 +6717,7 @@ export default [
                 }
               ],
               "key": "q147",
+              "multiple": false,
               "text": "Question q147?"
             },
             {
@@ -6493,6 +6734,7 @@ export default [
                 }
               ],
               "key": "q148",
+              "multiple": false,
               "text": "Question q148?"
             },
             {
@@ -6509,6 +6751,7 @@ export default [
                 }
               ],
               "key": "q149",
+              "multiple": false,
               "text": "Question q149?"
             },
             {
@@ -6525,6 +6768,7 @@ export default [
                 }
               ],
               "key": "q150",
+              "multiple": false,
               "text": "Question q150?"
             },
             {
@@ -6541,6 +6785,7 @@ export default [
                 }
               ],
               "key": "q151",
+              "multiple": false,
               "text": "Question q151?"
             },
             {
@@ -6557,6 +6802,7 @@ export default [
                 }
               ],
               "key": "q152",
+              "multiple": false,
               "text": "Question q152?"
             },
             {
@@ -6573,6 +6819,7 @@ export default [
                 }
               ],
               "key": "q153",
+              "multiple": false,
               "text": "Question q153?"
             },
             {
@@ -6589,6 +6836,7 @@ export default [
                 }
               ],
               "key": "q154",
+              "multiple": false,
               "text": "Question q154?"
             },
             {
@@ -6605,6 +6853,7 @@ export default [
                 }
               ],
               "key": "q155",
+              "multiple": false,
               "text": "Question q155?"
             },
             {
@@ -6621,6 +6870,7 @@ export default [
                 }
               ],
               "key": "q156",
+              "multiple": false,
               "text": "Question q156?"
             },
             {
@@ -6637,6 +6887,7 @@ export default [
                 }
               ],
               "key": "q157",
+              "multiple": false,
               "text": "Question q157?"
             },
             {
@@ -6653,6 +6904,7 @@ export default [
                 }
               ],
               "key": "q158",
+              "multiple": false,
               "text": "Question q158?"
             },
             {
@@ -6669,6 +6921,7 @@ export default [
                 }
               ],
               "key": "q159",
+              "multiple": false,
               "text": "Question q159?"
             },
             {
@@ -6685,6 +6938,7 @@ export default [
                 }
               ],
               "key": "q160",
+              "multiple": false,
               "text": "Question q160?"
             },
             {
@@ -6701,6 +6955,7 @@ export default [
                 }
               ],
               "key": "q161",
+              "multiple": false,
               "text": "Question q161?"
             },
             {
@@ -6717,6 +6972,7 @@ export default [
                 }
               ],
               "key": "q162",
+              "multiple": false,
               "text": "Question q162?"
             },
             {
@@ -6733,6 +6989,7 @@ export default [
                 }
               ],
               "key": "q163",
+              "multiple": false,
               "text": "Question q163?"
             },
             {
@@ -6749,6 +7006,7 @@ export default [
                 }
               ],
               "key": "q164",
+              "multiple": false,
               "text": "Question q164?"
             },
             {
@@ -6765,6 +7023,7 @@ export default [
                 }
               ],
               "key": "q165",
+              "multiple": false,
               "text": "Question q165?"
             },
             {
@@ -6781,6 +7040,7 @@ export default [
                 }
               ],
               "key": "q166",
+              "multiple": false,
               "text": "Question q166?"
             },
             {
@@ -6797,6 +7057,7 @@ export default [
                 }
               ],
               "key": "q167",
+              "multiple": false,
               "text": "Question q167?"
             },
             {
@@ -6813,6 +7074,7 @@ export default [
                 }
               ],
               "key": "q168",
+              "multiple": false,
               "text": "Question q168?"
             },
             {
@@ -6829,6 +7091,7 @@ export default [
                 }
               ],
               "key": "q169",
+              "multiple": false,
               "text": "Question q169?"
             },
             {
@@ -6845,6 +7108,7 @@ export default [
                 }
               ],
               "key": "q170",
+              "multiple": false,
               "text": "Question q170?"
             },
             {
@@ -6861,6 +7125,7 @@ export default [
                 }
               ],
               "key": "q171",
+              "multiple": false,
               "text": "Question q171?"
             },
             {
@@ -6877,6 +7142,7 @@ export default [
                 }
               ],
               "key": "q172",
+              "multiple": false,
               "text": "Question q172?"
             },
             {
@@ -6893,6 +7159,7 @@ export default [
                 }
               ],
               "key": "q173",
+              "multiple": false,
               "text": "Question q173?"
             },
             {
@@ -6909,6 +7176,7 @@ export default [
                 }
               ],
               "key": "q174",
+              "multiple": false,
               "text": "Question q174?"
             },
             {
@@ -6925,6 +7193,7 @@ export default [
                 }
               ],
               "key": "q175",
+              "multiple": false,
               "text": "Question q175?"
             },
             {
@@ -6941,6 +7210,7 @@ export default [
                 }
               ],
               "key": "q176",
+              "multiple": false,
               "text": "Question q176?"
             },
             {
@@ -6957,6 +7227,7 @@ export default [
                 }
               ],
               "key": "q177",
+              "multiple": false,
               "text": "Question q177?"
             },
             {
@@ -6973,6 +7244,7 @@ export default [
                 }
               ],
               "key": "q178",
+              "multiple": false,
               "text": "Question q178?"
             },
             {
@@ -6989,6 +7261,7 @@ export default [
                 }
               ],
               "key": "q179",
+              "multiple": false,
               "text": "Question q179?"
             },
             {
@@ -7005,6 +7278,7 @@ export default [
                 }
               ],
               "key": "q180",
+              "multiple": false,
               "text": "Question q180?"
             },
             {
@@ -7021,6 +7295,7 @@ export default [
                 }
               ],
               "key": "q181",
+              "multiple": false,
               "text": "Question q181?"
             },
             {
@@ -7037,6 +7312,7 @@ export default [
                 }
               ],
               "key": "q182",
+              "multiple": false,
               "text": "Question q182?"
             },
             {
@@ -7053,6 +7329,7 @@ export default [
                 }
               ],
               "key": "q183",
+              "multiple": false,
               "text": "Question q183?"
             },
             {
@@ -7069,6 +7346,7 @@ export default [
                 }
               ],
               "key": "q184",
+              "multiple": false,
               "text": "Question q184?"
             },
             {
@@ -7085,6 +7363,7 @@ export default [
                 }
               ],
               "key": "q185",
+              "multiple": false,
               "text": "Question q185?"
             },
             {
@@ -7101,6 +7380,7 @@ export default [
                 }
               ],
               "key": "q186",
+              "multiple": false,
               "text": "Question q186?"
             },
             {
@@ -7117,6 +7397,7 @@ export default [
                 }
               ],
               "key": "q187",
+              "multiple": false,
               "text": "Question q187?"
             },
             {
@@ -7133,6 +7414,7 @@ export default [
                 }
               ],
               "key": "q188",
+              "multiple": false,
               "text": "Question q188?"
             },
             {
@@ -7149,6 +7431,7 @@ export default [
                 }
               ],
               "key": "q189",
+              "multiple": false,
               "text": "Question q189?"
             },
             {
@@ -7165,6 +7448,7 @@ export default [
                 }
               ],
               "key": "q190",
+              "multiple": false,
               "text": "Question q190?"
             },
             {
@@ -7181,6 +7465,7 @@ export default [
                 }
               ],
               "key": "q191",
+              "multiple": false,
               "text": "Question q191?"
             },
             {
@@ -7197,6 +7482,7 @@ export default [
                 }
               ],
               "key": "q192",
+              "multiple": false,
               "text": "Question q192?"
             },
             {
@@ -7213,6 +7499,7 @@ export default [
                 }
               ],
               "key": "q193",
+              "multiple": false,
               "text": "Question q193?"
             },
             {
@@ -7229,6 +7516,7 @@ export default [
                 }
               ],
               "key": "q194",
+              "multiple": false,
               "text": "Question q194?"
             },
             {
@@ -7245,6 +7533,7 @@ export default [
                 }
               ],
               "key": "q195",
+              "multiple": false,
               "text": "Question q195?"
             },
             {
@@ -7261,6 +7550,7 @@ export default [
                 }
               ],
               "key": "q196",
+              "multiple": false,
               "text": "Question q196?"
             },
             {
@@ -7277,6 +7567,7 @@ export default [
                 }
               ],
               "key": "q197",
+              "multiple": false,
               "text": "Question q197?"
             },
             {
@@ -7293,6 +7584,7 @@ export default [
                 }
               ],
               "key": "q198",
+              "multiple": false,
               "text": "Question q198?"
             },
             {
@@ -7309,6 +7601,7 @@ export default [
                 }
               ],
               "key": "q199",
+              "multiple": false,
               "text": "Question q199?"
             },
             {
@@ -7325,6 +7618,7 @@ export default [
                 }
               ],
               "key": "q200",
+              "multiple": false,
               "text": "Question q200?"
             },
             {
@@ -7341,6 +7635,7 @@ export default [
                 }
               ],
               "key": "q201",
+              "multiple": false,
               "text": "Question q201?"
             },
             {
@@ -7357,6 +7652,7 @@ export default [
                 }
               ],
               "key": "q202",
+              "multiple": false,
               "text": "Question q202?"
             },
             {
@@ -7373,6 +7669,7 @@ export default [
                 }
               ],
               "key": "q203",
+              "multiple": false,
               "text": "Question q203?"
             },
             {
@@ -7389,6 +7686,7 @@ export default [
                 }
               ],
               "key": "q204",
+              "multiple": false,
               "text": "Question q204?"
             },
             {
@@ -7405,6 +7703,7 @@ export default [
                 }
               ],
               "key": "q205",
+              "multiple": false,
               "text": "Question q205?"
             },
             {
@@ -7421,6 +7720,7 @@ export default [
                 }
               ],
               "key": "q206",
+              "multiple": false,
               "text": "Question q206?"
             },
             {
@@ -7437,6 +7737,7 @@ export default [
                 }
               ],
               "key": "q207",
+              "multiple": false,
               "text": "Question q207?"
             },
             {
@@ -7453,6 +7754,7 @@ export default [
                 }
               ],
               "key": "q208",
+              "multiple": false,
               "text": "Question q208?"
             },
             {
@@ -7469,6 +7771,7 @@ export default [
                 }
               ],
               "key": "q209",
+              "multiple": false,
               "text": "Question q209?"
             },
             {
@@ -7485,6 +7788,7 @@ export default [
                 }
               ],
               "key": "q210",
+              "multiple": false,
               "text": "Question q210?"
             },
             {
@@ -7501,6 +7805,7 @@ export default [
                 }
               ],
               "key": "q211",
+              "multiple": false,
               "text": "Question q211?"
             },
             {
@@ -7517,6 +7822,7 @@ export default [
                 }
               ],
               "key": "q212",
+              "multiple": false,
               "text": "Question q212?"
             },
             {
@@ -7533,6 +7839,7 @@ export default [
                 }
               ],
               "key": "q213",
+              "multiple": false,
               "text": "Question q213?"
             },
             {
@@ -7549,6 +7856,7 @@ export default [
                 }
               ],
               "key": "q214",
+              "multiple": false,
               "text": "Question q214?"
             },
             {
@@ -7565,6 +7873,7 @@ export default [
                 }
               ],
               "key": "q215",
+              "multiple": false,
               "text": "Question q215?"
             },
             {
@@ -7581,6 +7890,7 @@ export default [
                 }
               ],
               "key": "q216",
+              "multiple": false,
               "text": "Question q216?"
             },
             {
@@ -7597,6 +7907,7 @@ export default [
                 }
               ],
               "key": "q217",
+              "multiple": false,
               "text": "Question q217?"
             },
             {
@@ -7613,6 +7924,7 @@ export default [
                 }
               ],
               "key": "q218",
+              "multiple": false,
               "text": "Question q218?"
             },
             {
@@ -7629,6 +7941,7 @@ export default [
                 }
               ],
               "key": "q219",
+              "multiple": false,
               "text": "Question q219?"
             },
             {
@@ -7645,6 +7958,7 @@ export default [
                 }
               ],
               "key": "q220",
+              "multiple": false,
               "text": "Question q220?"
             },
             {
@@ -7661,6 +7975,7 @@ export default [
                 }
               ],
               "key": "q221",
+              "multiple": false,
               "text": "Question q221?"
             },
             {
@@ -7677,6 +7992,7 @@ export default [
                 }
               ],
               "key": "q222",
+              "multiple": false,
               "text": "Question q222?"
             },
             {
@@ -7693,6 +8009,7 @@ export default [
                 }
               ],
               "key": "q223",
+              "multiple": false,
               "text": "Question q223?"
             },
             {
@@ -7709,6 +8026,7 @@ export default [
                 }
               ],
               "key": "q224",
+              "multiple": false,
               "text": "Question q224?"
             },
             {
@@ -7725,6 +8043,7 @@ export default [
                 }
               ],
               "key": "q225",
+              "multiple": false,
               "text": "Question q225?"
             },
             {
@@ -7741,6 +8060,7 @@ export default [
                 }
               ],
               "key": "q226",
+              "multiple": false,
               "text": "Question q226?"
             },
             {
@@ -7757,6 +8077,7 @@ export default [
                 }
               ],
               "key": "q227",
+              "multiple": false,
               "text": "Question q227?"
             },
             {
@@ -7773,6 +8094,7 @@ export default [
                 }
               ],
               "key": "q228",
+              "multiple": false,
               "text": "Question q228?"
             },
             {
@@ -7789,6 +8111,7 @@ export default [
                 }
               ],
               "key": "q229",
+              "multiple": false,
               "text": "Question q229?"
             },
             {
@@ -7805,6 +8128,7 @@ export default [
                 }
               ],
               "key": "q230",
+              "multiple": false,
               "text": "Question q230?"
             },
             {
@@ -7821,6 +8145,7 @@ export default [
                 }
               ],
               "key": "q231",
+              "multiple": false,
               "text": "Question q231?"
             },
             {
@@ -7837,6 +8162,7 @@ export default [
                 }
               ],
               "key": "q232",
+              "multiple": false,
               "text": "Question q232?"
             },
             {
@@ -7853,6 +8179,7 @@ export default [
                 }
               ],
               "key": "q233",
+              "multiple": false,
               "text": "Question q233?"
             },
             {
@@ -7869,6 +8196,7 @@ export default [
                 }
               ],
               "key": "q234",
+              "multiple": false,
               "text": "Question q234?"
             },
             {
@@ -7885,6 +8213,7 @@ export default [
                 }
               ],
               "key": "q235",
+              "multiple": false,
               "text": "Question q235?"
             },
             {
@@ -7901,6 +8230,7 @@ export default [
                 }
               ],
               "key": "q236",
+              "multiple": false,
               "text": "Question q236?"
             },
             {
@@ -7917,6 +8247,7 @@ export default [
                 }
               ],
               "key": "q237",
+              "multiple": false,
               "text": "Question q237?"
             },
             {
@@ -7933,6 +8264,7 @@ export default [
                 }
               ],
               "key": "q238",
+              "multiple": false,
               "text": "Question q238?"
             },
             {
@@ -7949,6 +8281,7 @@ export default [
                 }
               ],
               "key": "q239",
+              "multiple": false,
               "text": "Question q239?"
             },
             {
@@ -7965,6 +8298,7 @@ export default [
                 }
               ],
               "key": "q240",
+              "multiple": false,
               "text": "Question q240?"
             },
             {
@@ -7981,6 +8315,7 @@ export default [
                 }
               ],
               "key": "q241",
+              "multiple": false,
               "text": "Question q241?"
             },
             {
@@ -7997,6 +8332,7 @@ export default [
                 }
               ],
               "key": "q242",
+              "multiple": false,
               "text": "Question q242?"
             },
             {
@@ -8013,6 +8349,7 @@ export default [
                 }
               ],
               "key": "q243",
+              "multiple": false,
               "text": "Question q243?"
             },
             {
@@ -8029,6 +8366,7 @@ export default [
                 }
               ],
               "key": "q244",
+              "multiple": false,
               "text": "Question q244?"
             },
             {
@@ -8045,6 +8383,7 @@ export default [
                 }
               ],
               "key": "q245",
+              "multiple": false,
               "text": "Question q245?"
             },
             {
@@ -8061,6 +8400,7 @@ export default [
                 }
               ],
               "key": "q246",
+              "multiple": false,
               "text": "Question q246?"
             },
             {
@@ -8077,6 +8417,7 @@ export default [
                 }
               ],
               "key": "q247",
+              "multiple": false,
               "text": "Question q247?"
             },
             {
@@ -8093,6 +8434,7 @@ export default [
                 }
               ],
               "key": "q248",
+              "multiple": false,
               "text": "Question q248?"
             },
             {
@@ -8109,6 +8451,7 @@ export default [
                 }
               ],
               "key": "q249",
+              "multiple": false,
               "text": "Question q249?"
             },
             {
@@ -8125,6 +8468,7 @@ export default [
                 }
               ],
               "key": "q250",
+              "multiple": false,
               "text": "Question q250?"
             },
             {
@@ -8141,6 +8485,7 @@ export default [
                 }
               ],
               "key": "q251",
+              "multiple": false,
               "text": "Question q251?"
             },
             {
@@ -8157,6 +8502,7 @@ export default [
                 }
               ],
               "key": "q252",
+              "multiple": false,
               "text": "Question q252?"
             },
             {
@@ -8173,6 +8519,7 @@ export default [
                 }
               ],
               "key": "q253",
+              "multiple": false,
               "text": "Question q253?"
             },
             {
@@ -8189,6 +8536,7 @@ export default [
                 }
               ],
               "key": "q254",
+              "multiple": false,
               "text": "Question q254?"
             },
             {
@@ -8205,6 +8553,7 @@ export default [
                 }
               ],
               "key": "q255",
+              "multiple": false,
               "text": "Question q255?"
             },
             {
@@ -8221,6 +8570,7 @@ export default [
                 }
               ],
               "key": "q256",
+              "multiple": false,
               "text": "Question q256?"
             },
             {
@@ -8237,6 +8587,7 @@ export default [
                 }
               ],
               "key": "q257",
+              "multiple": false,
               "text": "Question q257?"
             },
             {
@@ -8253,6 +8604,7 @@ export default [
                 }
               ],
               "key": "q258",
+              "multiple": false,
               "text": "Question q258?"
             },
             {
@@ -8269,6 +8621,7 @@ export default [
                 }
               ],
               "key": "q259",
+              "multiple": false,
               "text": "Question q259?"
             },
             {
@@ -8285,6 +8638,7 @@ export default [
                 }
               ],
               "key": "q260",
+              "multiple": false,
               "text": "Question q260?"
             },
             {
@@ -8301,6 +8655,7 @@ export default [
                 }
               ],
               "key": "q261",
+              "multiple": false,
               "text": "Question q261?"
             },
             {
@@ -8317,6 +8672,7 @@ export default [
                 }
               ],
               "key": "q262",
+              "multiple": false,
               "text": "Question q262?"
             },
             {
@@ -8333,6 +8689,7 @@ export default [
                 }
               ],
               "key": "q263",
+              "multiple": false,
               "text": "Question q263?"
             },
             {
@@ -8349,6 +8706,7 @@ export default [
                 }
               ],
               "key": "q264",
+              "multiple": false,
               "text": "Question q264?"
             },
             {
@@ -8365,6 +8723,7 @@ export default [
                 }
               ],
               "key": "q265",
+              "multiple": false,
               "text": "Question q265?"
             },
             {
@@ -8381,6 +8740,7 @@ export default [
                 }
               ],
               "key": "q266",
+              "multiple": false,
               "text": "Question q266?"
             },
             {
@@ -8397,6 +8757,7 @@ export default [
                 }
               ],
               "key": "q267",
+              "multiple": false,
               "text": "Question q267?"
             },
             {
@@ -8413,6 +8774,7 @@ export default [
                 }
               ],
               "key": "q268",
+              "multiple": false,
               "text": "Question q268?"
             },
             {
@@ -8429,6 +8791,7 @@ export default [
                 }
               ],
               "key": "q269",
+              "multiple": false,
               "text": "Question q269?"
             },
             {
@@ -8445,6 +8808,7 @@ export default [
                 }
               ],
               "key": "q270",
+              "multiple": false,
               "text": "Question q270?"
             },
             {
@@ -8461,6 +8825,7 @@ export default [
                 }
               ],
               "key": "q271",
+              "multiple": false,
               "text": "Question q271?"
             },
             {
@@ -8477,6 +8842,7 @@ export default [
                 }
               ],
               "key": "q272",
+              "multiple": false,
               "text": "Question q272?"
             },
             {
@@ -8493,6 +8859,7 @@ export default [
                 }
               ],
               "key": "q273",
+              "multiple": false,
               "text": "Question q273?"
             },
             {
@@ -8509,6 +8876,7 @@ export default [
                 }
               ],
               "key": "q274",
+              "multiple": false,
               "text": "Question q274?"
             },
             {
@@ -8525,6 +8893,7 @@ export default [
                 }
               ],
               "key": "q275",
+              "multiple": false,
               "text": "Question q275?"
             },
             {
@@ -8541,6 +8910,7 @@ export default [
                 }
               ],
               "key": "q276",
+              "multiple": false,
               "text": "Question q276?"
             },
             {
@@ -8557,6 +8927,7 @@ export default [
                 }
               ],
               "key": "q277",
+              "multiple": false,
               "text": "Question q277?"
             },
             {
@@ -8573,6 +8944,7 @@ export default [
                 }
               ],
               "key": "q278",
+              "multiple": false,
               "text": "Question q278?"
             },
             {
@@ -8589,6 +8961,7 @@ export default [
                 }
               ],
               "key": "q279",
+              "multiple": false,
               "text": "Question q279?"
             },
             {
@@ -8605,6 +8978,7 @@ export default [
                 }
               ],
               "key": "q280",
+              "multiple": false,
               "text": "Question q280?"
             },
             {
@@ -8621,6 +8995,7 @@ export default [
                 }
               ],
               "key": "q281",
+              "multiple": false,
               "text": "Question q281?"
             },
             {
@@ -8637,6 +9012,7 @@ export default [
                 }
               ],
               "key": "q282",
+              "multiple": false,
               "text": "Question q282?"
             },
             {
@@ -8653,6 +9029,7 @@ export default [
                 }
               ],
               "key": "q283",
+              "multiple": false,
               "text": "Question q283?"
             },
             {
@@ -8669,6 +9046,7 @@ export default [
                 }
               ],
               "key": "q284",
+              "multiple": false,
               "text": "Question q284?"
             },
             {
@@ -8685,6 +9063,7 @@ export default [
                 }
               ],
               "key": "q285",
+              "multiple": false,
               "text": "Question q285?"
             },
             {
@@ -8701,6 +9080,7 @@ export default [
                 }
               ],
               "key": "q286",
+              "multiple": false,
               "text": "Question q286?"
             },
             {
@@ -8717,6 +9097,7 @@ export default [
                 }
               ],
               "key": "q287",
+              "multiple": false,
               "text": "Question q287?"
             },
             {
@@ -8733,6 +9114,7 @@ export default [
                 }
               ],
               "key": "q288",
+              "multiple": false,
               "text": "Question q288?"
             },
             {
@@ -8749,6 +9131,7 @@ export default [
                 }
               ],
               "key": "q289",
+              "multiple": false,
               "text": "Question q289?"
             },
             {
@@ -8765,6 +9148,7 @@ export default [
                 }
               ],
               "key": "q290",
+              "multiple": false,
               "text": "Question q290?"
             },
             {
@@ -8781,6 +9165,7 @@ export default [
                 }
               ],
               "key": "q291",
+              "multiple": false,
               "text": "Question q291?"
             },
             {
@@ -8797,6 +9182,7 @@ export default [
                 }
               ],
               "key": "q292",
+              "multiple": false,
               "text": "Question q292?"
             },
             {
@@ -8813,6 +9199,7 @@ export default [
                 }
               ],
               "key": "q293",
+              "multiple": false,
               "text": "Question q293?"
             },
             {
@@ -8829,6 +9216,7 @@ export default [
                 }
               ],
               "key": "q294",
+              "multiple": false,
               "text": "Question q294?"
             },
             {
@@ -8845,6 +9233,7 @@ export default [
                 }
               ],
               "key": "q295",
+              "multiple": false,
               "text": "Question q295?"
             },
             {
@@ -8861,6 +9250,7 @@ export default [
                 }
               ],
               "key": "q296",
+              "multiple": false,
               "text": "Question q296?"
             },
             {
@@ -8877,6 +9267,7 @@ export default [
                 }
               ],
               "key": "q297",
+              "multiple": false,
               "text": "Question q297?"
             },
             {
@@ -8893,6 +9284,7 @@ export default [
                 }
               ],
               "key": "q298",
+              "multiple": false,
               "text": "Question q298?"
             },
             {
@@ -8909,6 +9301,7 @@ export default [
                 }
               ],
               "key": "q299",
+              "multiple": false,
               "text": "Question q299?"
             },
             {
@@ -8925,6 +9318,7 @@ export default [
                 }
               ],
               "key": "q300",
+              "multiple": false,
               "text": "Question q300?"
             },
             {
@@ -8941,6 +9335,7 @@ export default [
                 }
               ],
               "key": "q301",
+              "multiple": false,
               "text": "Question q301?"
             },
             {
@@ -8957,6 +9352,7 @@ export default [
                 }
               ],
               "key": "q302",
+              "multiple": false,
               "text": "Question q302?"
             },
             {
@@ -8973,6 +9369,7 @@ export default [
                 }
               ],
               "key": "q303",
+              "multiple": false,
               "text": "Question q303?"
             },
             {
@@ -8989,6 +9386,7 @@ export default [
                 }
               ],
               "key": "q304",
+              "multiple": false,
               "text": "Question q304?"
             },
             {
@@ -9005,6 +9403,7 @@ export default [
                 }
               ],
               "key": "q305",
+              "multiple": false,
               "text": "Question q305?"
             },
             {
@@ -9021,6 +9420,7 @@ export default [
                 }
               ],
               "key": "q306",
+              "multiple": false,
               "text": "Question q306?"
             },
             {
@@ -9037,6 +9437,7 @@ export default [
                 }
               ],
               "key": "q307",
+              "multiple": false,
               "text": "Question q307?"
             },
             {
@@ -9053,6 +9454,7 @@ export default [
                 }
               ],
               "key": "q308",
+              "multiple": false,
               "text": "Question q308?"
             },
             {
@@ -9069,6 +9471,7 @@ export default [
                 }
               ],
               "key": "q309",
+              "multiple": false,
               "text": "Question q309?"
             },
             {
@@ -9085,6 +9488,7 @@ export default [
                 }
               ],
               "key": "q310",
+              "multiple": false,
               "text": "Question q310?"
             },
             {
@@ -9101,6 +9505,7 @@ export default [
                 }
               ],
               "key": "q311",
+              "multiple": false,
               "text": "Question q311?"
             },
             {
@@ -9117,6 +9522,7 @@ export default [
                 }
               ],
               "key": "q312",
+              "multiple": false,
               "text": "Question q312?"
             },
             {
@@ -9133,6 +9539,7 @@ export default [
                 }
               ],
               "key": "q313",
+              "multiple": false,
               "text": "Question q313?"
             },
             {
@@ -9149,6 +9556,7 @@ export default [
                 }
               ],
               "key": "q314",
+              "multiple": false,
               "text": "Question q314?"
             },
             {
@@ -9165,6 +9573,7 @@ export default [
                 }
               ],
               "key": "q315",
+              "multiple": false,
               "text": "Question q315?"
             },
             {
@@ -9181,6 +9590,7 @@ export default [
                 }
               ],
               "key": "q316",
+              "multiple": false,
               "text": "Question q316?"
             },
             {
@@ -9197,6 +9607,7 @@ export default [
                 }
               ],
               "key": "q317",
+              "multiple": false,
               "text": "Question q317?"
             },
             {
@@ -9213,6 +9624,7 @@ export default [
                 }
               ],
               "key": "q318",
+              "multiple": false,
               "text": "Question q318?"
             },
             {
@@ -9229,6 +9641,7 @@ export default [
                 }
               ],
               "key": "q319",
+              "multiple": false,
               "text": "Question q319?"
             },
             {
@@ -9245,6 +9658,7 @@ export default [
                 }
               ],
               "key": "q320",
+              "multiple": false,
               "text": "Question q320?"
             },
             {
@@ -9261,6 +9675,7 @@ export default [
                 }
               ],
               "key": "q321",
+              "multiple": false,
               "text": "Question q321?"
             },
             {
@@ -9277,6 +9692,7 @@ export default [
                 }
               ],
               "key": "q322",
+              "multiple": false,
               "text": "Question q322?"
             },
             {
@@ -9293,6 +9709,7 @@ export default [
                 }
               ],
               "key": "q323",
+              "multiple": false,
               "text": "Question q323?"
             },
             {
@@ -9309,6 +9726,7 @@ export default [
                 }
               ],
               "key": "q324",
+              "multiple": false,
               "text": "Question q324?"
             },
             {
@@ -9325,6 +9743,7 @@ export default [
                 }
               ],
               "key": "q325",
+              "multiple": false,
               "text": "Question q325?"
             },
             {
@@ -9341,6 +9760,7 @@ export default [
                 }
               ],
               "key": "q326",
+              "multiple": false,
               "text": "Question q326?"
             },
             {
@@ -9357,6 +9777,7 @@ export default [
                 }
               ],
               "key": "q327",
+              "multiple": false,
               "text": "Question q327?"
             },
             {
@@ -9373,6 +9794,7 @@ export default [
                 }
               ],
               "key": "q328",
+              "multiple": false,
               "text": "Question q328?"
             },
             {
@@ -9389,6 +9811,7 @@ export default [
                 }
               ],
               "key": "q329",
+              "multiple": false,
               "text": "Question q329?"
             },
             {
@@ -9405,6 +9828,7 @@ export default [
                 }
               ],
               "key": "q330",
+              "multiple": false,
               "text": "Question q330?"
             },
             {
@@ -9421,6 +9845,7 @@ export default [
                 }
               ],
               "key": "q331",
+              "multiple": false,
               "text": "Question q331?"
             },
             {
@@ -9437,6 +9862,7 @@ export default [
                 }
               ],
               "key": "q332",
+              "multiple": false,
               "text": "Question q332?"
             },
             {
@@ -9453,6 +9879,7 @@ export default [
                 }
               ],
               "key": "q333",
+              "multiple": false,
               "text": "Question q333?"
             },
             {
@@ -9469,6 +9896,7 @@ export default [
                 }
               ],
               "key": "q334",
+              "multiple": false,
               "text": "Question q334?"
             },
             {
@@ -9485,6 +9913,7 @@ export default [
                 }
               ],
               "key": "q335",
+              "multiple": false,
               "text": "Question q335?"
             },
             {
@@ -9501,6 +9930,7 @@ export default [
                 }
               ],
               "key": "q336",
+              "multiple": false,
               "text": "Question q336?"
             },
             {
@@ -9517,6 +9947,7 @@ export default [
                 }
               ],
               "key": "q337",
+              "multiple": false,
               "text": "Question q337?"
             },
             {
@@ -9533,6 +9964,7 @@ export default [
                 }
               ],
               "key": "q338",
+              "multiple": false,
               "text": "Question q338?"
             },
             {
@@ -9549,6 +9981,7 @@ export default [
                 }
               ],
               "key": "q339",
+              "multiple": false,
               "text": "Question q339?"
             },
             {
@@ -9565,6 +9998,7 @@ export default [
                 }
               ],
               "key": "q340",
+              "multiple": false,
               "text": "Question q340?"
             },
             {
@@ -9581,6 +10015,7 @@ export default [
                 }
               ],
               "key": "q341",
+              "multiple": false,
               "text": "Question q341?"
             },
             {
@@ -9597,6 +10032,7 @@ export default [
                 }
               ],
               "key": "q342",
+              "multiple": false,
               "text": "Question q342?"
             },
             {
@@ -9613,6 +10049,7 @@ export default [
                 }
               ],
               "key": "q343",
+              "multiple": false,
               "text": "Question q343?"
             },
             {
@@ -9629,6 +10066,7 @@ export default [
                 }
               ],
               "key": "q344",
+              "multiple": false,
               "text": "Question q344?"
             },
             {
@@ -9645,6 +10083,7 @@ export default [
                 }
               ],
               "key": "q345",
+              "multiple": false,
               "text": "Question q345?"
             },
             {
@@ -9661,6 +10100,7 @@ export default [
                 }
               ],
               "key": "q346",
+              "multiple": false,
               "text": "Question q346?"
             },
             {
@@ -9677,6 +10117,7 @@ export default [
                 }
               ],
               "key": "q347",
+              "multiple": false,
               "text": "Question q347?"
             },
             {
@@ -9693,6 +10134,7 @@ export default [
                 }
               ],
               "key": "q348",
+              "multiple": false,
               "text": "Question q348?"
             },
             {
@@ -9709,6 +10151,7 @@ export default [
                 }
               ],
               "key": "q349",
+              "multiple": false,
               "text": "Question q349?"
             },
             {
@@ -9725,6 +10168,7 @@ export default [
                 }
               ],
               "key": "q350",
+              "multiple": false,
               "text": "Question q350?"
             },
             {
@@ -9741,6 +10185,7 @@ export default [
                 }
               ],
               "key": "q351",
+              "multiple": false,
               "text": "Question q351?"
             },
             {
@@ -9757,6 +10202,7 @@ export default [
                 }
               ],
               "key": "q352",
+              "multiple": false,
               "text": "Question q352?"
             },
             {
@@ -9773,6 +10219,7 @@ export default [
                 }
               ],
               "key": "q353",
+              "multiple": false,
               "text": "Question q353?"
             },
             {
@@ -9789,6 +10236,7 @@ export default [
                 }
               ],
               "key": "q354",
+              "multiple": false,
               "text": "Question q354?"
             },
             {
@@ -9805,6 +10253,7 @@ export default [
                 }
               ],
               "key": "q355",
+              "multiple": false,
               "text": "Question q355?"
             },
             {
@@ -9821,6 +10270,7 @@ export default [
                 }
               ],
               "key": "q356",
+              "multiple": false,
               "text": "Question q356?"
             },
             {
@@ -9837,6 +10287,7 @@ export default [
                 }
               ],
               "key": "q357",
+              "multiple": false,
               "text": "Question q357?"
             },
             {
@@ -9853,6 +10304,7 @@ export default [
                 }
               ],
               "key": "q358",
+              "multiple": false,
               "text": "Question q358?"
             },
             {
@@ -9869,6 +10321,7 @@ export default [
                 }
               ],
               "key": "q359",
+              "multiple": false,
               "text": "Question q359?"
             },
             {
@@ -9885,6 +10338,7 @@ export default [
                 }
               ],
               "key": "q360",
+              "multiple": false,
               "text": "Question q360?"
             },
             {
@@ -9901,6 +10355,7 @@ export default [
                 }
               ],
               "key": "q361",
+              "multiple": false,
               "text": "Question q361?"
             },
             {
@@ -9917,6 +10372,7 @@ export default [
                 }
               ],
               "key": "q362",
+              "multiple": false,
               "text": "Question q362?"
             },
             {
@@ -9933,6 +10389,7 @@ export default [
                 }
               ],
               "key": "q363",
+              "multiple": false,
               "text": "Question q363?"
             },
             {
@@ -9949,6 +10406,7 @@ export default [
                 }
               ],
               "key": "q364",
+              "multiple": false,
               "text": "Question q364?"
             },
             {
@@ -9965,6 +10423,7 @@ export default [
                 }
               ],
               "key": "q365",
+              "multiple": false,
               "text": "Question q365?"
             },
             {
@@ -9981,6 +10440,7 @@ export default [
                 }
               ],
               "key": "q366",
+              "multiple": false,
               "text": "Question q366?"
             },
             {
@@ -9997,6 +10457,7 @@ export default [
                 }
               ],
               "key": "q367",
+              "multiple": false,
               "text": "Question q367?"
             },
             {
@@ -10013,6 +10474,7 @@ export default [
                 }
               ],
               "key": "q368",
+              "multiple": false,
               "text": "Question q368?"
             },
             {
@@ -10029,6 +10491,7 @@ export default [
                 }
               ],
               "key": "q369",
+              "multiple": false,
               "text": "Question q369?"
             },
             {
@@ -10045,6 +10508,7 @@ export default [
                 }
               ],
               "key": "q370",
+              "multiple": false,
               "text": "Question q370?"
             },
             {
@@ -10061,6 +10525,7 @@ export default [
                 }
               ],
               "key": "q371",
+              "multiple": false,
               "text": "Question q371?"
             },
             {
@@ -10077,6 +10542,7 @@ export default [
                 }
               ],
               "key": "q372",
+              "multiple": false,
               "text": "Question q372?"
             },
             {
@@ -10093,6 +10559,7 @@ export default [
                 }
               ],
               "key": "q373",
+              "multiple": false,
               "text": "Question q373?"
             },
             {
@@ -10109,6 +10576,7 @@ export default [
                 }
               ],
               "key": "q374",
+              "multiple": false,
               "text": "Question q374?"
             },
             {
@@ -10125,6 +10593,7 @@ export default [
                 }
               ],
               "key": "q375",
+              "multiple": false,
               "text": "Question q375?"
             },
             {
@@ -10141,6 +10610,7 @@ export default [
                 }
               ],
               "key": "q376",
+              "multiple": false,
               "text": "Question q376?"
             },
             {
@@ -10157,6 +10627,7 @@ export default [
                 }
               ],
               "key": "q377",
+              "multiple": false,
               "text": "Question q377?"
             },
             {
@@ -10173,6 +10644,7 @@ export default [
                 }
               ],
               "key": "q378",
+              "multiple": false,
               "text": "Question q378?"
             },
             {
@@ -10189,6 +10661,7 @@ export default [
                 }
               ],
               "key": "q379",
+              "multiple": false,
               "text": "Question q379?"
             },
             {
@@ -10205,6 +10678,7 @@ export default [
                 }
               ],
               "key": "q380",
+              "multiple": false,
               "text": "Question q380?"
             },
             {
@@ -10221,6 +10695,7 @@ export default [
                 }
               ],
               "key": "q381",
+              "multiple": false,
               "text": "Question q381?"
             },
             {
@@ -10237,6 +10712,7 @@ export default [
                 }
               ],
               "key": "q382",
+              "multiple": false,
               "text": "Question q382?"
             },
             {
@@ -10253,6 +10729,7 @@ export default [
                 }
               ],
               "key": "q383",
+              "multiple": false,
               "text": "Question q383?"
             },
             {
@@ -10269,6 +10746,7 @@ export default [
                 }
               ],
               "key": "q384",
+              "multiple": false,
               "text": "Question q384?"
             },
             {
@@ -10285,6 +10763,7 @@ export default [
                 }
               ],
               "key": "q385",
+              "multiple": false,
               "text": "Question q385?"
             },
             {
@@ -10301,6 +10780,7 @@ export default [
                 }
               ],
               "key": "q386",
+              "multiple": false,
               "text": "Question q386?"
             },
             {
@@ -10317,6 +10797,7 @@ export default [
                 }
               ],
               "key": "q387",
+              "multiple": false,
               "text": "Question q387?"
             },
             {
@@ -10333,6 +10814,7 @@ export default [
                 }
               ],
               "key": "q388",
+              "multiple": false,
               "text": "Question q388?"
             },
             {
@@ -10349,6 +10831,7 @@ export default [
                 }
               ],
               "key": "q389",
+              "multiple": false,
               "text": "Question q389?"
             },
             {
@@ -10365,6 +10848,7 @@ export default [
                 }
               ],
               "key": "q390",
+              "multiple": false,
               "text": "Question q390?"
             },
             {
@@ -10381,6 +10865,7 @@ export default [
                 }
               ],
               "key": "q391",
+              "multiple": false,
               "text": "Question q391?"
             },
             {
@@ -10397,6 +10882,7 @@ export default [
                 }
               ],
               "key": "q392",
+              "multiple": false,
               "text": "Question q392?"
             },
             {
@@ -10413,6 +10899,7 @@ export default [
                 }
               ],
               "key": "q393",
+              "multiple": false,
               "text": "Question q393?"
             },
             {
@@ -10429,6 +10916,7 @@ export default [
                 }
               ],
               "key": "q394",
+              "multiple": false,
               "text": "Question q394?"
             },
             {
@@ -10445,6 +10933,7 @@ export default [
                 }
               ],
               "key": "q395",
+              "multiple": false,
               "text": "Question q395?"
             },
             {
@@ -10461,6 +10950,7 @@ export default [
                 }
               ],
               "key": "q396",
+              "multiple": false,
               "text": "Question q396?"
             },
             {
@@ -10477,6 +10967,7 @@ export default [
                 }
               ],
               "key": "q397",
+              "multiple": false,
               "text": "Question q397?"
             },
             {
@@ -10493,6 +10984,7 @@ export default [
                 }
               ],
               "key": "q398",
+              "multiple": false,
               "text": "Question q398?"
             },
             {
@@ -10509,6 +11001,7 @@ export default [
                 }
               ],
               "key": "q399",
+              "multiple": false,
               "text": "Question q399?"
             },
             {
@@ -10525,6 +11018,7 @@ export default [
                 }
               ],
               "key": "q400",
+              "multiple": false,
               "text": "Question q400?"
             },
             {
@@ -10541,6 +11035,7 @@ export default [
                 }
               ],
               "key": "q401",
+              "multiple": false,
               "text": "Question q401?"
             },
             {
@@ -10557,6 +11052,7 @@ export default [
                 }
               ],
               "key": "q402",
+              "multiple": false,
               "text": "Question q402?"
             },
             {
@@ -10573,6 +11069,7 @@ export default [
                 }
               ],
               "key": "q403",
+              "multiple": false,
               "text": "Question q403?"
             },
             {
@@ -10589,6 +11086,7 @@ export default [
                 }
               ],
               "key": "q404",
+              "multiple": false,
               "text": "Question q404?"
             },
             {
@@ -10605,6 +11103,7 @@ export default [
                 }
               ],
               "key": "q405",
+              "multiple": false,
               "text": "Question q405?"
             },
             {
@@ -10621,6 +11120,7 @@ export default [
                 }
               ],
               "key": "q406",
+              "multiple": false,
               "text": "Question q406?"
             },
             {
@@ -10637,6 +11137,7 @@ export default [
                 }
               ],
               "key": "q407",
+              "multiple": false,
               "text": "Question q407?"
             },
             {
@@ -10653,6 +11154,7 @@ export default [
                 }
               ],
               "key": "q408",
+              "multiple": false,
               "text": "Question q408?"
             },
             {
@@ -10669,6 +11171,7 @@ export default [
                 }
               ],
               "key": "q409",
+              "multiple": false,
               "text": "Question q409?"
             },
             {
@@ -10685,6 +11188,7 @@ export default [
                 }
               ],
               "key": "q410",
+              "multiple": false,
               "text": "Question q410?"
             },
             {
@@ -10701,6 +11205,7 @@ export default [
                 }
               ],
               "key": "q411",
+              "multiple": false,
               "text": "Question q411?"
             },
             {
@@ -10717,6 +11222,7 @@ export default [
                 }
               ],
               "key": "q412",
+              "multiple": false,
               "text": "Question q412?"
             },
             {
@@ -10733,6 +11239,7 @@ export default [
                 }
               ],
               "key": "q413",
+              "multiple": false,
               "text": "Question q413?"
             },
             {
@@ -10749,6 +11256,7 @@ export default [
                 }
               ],
               "key": "q414",
+              "multiple": false,
               "text": "Question q414?"
             },
             {
@@ -10765,6 +11273,7 @@ export default [
                 }
               ],
               "key": "q415",
+              "multiple": false,
               "text": "Question q415?"
             },
             {
@@ -10781,6 +11290,7 @@ export default [
                 }
               ],
               "key": "q416",
+              "multiple": false,
               "text": "Question q416?"
             },
             {
@@ -10797,6 +11307,7 @@ export default [
                 }
               ],
               "key": "q417",
+              "multiple": false,
               "text": "Question q417?"
             },
             {
@@ -10813,6 +11324,7 @@ export default [
                 }
               ],
               "key": "q418",
+              "multiple": false,
               "text": "Question q418?"
             },
             {
@@ -10829,6 +11341,7 @@ export default [
                 }
               ],
               "key": "q419",
+              "multiple": false,
               "text": "Question q419?"
             },
             {
@@ -10845,6 +11358,7 @@ export default [
                 }
               ],
               "key": "q420",
+              "multiple": false,
               "text": "Question q420?"
             },
             {
@@ -10861,6 +11375,7 @@ export default [
                 }
               ],
               "key": "q421",
+              "multiple": false,
               "text": "Question q421?"
             },
             {
@@ -10877,6 +11392,7 @@ export default [
                 }
               ],
               "key": "q422",
+              "multiple": false,
               "text": "Question q422?"
             },
             {
@@ -10893,6 +11409,7 @@ export default [
                 }
               ],
               "key": "q423",
+              "multiple": false,
               "text": "Question q423?"
             },
             {
@@ -10909,6 +11426,7 @@ export default [
                 }
               ],
               "key": "q424",
+              "multiple": false,
               "text": "Question q424?"
             },
             {
@@ -10925,6 +11443,7 @@ export default [
                 }
               ],
               "key": "q425",
+              "multiple": false,
               "text": "Question q425?"
             },
             {
@@ -10941,6 +11460,7 @@ export default [
                 }
               ],
               "key": "q426",
+              "multiple": false,
               "text": "Question q426?"
             },
             {
@@ -10957,6 +11477,7 @@ export default [
                 }
               ],
               "key": "q427",
+              "multiple": false,
               "text": "Question q427?"
             },
             {
@@ -10973,6 +11494,7 @@ export default [
                 }
               ],
               "key": "q428",
+              "multiple": false,
               "text": "Question q428?"
             },
             {
@@ -10989,6 +11511,7 @@ export default [
                 }
               ],
               "key": "q429",
+              "multiple": false,
               "text": "Question q429?"
             },
             {
@@ -11005,6 +11528,7 @@ export default [
                 }
               ],
               "key": "q430",
+              "multiple": false,
               "text": "Question q430?"
             },
             {
@@ -11021,6 +11545,7 @@ export default [
                 }
               ],
               "key": "q431",
+              "multiple": false,
               "text": "Question q431?"
             },
             {
@@ -11037,6 +11562,7 @@ export default [
                 }
               ],
               "key": "q432",
+              "multiple": false,
               "text": "Question q432?"
             },
             {
@@ -11053,6 +11579,7 @@ export default [
                 }
               ],
               "key": "q433",
+              "multiple": false,
               "text": "Question q433?"
             },
             {
@@ -11069,6 +11596,7 @@ export default [
                 }
               ],
               "key": "q434",
+              "multiple": false,
               "text": "Question q434?"
             },
             {
@@ -11085,6 +11613,7 @@ export default [
                 }
               ],
               "key": "q435",
+              "multiple": false,
               "text": "Question q435?"
             },
             {
@@ -11101,6 +11630,7 @@ export default [
                 }
               ],
               "key": "q436",
+              "multiple": false,
               "text": "Question q436?"
             },
             {
@@ -11117,6 +11647,7 @@ export default [
                 }
               ],
               "key": "q437",
+              "multiple": false,
               "text": "Question q437?"
             },
             {
@@ -11133,6 +11664,7 @@ export default [
                 }
               ],
               "key": "q438",
+              "multiple": false,
               "text": "Question q438?"
             },
             {
@@ -11149,6 +11681,7 @@ export default [
                 }
               ],
               "key": "q439",
+              "multiple": false,
               "text": "Question q439?"
             },
             {
@@ -11165,6 +11698,7 @@ export default [
                 }
               ],
               "key": "q440",
+              "multiple": false,
               "text": "Question q440?"
             },
             {
@@ -11181,6 +11715,7 @@ export default [
                 }
               ],
               "key": "q441",
+              "multiple": false,
               "text": "Question q441?"
             },
             {
@@ -11197,6 +11732,7 @@ export default [
                 }
               ],
               "key": "q442",
+              "multiple": false,
               "text": "Question q442?"
             },
             {
@@ -11213,6 +11749,7 @@ export default [
                 }
               ],
               "key": "q443",
+              "multiple": false,
               "text": "Question q443?"
             },
             {
@@ -11229,6 +11766,7 @@ export default [
                 }
               ],
               "key": "q444",
+              "multiple": false,
               "text": "Question q444?"
             },
             {
@@ -11245,6 +11783,7 @@ export default [
                 }
               ],
               "key": "q445",
+              "multiple": false,
               "text": "Question q445?"
             },
             {
@@ -11261,6 +11800,7 @@ export default [
                 }
               ],
               "key": "q446",
+              "multiple": false,
               "text": "Question q446?"
             },
             {
@@ -11277,6 +11817,7 @@ export default [
                 }
               ],
               "key": "q447",
+              "multiple": false,
               "text": "Question q447?"
             },
             {
@@ -11293,6 +11834,7 @@ export default [
                 }
               ],
               "key": "q448",
+              "multiple": false,
               "text": "Question q448?"
             },
             {
@@ -11309,6 +11851,7 @@ export default [
                 }
               ],
               "key": "q449",
+              "multiple": false,
               "text": "Question q449?"
             },
             {
@@ -11325,6 +11868,7 @@ export default [
                 }
               ],
               "key": "q450",
+              "multiple": false,
               "text": "Question q450?"
             },
             {
@@ -11341,6 +11885,7 @@ export default [
                 }
               ],
               "key": "q451",
+              "multiple": false,
               "text": "Question q451?"
             },
             {
@@ -11357,6 +11902,7 @@ export default [
                 }
               ],
               "key": "q452",
+              "multiple": false,
               "text": "Question q452?"
             },
             {
@@ -11373,6 +11919,7 @@ export default [
                 }
               ],
               "key": "q453",
+              "multiple": false,
               "text": "Question q453?"
             },
             {
@@ -11389,6 +11936,7 @@ export default [
                 }
               ],
               "key": "q454",
+              "multiple": false,
               "text": "Question q454?"
             },
             {
@@ -11405,6 +11953,7 @@ export default [
                 }
               ],
               "key": "q455",
+              "multiple": false,
               "text": "Question q455?"
             },
             {
@@ -11421,6 +11970,7 @@ export default [
                 }
               ],
               "key": "q456",
+              "multiple": false,
               "text": "Question q456?"
             },
             {
@@ -11437,6 +11987,7 @@ export default [
                 }
               ],
               "key": "q457",
+              "multiple": false,
               "text": "Question q457?"
             },
             {
@@ -11453,6 +12004,7 @@ export default [
                 }
               ],
               "key": "q458",
+              "multiple": false,
               "text": "Question q458?"
             },
             {
@@ -11469,6 +12021,7 @@ export default [
                 }
               ],
               "key": "q459",
+              "multiple": false,
               "text": "Question q459?"
             },
             {
@@ -11485,6 +12038,7 @@ export default [
                 }
               ],
               "key": "q460",
+              "multiple": false,
               "text": "Question q460?"
             },
             {
@@ -11501,6 +12055,7 @@ export default [
                 }
               ],
               "key": "q461",
+              "multiple": false,
               "text": "Question q461?"
             },
             {
@@ -11517,6 +12072,7 @@ export default [
                 }
               ],
               "key": "q462",
+              "multiple": false,
               "text": "Question q462?"
             },
             {
@@ -11533,6 +12089,7 @@ export default [
                 }
               ],
               "key": "q463",
+              "multiple": false,
               "text": "Question q463?"
             },
             {
@@ -11549,6 +12106,7 @@ export default [
                 }
               ],
               "key": "q464",
+              "multiple": false,
               "text": "Question q464?"
             },
             {
@@ -11565,6 +12123,7 @@ export default [
                 }
               ],
               "key": "q465",
+              "multiple": false,
               "text": "Question q465?"
             },
             {
@@ -11581,6 +12140,7 @@ export default [
                 }
               ],
               "key": "q466",
+              "multiple": false,
               "text": "Question q466?"
             },
             {
@@ -11597,6 +12157,7 @@ export default [
                 }
               ],
               "key": "q467",
+              "multiple": false,
               "text": "Question q467?"
             },
             {
@@ -11613,6 +12174,7 @@ export default [
                 }
               ],
               "key": "q468",
+              "multiple": false,
               "text": "Question q468?"
             },
             {
@@ -11629,6 +12191,7 @@ export default [
                 }
               ],
               "key": "q469",
+              "multiple": false,
               "text": "Question q469?"
             },
             {
@@ -11645,6 +12208,7 @@ export default [
                 }
               ],
               "key": "q470",
+              "multiple": false,
               "text": "Question q470?"
             },
             {
@@ -11661,6 +12225,7 @@ export default [
                 }
               ],
               "key": "q471",
+              "multiple": false,
               "text": "Question q471?"
             },
             {
@@ -11677,6 +12242,7 @@ export default [
                 }
               ],
               "key": "q472",
+              "multiple": false,
               "text": "Question q472?"
             },
             {
@@ -11693,6 +12259,7 @@ export default [
                 }
               ],
               "key": "q473",
+              "multiple": false,
               "text": "Question q473?"
             },
             {
@@ -11709,6 +12276,7 @@ export default [
                 }
               ],
               "key": "q474",
+              "multiple": false,
               "text": "Question q474?"
             },
             {
@@ -11725,6 +12293,7 @@ export default [
                 }
               ],
               "key": "q475",
+              "multiple": false,
               "text": "Question q475?"
             },
             {
@@ -11741,6 +12310,7 @@ export default [
                 }
               ],
               "key": "q476",
+              "multiple": false,
               "text": "Question q476?"
             },
             {
@@ -11757,6 +12327,7 @@ export default [
                 }
               ],
               "key": "q477",
+              "multiple": false,
               "text": "Question q477?"
             },
             {
@@ -11773,6 +12344,7 @@ export default [
                 }
               ],
               "key": "q478",
+              "multiple": false,
               "text": "Question q478?"
             },
             {
@@ -11789,6 +12361,7 @@ export default [
                 }
               ],
               "key": "q479",
+              "multiple": false,
               "text": "Question q479?"
             },
             {
@@ -11805,6 +12378,7 @@ export default [
                 }
               ],
               "key": "q480",
+              "multiple": false,
               "text": "Question q480?"
             },
             {
@@ -11821,6 +12395,7 @@ export default [
                 }
               ],
               "key": "q481",
+              "multiple": false,
               "text": "Question q481?"
             },
             {
@@ -11837,6 +12412,7 @@ export default [
                 }
               ],
               "key": "q482",
+              "multiple": false,
               "text": "Question q482?"
             },
             {
@@ -11853,6 +12429,7 @@ export default [
                 }
               ],
               "key": "q483",
+              "multiple": false,
               "text": "Question q483?"
             },
             {
@@ -11869,6 +12446,7 @@ export default [
                 }
               ],
               "key": "q484",
+              "multiple": false,
               "text": "Question q484?"
             },
             {
@@ -11885,6 +12463,7 @@ export default [
                 }
               ],
               "key": "q485",
+              "multiple": false,
               "text": "Question q485?"
             },
             {
@@ -11901,6 +12480,7 @@ export default [
                 }
               ],
               "key": "q486",
+              "multiple": false,
               "text": "Question q486?"
             },
             {
@@ -11917,6 +12497,7 @@ export default [
                 }
               ],
               "key": "q487",
+              "multiple": false,
               "text": "Question q487?"
             },
             {
@@ -11933,6 +12514,7 @@ export default [
                 }
               ],
               "key": "q488",
+              "multiple": false,
               "text": "Question q488?"
             },
             {
@@ -11949,6 +12531,7 @@ export default [
                 }
               ],
               "key": "q489",
+              "multiple": false,
               "text": "Question q489?"
             },
             {
@@ -11965,6 +12548,7 @@ export default [
                 }
               ],
               "key": "q490",
+              "multiple": false,
               "text": "Question q490?"
             },
             {
@@ -11981,6 +12565,7 @@ export default [
                 }
               ],
               "key": "q491",
+              "multiple": false,
               "text": "Question q491?"
             },
             {
@@ -11997,6 +12582,7 @@ export default [
                 }
               ],
               "key": "q492",
+              "multiple": false,
               "text": "Question q492?"
             },
             {
@@ -12013,6 +12599,7 @@ export default [
                 }
               ],
               "key": "q493",
+              "multiple": false,
               "text": "Question q493?"
             },
             {
@@ -12029,6 +12616,7 @@ export default [
                 }
               ],
               "key": "q494",
+              "multiple": false,
               "text": "Question q494?"
             },
             {
@@ -12045,6 +12633,7 @@ export default [
                 }
               ],
               "key": "q495",
+              "multiple": false,
               "text": "Question q495?"
             },
             {
@@ -12061,6 +12650,7 @@ export default [
                 }
               ],
               "key": "q496",
+              "multiple": false,
               "text": "Question q496?"
             },
             {
@@ -12077,6 +12667,7 @@ export default [
                 }
               ],
               "key": "q497",
+              "multiple": false,
               "text": "Question q497?"
             },
             {
@@ -12093,6 +12684,7 @@ export default [
                 }
               ],
               "key": "q498",
+              "multiple": false,
               "text": "Question q498?"
             },
             {
@@ -12109,6 +12701,7 @@ export default [
                 }
               ],
               "key": "q499",
+              "multiple": false,
               "text": "Question q499?"
             },
             {
@@ -12125,6 +12718,7 @@ export default [
                 }
               ],
               "key": "q500",
+              "multiple": false,
               "text": "Question q500?"
             }
           ],
@@ -12179,6 +12773,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -12195,6 +12790,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -12211,6 +12807,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -12265,6 +12862,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": ""
             },
             {
@@ -12281,6 +12879,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -12297,6 +12896,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -12346,6 +12946,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -12362,6 +12963,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -12378,6 +12980,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -12477,6 +13080,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -12493,6 +13097,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -12509,6 +13114,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -12563,6 +13169,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -12579,6 +13186,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -12595,6 +13203,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -12613,7 +13222,7 @@ export default [
     }
   },
   {
-    "case": "two correct choices",
+    "case": "two correct choices of a single-choice question",
     "content": {
       "settings": {
         "attempts": 3,
@@ -12649,6 +13258,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -12665,6 +13275,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -12681,6 +13292,96 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
+              "text": "Question q3?"
+            }
+          ],
+          "title": "The basics"
+        }
+      ],
+      "title": "Using the app"
+    },
+    "published": {
+      "code": "single_choice",
+      "part": "syllabus[1].questions[1].choices"
+    },
+    "saved": {
+      "code": "single_choice",
+      "part": "syllabus[1].questions[1].choices"
+    }
+  },
+  {
+    "case": "two correct choices of a multiple-choice question",
+    "content": {
+      "settings": {
+        "attempts": 3,
+        "passing_grade": 80,
+        "valid_for_months": 36
+      },
+      "summary": "What everyone who uses the app knows.",
+      "syllabus": [
+        {
+          "description": "The app, at a glance.",
+          "key": "welcome",
+          "kind": "lesson",
+          "title": "Welcome",
+          "video": "videos/welcome.mp4"
+        },
+        {
+          "description": "",
+          "draws": 2,
+          "key": "basics",
+          "kind": "quiz",
+          "questions": [
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q1",
+              "multiple": false,
+              "text": "Question q1?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": true,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q2",
+              "multiple": true,
+              "text": "Question q2?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -12691,6 +13392,95 @@ export default [
     },
     "published": null,
     "saved": null
+  },
+  {
+    "case": "no correct choice of a multiple-choice question",
+    "content": {
+      "settings": {
+        "attempts": 3,
+        "passing_grade": 80,
+        "valid_for_months": 36
+      },
+      "summary": "What everyone who uses the app knows.",
+      "syllabus": [
+        {
+          "description": "The app, at a glance.",
+          "key": "welcome",
+          "kind": "lesson",
+          "title": "Welcome",
+          "video": "videos/welcome.mp4"
+        },
+        {
+          "description": "",
+          "draws": 2,
+          "key": "basics",
+          "kind": "quiz",
+          "questions": [
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q1",
+              "multiple": false,
+              "text": "Question q1?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": false,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q2",
+              "multiple": true,
+              "text": "Question q2?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q3",
+              "multiple": false,
+              "text": "Question q3?"
+            }
+          ],
+          "title": "The basics"
+        }
+      ],
+      "title": "Using the app"
+    },
+    "published": {
+      "code": "no_correct_choice",
+      "part": "syllabus[1].questions[1].choices"
+    },
+    "saved": {
+      "code": "no_correct_choice",
+      "part": "syllabus[1].questions[1].choices"
+    }
   },
   {
     "case": "a choice's key another has",
@@ -12729,6 +13519,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -12745,6 +13536,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -12761,6 +13553,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],
@@ -12815,6 +13608,7 @@ export default [
                 }
               ],
               "key": "q1",
+              "multiple": false,
               "text": "Question q1?"
             },
             {
@@ -12831,6 +13625,7 @@ export default [
                 }
               ],
               "key": "q2",
+              "multiple": false,
               "text": "Question q2?"
             },
             {
@@ -12847,6 +13642,7 @@ export default [
                 }
               ],
               "key": "q3",
+              "multiple": false,
               "text": "Question q3?"
             }
           ],

@@ -63,6 +63,7 @@ pub magic_certifications::InvalidCode::NoCorrectChoice
 pub magic_certifications::InvalidCode::NoQuiz
 pub magic_certifications::InvalidCode::OutOfRange
 pub magic_certifications::InvalidCode::Published
+pub magic_certifications::InvalidCode::SingleChoice
 pub magic_certifications::InvalidCode::TooFew
 pub magic_certifications::InvalidCode::TooLong
 pub magic_certifications::InvalidCode::TooMany
@@ -344,8 +345,10 @@ impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Lesson
 pub struct magic_certifications::Question
 pub magic_certifications::Question::choices: alloc::vec::Vec<magic_certifications::Choice>
 pub magic_certifications::Question::key: alloc::string::String
+pub magic_certifications::Question::multiple: bool
 pub magic_certifications::Question::text: alloc::string::String
 impl magic_certifications::Question
+pub fn magic_certifications::Question::multiple(self) -> Self
 pub fn magic_certifications::Question::new(impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, impl core::iter::traits::collect::IntoIterator<Item = magic_certifications::Choice>) -> Self
 impl core::clone::Clone for magic_certifications::Question
 pub fn magic_certifications::Question::clone(&self) -> Self

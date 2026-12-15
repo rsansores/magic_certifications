@@ -223,7 +223,9 @@ questions: Array<Question>, };
 
 /**
  * A question of a quiz's pool, and its choices: answered right by choosing
- * exactly those that are correct.
+ * exactly those that are correct. A single-choice question has one correct
+ * choice and takes one; a multiple-choice one has one or more and takes
+ * any number.
  */
 export type Question = { 
 /**
@@ -236,7 +238,13 @@ key: string,
  */
 text: string, 
 /**
- * Its choices, in the order they are shown; at least one correct.
+ * Whether it takes any number of choices (multiple choice), not only
+ * one (single choice). Single choice when left out.
+ */
+multiple: boolean, 
+/**
+ * Its choices, in the order they are shown: one correct, or, for a
+ * multiple-choice question, at least one.
  */
 choices: Array<Choice>, };
 
@@ -312,4 +320,4 @@ reason: string, };
  * What is wrong with a part of a write, as a code a front end words in
  * its language.
  */
-export type InvalidCode = "empty" | "too_long" | "character" | "too_many" | "too_few" | "out_of_range" | "key" | "duplicate_key" | "no_correct_choice" | "draws" | "no_quiz" | "published" | "draft_open";
+export type InvalidCode = "empty" | "too_long" | "character" | "too_many" | "too_few" | "out_of_range" | "key" | "duplicate_key" | "no_correct_choice" | "single_choice" | "draws" | "no_quiz" | "published" | "draft_open";

@@ -56,7 +56,8 @@ assert_eq!(refused.code(), InvalidCode::NoCorrectChoice);
 
 Every text, number and list is bounded ([`limits`](src/limits.rs)), every
 key is lowercase letters, digits, `-` and `_` and unique in its list, every
-question has a correct choice, and a quiz draws from 1 to as many questions
+question has a correct choice — one, unless it is multiple choice
+(`Question::multiple`), answered right only by exactly its correct ones — and a quiz draws from 1 to as many questions
 as its pool holds. A refusal is `{"part", "code", "reason"}`: a front end
 shows its own words for the code beside the part. A version is published
 only with at least one quiz.

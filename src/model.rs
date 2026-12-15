@@ -455,7 +455,9 @@ impl Quiz {
 }
 
 /// A question of a quiz's pool, and its choices: answered right by choosing
-/// exactly those that are correct.
+/// exactly those that are correct. A single-choice question has one correct
+/// choice and takes one; a multiple-choice one has one or more and takes
+/// any number.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[cfg_attr(
@@ -463,7 +465,7 @@ impl Quiz {
     derive(utoipa::ToSchema),
     schema(
         as = CertificationQuestion,
-        description = "A question of a quiz, and its choices: answered right by choosing exactly those that are correct."
+        description = "A question of a quiz, and its choices: answered right by choosing exactly those that are correct. A single-choice question has one correct choice; a multiple-choice one has one or more."
     )
 )]
 pub struct Question {
@@ -477,13 +479,18 @@ pub struct Question {
     /// What it asks.
     #[cfg_attr(feature = "utoipa", schema(min_length = 1, max_length = 10_000))]
     pub text: String,
-    /// Its choices, in the order they are shown; at least one correct.
+    /// Whether it takes any number of choices (multiple choice), not only
+    /// one (single choice). Single choice when left out.
+    #[serde(default)]
+    pub multiple: bool,
+    /// Its choices, in the order they are shown: one correct, or, for a
+    /// multiple-choice question, at least one.
     #[cfg_attr(feature = "utoipa", schema(min_items = 2, max_items = 10))]
     pub choices: Vec<Choice>,
 }
 
 impl Question {
-    /// The question `key`, asking `text`, with `choices`.
+    /// The single-choice question `key`, asking `text`, with `choices`.
     pub fn new(
         key: impl Into<String>,
         text: impl Into<String>,
@@ -492,8 +499,16 @@ impl Question {
         Self {
             key: key.into(),
             text: text.into(),
+            multiple: false,
             choices: choices.into_iter().collect(),
         }
+    }
+
+    /// Multiple choice: it takes any number of choices.
+    #[must_use]
+    pub fn multiple(mut self) -> Self {
+        self.multiple = true;
+        self
     }
 }
 

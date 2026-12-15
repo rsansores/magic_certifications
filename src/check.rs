@@ -93,7 +93,7 @@ impl Invalid {
     derive(utoipa::ToSchema),
     schema(
         as = CertificationInvalidCode,
-        description = "What is wrong with a part of a write of a course: empty, too_long, character (holds the character U+0000), too_many, too_few, out_of_range, key (not lowercase letters, digits, - and _), duplicate_key, no_correct_choice, draws (more questions drawn than the pool holds, or none), no_quiz (a version published with no quiz), published (the version is published, and never changes) or draft_open (the course has a draft already)."
+        description = "What is wrong with a part of a write of a course: empty, too_long, character (holds the character U+0000), too_many, too_few, out_of_range, key (not lowercase letters, digits, - and _), duplicate_key, no_correct_choice, single_choice (a single-choice question with more than one correct choice), draws (more questions drawn than the pool holds, or none), no_quiz (a version published with no quiz), published (the version is published, and never changes) or draft_open (the course has a draft already)."
     )
 )]
 #[serde(rename_all = "snake_case")]
@@ -119,6 +119,8 @@ pub enum InvalidCode {
     DuplicateKey,
     /// A question has no correct choice.
     NoCorrectChoice,
+    /// A single-choice question has more than one correct choice.
+    SingleChoice,
     /// A quiz draws no question, or more than its pool holds.
     Draws,
     /// A version is published with no quiz: it could grade no one.
@@ -132,7 +134,7 @@ pub enum InvalidCode {
 impl InvalidCode {
     /// Every code.
     #[cfg(test)]
-    pub(crate) const ALL: [InvalidCode; 13] = [
+    pub(crate) const ALL: [InvalidCode; 14] = [
         InvalidCode::Empty,
         InvalidCode::TooLong,
         InvalidCode::Character,
@@ -142,6 +144,7 @@ impl InvalidCode {
         InvalidCode::Key,
         InvalidCode::DuplicateKey,
         InvalidCode::NoCorrectChoice,
+        InvalidCode::SingleChoice,
         InvalidCode::Draws,
         InvalidCode::NoQuiz,
         InvalidCode::Published,
@@ -152,7 +155,8 @@ impl InvalidCode {
 impl Content {
     /// Whether this can be written as a version, a draft or not: every text
     /// within its bounds, every key well formed and unique in its list,
-    /// every question with a correct choice, and every quiz drawing from 1
+    /// every question with a correct choice — one, unless it is multiple
+    /// choice — and every quiz drawing from 1
     /// to as many questions as its pool holds. The first refusal, in the
     /// order of the content.
     ///
@@ -270,11 +274,19 @@ fn check_question<'a>(
         key(&at, &choice.key, &mut choice_keys)?;
         text(&format!("{at}.text"), &choice.text, LONGEST_TITLE, true)?;
     }
-    if !question.choices.iter().any(|c| c.correct) {
+    let correct = question.choices.iter().filter(|c| c.correct).count();
+    if correct == 0 {
         return Err(Invalid::new(
             choices,
             InvalidCode::NoCorrectChoice,
             "has no correct choice",
+        ));
+    }
+    if correct > 1 && !question.multiple {
+        return Err(Invalid::new(
+            choices,
+            InvalidCode::SingleChoice,
+            format!("has {correct} correct choices, and a single-choice question has one"),
         ));
     }
     Ok(())
@@ -602,10 +614,21 @@ pub(crate) mod tests {
                 InvalidCode::NoCorrectChoice
             )
         );
-        // More than one correct choice is a question answered by all of them.
+        // A single-choice question has one correct choice; a multiple-choice
+        // one, any number, answered by all of them.
         let mut c = content();
         quiz(&mut c).questions[1].choices[1].correct = true;
+        assert_eq!(
+            refused(&c),
+            (
+                "syllabus[1].questions[1].choices".into(),
+                InvalidCode::SingleChoice
+            )
+        );
+        quiz(&mut c).questions[1].multiple = true;
         assert_eq!(c.check(), Ok(()));
+        quiz(&mut c).questions[1].choices[1].correct = false;
+        assert_eq!(c.check(), Ok(()), "a multiple-choice question with one");
     }
 
     #[test]

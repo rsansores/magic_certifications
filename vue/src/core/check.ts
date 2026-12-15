@@ -75,7 +75,9 @@ function question(at: string, q: Question, keys: Set<string>): void {
     key(`${choices}[${k}]`, choice.key, choiceKeys)
     text(`${choices}[${k}].text`, choice.text, LONGEST_TITLE, true)
   })
-  if (!q.choices.some((c) => c.correct)) refuse(choices, 'no_correct_choice')
+  const correct = q.choices.filter((c) => c.correct).length
+  if (correct === 0) refuse(choices, 'no_correct_choice')
+  if (correct > 1 && !q.multiple) refuse(choices, 'single_choice')
 }
 
 function quiz(at: string, q: Quiz): void {
