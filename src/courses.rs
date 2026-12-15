@@ -1,0 +1,310 @@
+//! Courses and their versions, read and written in the application's
+//! database: each function takes a connection — or a transaction, which
+//! derefs to one — so that the application writes its own rows beside the
+//! crate's in one transaction when it wants to.
+//!
+//! A course always has a version. It is created with a draft, version 1;
+//! a draft is saved as often as an editor likes and published once, after
+//! which it never changes. A later version is opened as a draft copied
+//! from the newest published, one draft at a time.
+
+use crate::check::{Invalid, InvalidCode};
+use crate::model::{Content, Course, CourseId, Version, VersionSummary};
+use crate::Error;
+use sqlx::types::Json;
+use sqlx::{Connection, PgConnection};
+use time::OffsetDateTime;
+
+/// A row of `magic_certifications.versions`.
+type VersionRow = (
+    i64,
+    i32,
+    Json<Content>,
+    OffsetDateTime,
+    Option<OffsetDateTime>,
+);
+
+const VERSION: &str = "SELECT course_id, number, content, created_at, published_at \
+                       FROM magic_certifications.versions";
+
+fn version_of((course, number, Json(content), created_at, published_at): VersionRow) -> Version {
+    Version {
+        course: CourseId(course),
+        number,
+        created_at,
+        published_at,
+        content,
+    }
+}
+
+fn published() -> Invalid {
+    Invalid::new(
+        "version",
+        InvalidCode::Published,
+        "is published, and a published version never changes",
+    )
+}
+
+/// Creates a course whose first version, a draft, is `content`.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when `content` does not [check](Content::check);
+/// [`Error::Database`].
+pub async fn create(conn: &mut PgConnection, content: &Content) -> Result<Version, Error> {
+    content.check()?;
+    let mut tx = conn.begin().await?;
+    let (id,): (i64,) =
+        sqlx::query_as("INSERT INTO magic_certifications.courses DEFAULT VALUES RETURNING id")
+            .fetch_one(&mut *tx)
+            .await?;
+    let row: VersionRow = sqlx::query_as(
+        "INSERT INTO magic_certifications.versions (course_id, number, content) \
+         VALUES ($1, 1, $2) \
+         RETURNING course_id, number, content, created_at, published_at",
+    )
+    .bind(id)
+    .bind(Json(content))
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(version_of(row))
+}
+
+const COURSE: &str = "SELECT c.id, \
+            (SELECT v.content ->> 'title' FROM magic_certifications.versions v \
+              WHERE v.course_id = c.id ORDER BY v.number DESC LIMIT 1), \
+            (SELECT max(v.number) FROM magic_certifications.versions v \
+              WHERE v.course_id = c.id AND v.published_at IS NOT NULL), \
+            (SELECT v.number FROM magic_certifications.versions v \
+              WHERE v.course_id = c.id AND v.published_at IS NULL), \
+            c.created_at \
+       FROM magic_certifications.courses c";
+
+type CourseRow = (
+    i64,
+    Option<String>,
+    Option<i32>,
+    Option<i32>,
+    OffsetDateTime,
+);
+
+fn course_of((id, title, published, draft, created_at): CourseRow) -> Course {
+    Course {
+        id: CourseId(id),
+        title: title.unwrap_or_default(),
+        published,
+        draft,
+        created_at,
+    }
+}
+
+/// Every course, the oldest first.
+///
+/// # Errors
+///
+/// [`Error::Database`].
+pub async fn courses(conn: &mut PgConnection) -> Result<Vec<Course>, Error> {
+    let rows: Vec<CourseRow> = sqlx::query_as(&format!("{COURSE} ORDER BY c.id"))
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows.into_iter().map(course_of).collect())
+}
+
+/// The course `id`.
+///
+/// # Errors
+///
+/// [`Error::NoCourse`]; [`Error::Database`].
+pub async fn course(conn: &mut PgConnection, id: CourseId) -> Result<Course, Error> {
+    let row: Option<CourseRow> = sqlx::query_as(&format!("{COURSE} WHERE c.id = $1"))
+        .bind(id.0)
+        .fetch_optional(&mut *conn)
+        .await?;
+    row.map(course_of).ok_or(Error::NoCourse(id))
+}
+
+/// The versions of the course `id`, the newest first.
+///
+/// # Errors
+///
+/// [`Error::NoCourse`]; [`Error::Database`].
+pub async fn versions(conn: &mut PgConnection, id: CourseId) -> Result<Vec<VersionSummary>, Error> {
+    let rows: Vec<(i32, Option<String>, OffsetDateTime, Option<OffsetDateTime>)> = sqlx::query_as(
+        "SELECT number, content ->> 'title', created_at, published_at \
+               FROM magic_certifications.versions WHERE course_id = $1 ORDER BY number DESC",
+    )
+    .bind(id.0)
+    .fetch_all(&mut *conn)
+    .await?;
+    if rows.is_empty() {
+        // A course always has a version: none means no course.
+        return Err(Error::NoCourse(id));
+    }
+    Ok(rows
+        .into_iter()
+        .map(|(number, title, created_at, published_at)| VersionSummary {
+            number,
+            title: title.unwrap_or_default(),
+            created_at,
+            published_at,
+        })
+        .collect())
+}
+
+/// Version `number` of the course `id`.
+///
+/// # Errors
+///
+/// [`Error::NoVersion`] when the course has no such version, or there is no
+/// such course; [`Error::Database`].
+pub async fn version(conn: &mut PgConnection, id: CourseId, number: i32) -> Result<Version, Error> {
+    let row: Option<VersionRow> =
+        sqlx::query_as(&format!("{VERSION} WHERE course_id = $1 AND number = $2"))
+            .bind(id.0)
+            .bind(number)
+            .fetch_optional(&mut *conn)
+            .await?;
+    row.map(version_of)
+        .ok_or(Error::NoVersion { course: id, number })
+}
+
+/// The newest version of the course `id` that is published: the one a
+/// person who starts the course now starts. None before the first is.
+///
+/// # Errors
+///
+/// [`Error::NoCourse`]; [`Error::Database`].
+pub async fn newest_published(
+    conn: &mut PgConnection,
+    id: CourseId,
+) -> Result<Option<Version>, Error> {
+    let row: Option<VersionRow> = sqlx::query_as(&format!(
+        "{VERSION} WHERE course_id = $1 AND published_at IS NOT NULL \
+         ORDER BY number DESC LIMIT 1"
+    ))
+    .bind(id.0)
+    .fetch_optional(&mut *conn)
+    .await?;
+    match row {
+        Some(row) => Ok(Some(version_of(row))),
+        None => course(conn, id).await.map(|_| None),
+    }
+}
+
+/// Locks the course `id` until the transaction ends: its writes are one at
+/// a time.
+async fn lock(conn: &mut PgConnection, id: CourseId) -> Result<(), Error> {
+    sqlx::query("SELECT 1 FROM magic_certifications.courses WHERE id = $1 FOR UPDATE")
+        .bind(id.0)
+        .fetch_optional(&mut *conn)
+        .await?
+        .map(|_| ())
+        .ok_or(Error::NoCourse(id))
+}
+
+/// Version `number` of the course `id`, which is a draft, the course
+/// locked until the transaction ends.
+async fn draft(conn: &mut PgConnection, id: CourseId, number: i32) -> Result<Version, Error> {
+    lock(conn, id).await.map_err(|e| match e {
+        Error::NoCourse(_) => Error::NoVersion { course: id, number },
+        e => e,
+    })?;
+    let version = version(conn, id, number).await?;
+    if version.is_published() {
+        return Err(published().into());
+    }
+    Ok(version)
+}
+
+/// Opens a draft of the course `id`: its next version, a copy of the
+/// newest published.
+///
+/// # Errors
+///
+/// [`Error::Refused`] with [`InvalidCode::DraftOpen`] at `course` when the
+/// course has a draft already; [`Error::NoCourse`]; [`Error::Database`].
+pub async fn open_draft(conn: &mut PgConnection, id: CourseId) -> Result<Version, Error> {
+    let mut tx = conn.begin().await?;
+    lock(&mut tx, id).await?;
+    let row: Option<VersionRow> = sqlx::query_as(
+        "INSERT INTO magic_certifications.versions (course_id, number, content) \
+         SELECT course_id, number + 1, content FROM magic_certifications.versions \
+          WHERE course_id = $1 AND NOT EXISTS ( \
+                SELECT 1 FROM magic_certifications.versions \
+                 WHERE course_id = $1 AND published_at IS NULL) \
+          ORDER BY number DESC LIMIT 1 \
+         RETURNING course_id, number, content, created_at, published_at",
+    )
+    .bind(id.0)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(row) = row else {
+        return Err(Invalid::new(
+            "course",
+            InvalidCode::DraftOpen,
+            "has a draft already: edit it, or publish it, first",
+        )
+        .into());
+    };
+    tx.commit().await?;
+    Ok(version_of(row))
+}
+
+/// Saves `content` as version `number` of the course `id`, a draft.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when `content` does not [check](Content::check), or
+/// with [`InvalidCode::Published`] at `version` when the version is
+/// published; [`Error::NoVersion`]; [`Error::Database`].
+pub async fn save(
+    conn: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+    content: &Content,
+) -> Result<Version, Error> {
+    let mut tx = conn.begin().await?;
+    draft(&mut tx, id, number).await?;
+    content.check()?;
+    let row: VersionRow = sqlx::query_as(
+        "UPDATE magic_certifications.versions SET content = $3 \
+          WHERE course_id = $1 AND number = $2 \
+         RETURNING course_id, number, content, created_at, published_at",
+    )
+    .bind(id.0)
+    .bind(number)
+    .bind(Json(content))
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(version_of(row))
+}
+
+/// Publishes version `number` of the course `id`: from now on it never
+/// changes, and a person who starts the course starts it.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when its content is not
+/// [publishable](Content::check_publishable), or with
+/// [`InvalidCode::Published`] at `version` when it is published already;
+/// [`Error::NoVersion`]; [`Error::Database`].
+pub async fn publish(conn: &mut PgConnection, id: CourseId, number: i32) -> Result<Version, Error> {
+    let mut tx = conn.begin().await?;
+    draft(&mut tx, id, number)
+        .await?
+        .content
+        .check_publishable()?;
+    let row: VersionRow = sqlx::query_as(
+        "UPDATE magic_certifications.versions SET published_at = now() \
+          WHERE course_id = $1 AND number = $2 \
+         RETURNING course_id, number, content, created_at, published_at",
+    )
+    .bind(id.0)
+    .bind(number)
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(version_of(row))
+}

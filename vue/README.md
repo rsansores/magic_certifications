@@ -1,0 +1,53 @@
+# magic_certifications_vue
+
+Certification courses for the people who use your app, in Vue 3: what
+[magic_certifications](https://github.com/rsansores/magic_certifications)
+serializes, typed, and checked as the crate checks it — without a look of
+its own, so your app draws it with its design system.
+
+**▶ [Demo](https://rsansores.github.io/magic_certifications/)** — a course's
+version as the crate serializes it, read by the core, running entirely in
+your browser.
+
+```sh
+pnpm add magic_certifications_vue
+```
+
+It needs Vue 3.5 or later, and is ESM only. Its version is the crate's: a
+release of one is a release of both, and the package reads what that
+version of the crate serializes.
+
+## `magic_certifications_vue/core`
+
+This release is the core: no component and no framework.
+
+- **The types** of what the crate serializes — `Course`, `Version`,
+  `VersionSummary`, `Content`, `Settings`, `Item` (a `Lesson` or a `Quiz`,
+  told apart by `kind`), `Question`, `Choice`, `Address`, `Invalid` and
+  `InvalidCode` — generated from the crate's own, so that a change on one
+  side shows on the other.
+- **The bounds** the crate checks a version against (`LONGEST_TITLE`,
+  `MOST_QUESTIONS`, …), its `DEFAULT_SETTINGS`, and `INVALID_CODES`, every
+  code a refusal has.
+- **`checkContent(content)`** and **`checkPublishable(content)`**: the first
+  part of a version the crate would refuse to save, or to publish, and its
+  code — `{ part: 'syllabus[1].draws', code: 'draws' }` — or `null`. An
+  editor says it before anything is sent.
+- `newContent(title)`, `isPublished(version)`, `lessonsOf(content)`,
+  `quizzesOf(content)` and `parseMoment(text)`.
+
+```ts
+import { checkContent, newContent } from 'magic_certifications_vue/core'
+
+const draft = newContent('Using the app')
+checkContent({ ...draft, title: ' ' }) // { part: 'title', code: 'empty' }
+```
+
+The package knows no URL: your server calls the crate from its own
+handlers, behind its own authorization, and answers with what the crate
+serializes.
+
+## License
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
+[MIT license](LICENSE-MIT) at your option.

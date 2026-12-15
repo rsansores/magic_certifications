@@ -1,0 +1,34 @@
+//! The bounds of what a version holds: every text, number and list a
+//! version is checked against before it is written, and that its OpenAPI
+//! schemas say. Texts are counted in characters.
+
+/// The longest title of a version, a lesson or a quiz, and the longest
+/// text of a choice.
+pub const LONGEST_TITLE: usize = 255;
+
+/// The longest summary, description or question.
+pub const LONGEST_TEXT: usize = 10_000;
+
+/// The longest key of a lesson, a quiz, a question or a choice.
+pub const LONGEST_KEY: usize = 64;
+
+/// The longest name of a video, as the application's storage names it.
+pub const LONGEST_VIDEO: usize = 1_024;
+
+/// The most lessons and quizzes a syllabus holds.
+pub const MOST_ITEMS: usize = 200;
+
+/// The most questions a quiz's pool holds.
+pub const MOST_QUESTIONS: usize = 500;
+
+/// The fewest choices a question has.
+pub const FEWEST_CHOICES: usize = 2;
+
+/// The most choices a question has.
+pub const MOST_CHOICES: usize = 10;
+
+/// The most attempts a quiz allows.
+pub const MOST_ATTEMPTS: u8 = 10;
+
+/// The most months a certificate is valid.
+pub const MOST_VALID_MONTHS: u16 = 120;

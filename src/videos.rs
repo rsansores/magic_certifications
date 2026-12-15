@@ -1,0 +1,94 @@
+//! A lesson's video, kept by the application's storage: the crate holds
+//! only the name the storage gives it, and asks the storage for an address
+//! a player reads it at.
+
+use crate::model::Version;
+use crate::Error;
+use serde::Serialize;
+use time::OffsetDateTime;
+
+/// The application's storage of videos: what gives a player an address to
+/// read a lesson's video at, for a while.
+///
+/// ```
+/// use magic_certifications::{Address, Videos};
+/// use time::{Duration, OffsetDateTime};
+///
+/// struct Bucket;
+///
+/// #[async_trait::async_trait]
+/// impl Videos for Bucket {
+///     async fn address(
+///         &self,
+///         video: &str,
+///     ) -> Result<Address, Box<dyn std::error::Error + Send + Sync>> {
+///         let expires_at = OffsetDateTime::now_utc() + Duration::minutes(15);
+///         Ok(Address::new(format!("https://cdn.example.com/{video}?signed"), expires_at))
+///     }
+/// }
+/// ```
+#[async_trait::async_trait]
+pub trait Videos: Send + Sync {
+    /// An address a player reads the video `video` at — a lesson's
+    /// [`Lesson::video`](crate::Lesson::video), as the storage named it —
+    /// valid until it expires. The address should give away no other
+    /// video's.
+    ///
+    /// # Errors
+    ///
+    /// The storage's, which [`address`] gives back as [`Error::Video`].
+    async fn address(
+        &self,
+        video: &str,
+    ) -> Result<Address, Box<dyn std::error::Error + Send + Sync>>;
+}
+
+/// Where a player reads a video, and until when.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "utoipa",
+    derive(utoipa::ToSchema),
+    schema(
+        as = CertificationVideoAddress,
+        description = "Where a player reads the video of a lesson, and until when."
+    )
+)]
+#[non_exhaustive]
+pub struct Address {
+    /// The address.
+    #[cfg_attr(feature = "utoipa", schema(max_length = 4096))]
+    pub url: String,
+    /// When it stops being valid.
+    #[serde(with = "time::serde::rfc3339")]
+    #[cfg_attr(test, ts(type = "string"))]
+    pub expires_at: OffsetDateTime,
+}
+
+impl Address {
+    /// `url`, valid until `expires_at`.
+    pub fn new(url: impl Into<String>, expires_at: OffsetDateTime) -> Self {
+        Self {
+            url: url.into(),
+            expires_at,
+        }
+    }
+}
+
+/// The address of the video of the lesson `lesson` of `version`, from
+/// `videos`.
+///
+/// # Errors
+///
+/// [`Error::NoLesson`] when the version has no such lesson; [`Error::Video`]
+/// when the storage gives no address.
+pub async fn address(
+    videos: &dyn Videos,
+    version: &Version,
+    lesson: &str,
+) -> Result<Address, Error> {
+    let lesson = version
+        .lesson(lesson)
+        .ok_or_else(|| Error::NoLesson(lesson.to_owned()))?;
+    videos.address(&lesson.video).await.map_err(Error::Video)
+}

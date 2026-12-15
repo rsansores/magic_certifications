@@ -1,0 +1,136 @@
+// What a version is checked against before it is written, as the crate
+// checks it (`Content::check` and `Content::check_publishable`): the same
+// bounds, in the same order, refused at the same part with the same code —
+// so that an editor says what the server would refuse before it is sent.
+
+import type { Content, InvalidCode, Question, Quiz } from './contract/types.js'
+import {
+  FEWEST_CHOICES,
+  LONGEST_KEY,
+  LONGEST_TEXT,
+  LONGEST_TITLE,
+  LONGEST_VIDEO,
+  MOST_ATTEMPTS,
+  MOST_CHOICES,
+  MOST_ITEMS,
+  MOST_QUESTIONS,
+  MOST_VALID_MONTHS,
+} from './contract/limits.js'
+
+/** Why a part of a version cannot be written: its path and the code. */
+export interface Refusal {
+  part: string
+  code: InvalidCode
+}
+
+class Refused extends Error {
+  constructor(readonly refusal: Refusal) {
+    super(`${refusal.part}: ${refusal.code}`)
+  }
+}
+
+function refuse(part: string, code: InvalidCode): never {
+  throw new Refused({ part, code })
+}
+
+/** Characters as the crate counts them: Unicode scalar values. */
+function length(text: string): number {
+  return [...text].length
+}
+
+const BLANK = /^\p{White_Space}*$/u
+const KEY = /^[a-z0-9][a-z0-9_-]*$/
+
+function text(at: string, value: string, longest: number, required: boolean): void {
+  if (required && BLANK.test(value)) refuse(at, 'empty')
+  if (length(value) > longest) refuse(at, 'too_long')
+  if (value.includes('\0')) refuse(at, 'character')
+}
+
+function range(at: string, value: number, least: number, most: number): void {
+  if (!Number.isInteger(value) || value < least || value > most) refuse(at, 'out_of_range')
+}
+
+function most(at: string, size: number, most: number): void {
+  if (size > most) refuse(at, 'too_many')
+}
+
+function key(at: string, value: string, keys: Set<string>): void {
+  const part = `${at}.key`
+  if (value === '') refuse(part, 'empty')
+  if (length(value) > LONGEST_KEY) refuse(part, 'too_long')
+  if (!KEY.test(value)) refuse(part, 'key')
+  if (keys.has(value)) refuse(part, 'duplicate_key')
+  keys.add(value)
+}
+
+function question(at: string, q: Question, keys: Set<string>): void {
+  key(at, q.key, keys)
+  text(`${at}.text`, q.text, LONGEST_TEXT, true)
+  const choices = `${at}.choices`
+  most(choices, q.choices.length, MOST_CHOICES)
+  if (q.choices.length < FEWEST_CHOICES) refuse(choices, 'too_few')
+  const choiceKeys = new Set<string>()
+  q.choices.forEach((choice, k) => {
+    key(`${choices}[${k}]`, choice.key, choiceKeys)
+    text(`${choices}[${k}].text`, choice.text, LONGEST_TITLE, true)
+  })
+  if (!q.choices.some((c) => c.correct)) refuse(choices, 'no_correct_choice')
+}
+
+function quiz(at: string, q: Quiz): void {
+  text(`${at}.description`, q.description, LONGEST_TEXT, false)
+  const questions = `${at}.questions`
+  most(questions, q.questions.length, MOST_QUESTIONS)
+  if (q.draws < 1 || q.draws > q.questions.length) refuse(`${at}.draws`, 'draws')
+  const keys = new Set<string>()
+  q.questions.forEach((each, j) => question(`${questions}[${j}]`, each, keys))
+}
+
+function checkAll(content: Content): void {
+  text('title', content.title, LONGEST_TITLE, true)
+  text('summary', content.summary, LONGEST_TEXT, false)
+  range('settings.passing_grade', content.settings.passing_grade, 1, 100)
+  range('settings.attempts', content.settings.attempts, 1, MOST_ATTEMPTS)
+  range('settings.valid_for_months', content.settings.valid_for_months, 1, MOST_VALID_MONTHS)
+  most('syllabus', content.syllabus.length, MOST_ITEMS)
+  const keys = new Set<string>()
+  content.syllabus.forEach((item, i) => {
+    const at = `syllabus[${i}]`
+    key(at, item.key, keys)
+    text(`${at}.title`, item.title, LONGEST_TITLE, true)
+    if (item.kind === 'lesson') {
+      text(`${at}.description`, item.description, LONGEST_TEXT, false)
+      text(`${at}.video`, item.video, LONGEST_VIDEO, true)
+    } else quiz(at, item)
+  })
+}
+
+function first(check: () => void): Refusal | null {
+  try {
+    check()
+    return null
+  } catch (e) {
+    if (e instanceof Refused) return e.refusal
+    throw e
+  }
+}
+
+/**
+ * The first part of `content` that cannot be written as a version, a draft
+ * or not, and why; null when it can be.
+ */
+export function checkContent(content: Content): Refusal | null {
+  return first(() => checkAll(content))
+}
+
+/**
+ * The first part of `content` that cannot be published, and why — what
+ * `checkContent` refuses, and a syllabus with no quiz; null when it can be.
+ */
+export function checkPublishable(content: Content): Refusal | null {
+  return first(() => {
+    checkAll(content)
+    if (!content.syllabus.some((item) => item.kind === 'quiz')) refuse('syllabus', 'no_quiz')
+  })
+}
