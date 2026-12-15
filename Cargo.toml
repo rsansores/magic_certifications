@@ -1,0 +1,46 @@
+[package]
+name = "magic_certifications"
+version = "0.1.0"
+description = "Certification courses for the people who use your app, kept in your PostgreSQL database: a syllabus of video lessons and quizzes, published version by version, and served from your own handlers"
+keywords = ["postgres", "certification", "course", "quiz", "sqlx"]
+categories = ["database", "web-programming"]
+edition = "2021"
+# time, past RUSTSEC-2026-0009, needs 1.88.
+rust-version = "1.88"
+resolver = "3"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/rsansores/magic_certifications"
+authors = ["Ricardo Sansores <ricardo@ssf.mx>"]
+readme = "README.md"
+documentation = "https://docs.rs/magic_certifications"
+exclude = [".github/", "scripts/", "deny.toml", "vue/"]
+
+[features]
+# `utoipa::ToSchema` for a course, a version and what an editor saves, an
+# address of a video and why a write is refused: the schemas of an
+# application's OpenAPI document, every text, number and list bounded as the
+# crate checks it.
+utoipa = ["dep:utoipa"]
+
+[dependencies]
+async-trait = "0.1"
+serde = { version = "1", features = ["derive"] }
+sqlx = { version = "0.8", default-features = false, features = ["postgres", "time", "json"] }
+thiserror = "2"
+time = { version = "0.3", default-features = false, features = ["std", "serde", "formatting", "parsing"] }
+utoipa = { version = "5", optional = true, features = ["time"] }
+
+[dev-dependencies]
+# The key patterns of the OpenAPI schemas, matched by their test.
+regex = "1"
+serde_json = "1"
+# `#[sqlx::test]`, which builds a database of its own for each test.
+sqlx = { version = "0.8", default-features = false, features = ["postgres", "runtime-tokio", "macros", "migrate", "time"] }
+# `datetime!`, for the moments of the fixtures.
+time = { version = "0.3", features = ["macros"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+# The Vue package's types, generated from the crate's (`src/contract_tests.rs`).
+ts-rs = { version = "12", features = ["no-serde-warnings"] }
+
+[package.metadata.docs.rs]
+all-features = true
