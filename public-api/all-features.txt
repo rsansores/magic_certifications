@@ -11,6 +11,7 @@ pub async fn magic_certifications::courses::version(&mut sqlx_postgres::connecti
 pub async fn magic_certifications::courses::versions(&mut sqlx_postgres::connection::PgConnection, magic_certifications::CourseId) -> core::result::Result<alloc::vec::Vec<magic_certifications::VersionSummary>, magic_certifications::Error>
 pub mod magic_certifications::limits
 pub const magic_certifications::limits::FEWEST_CHOICES: usize
+pub const magic_certifications::limits::LONGEST_ADDRESS: usize
 pub const magic_certifications::limits::LONGEST_KEY: usize
 pub const magic_certifications::limits::LONGEST_TEXT: usize
 pub const magic_certifications::limits::LONGEST_TITLE: usize
@@ -108,11 +109,11 @@ pub fn magic_certifications::Item::fmt(&self, &mut core::fmt::Formatter<'_>) -> 
 impl core::marker::StructuralPartialEq for magic_certifications::Item
 impl serde_core::ser::Serialize for magic_certifications::Item
 pub fn magic_certifications::Item::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl utoipa::PartialSchema for magic_certifications::Item
+pub fn magic_certifications::Item::schema() -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>
 impl utoipa::ToSchema for magic_certifications::Item
 pub fn magic_certifications::Item::name() -> alloc::borrow::Cow<'static, str>
 pub fn magic_certifications::Item::schemas(&mut alloc::vec::Vec<(alloc::string::String, utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>)>)
-impl utoipa::__dev::ComposeSchema for magic_certifications::Item
-pub fn magic_certifications::Item::compose(alloc::vec::Vec<utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>>) -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>
 impl<'de> serde_core::de::Deserialize<'de> for magic_certifications::Item
 pub fn magic_certifications::Item::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
 impl core::marker::Freeze for magic_certifications::Item
@@ -149,7 +150,7 @@ impl core::marker::Unpin for magic_certifications::Address
 impl core::marker::UnsafeUnpin for magic_certifications::Address
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::Address
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Address
-pub struct magic_certifications::Choice
+#[non_exhaustive] pub struct magic_certifications::Choice
 pub magic_certifications::Choice::correct: bool
 pub magic_certifications::Choice::key: alloc::string::String
 pub magic_certifications::Choice::text: alloc::string::String
@@ -179,7 +180,7 @@ impl core::marker::Unpin for magic_certifications::Choice
 impl core::marker::UnsafeUnpin for magic_certifications::Choice
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::Choice
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Choice
-pub struct magic_certifications::Content
+#[non_exhaustive] pub struct magic_certifications::Content
 pub magic_certifications::Content::settings: magic_certifications::Settings
 pub magic_certifications::Content::summary: alloc::string::String
 pub magic_certifications::Content::syllabus: alloc::vec::Vec<magic_certifications::Item>
@@ -310,7 +311,7 @@ impl core::marker::Unpin for magic_certifications::Invalid
 impl core::marker::UnsafeUnpin for magic_certifications::Invalid
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::Invalid
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Invalid
-pub struct magic_certifications::Lesson
+#[non_exhaustive] pub struct magic_certifications::Lesson
 pub magic_certifications::Lesson::description: alloc::string::String
 pub magic_certifications::Lesson::key: alloc::string::String
 pub magic_certifications::Lesson::title: alloc::string::String
@@ -342,7 +343,7 @@ impl core::marker::Unpin for magic_certifications::Lesson
 impl core::marker::UnsafeUnpin for magic_certifications::Lesson
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::Lesson
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Lesson
-pub struct magic_certifications::Question
+#[non_exhaustive] pub struct magic_certifications::Question
 pub magic_certifications::Question::choices: alloc::vec::Vec<magic_certifications::Choice>
 pub magic_certifications::Question::key: alloc::string::String
 pub magic_certifications::Question::multiple: bool
@@ -374,7 +375,7 @@ impl core::marker::Unpin for magic_certifications::Question
 impl core::marker::UnsafeUnpin for magic_certifications::Question
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::Question
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Question
-pub struct magic_certifications::Quiz
+#[non_exhaustive] pub struct magic_certifications::Quiz
 pub magic_certifications::Quiz::description: alloc::string::String
 pub magic_certifications::Quiz::draws: u16
 pub magic_certifications::Quiz::key: alloc::string::String
@@ -408,10 +409,14 @@ impl core::marker::Unpin for magic_certifications::Quiz
 impl core::marker::UnsafeUnpin for magic_certifications::Quiz
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::Quiz
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Quiz
-pub struct magic_certifications::Settings
+#[non_exhaustive] pub struct magic_certifications::Settings
 pub magic_certifications::Settings::attempts: u8
 pub magic_certifications::Settings::passing_grade: u8
 pub magic_certifications::Settings::valid_for_months: u16
+impl magic_certifications::Settings
+pub fn magic_certifications::Settings::attempts(self, u8) -> Self
+pub fn magic_certifications::Settings::passing_grade(self, u8) -> Self
+pub fn magic_certifications::Settings::valid_for_months(self, u16) -> Self
 impl core::clone::Clone for magic_certifications::Settings
 pub fn magic_certifications::Settings::clone(&self) -> Self
 impl core::cmp::Eq for magic_certifications::Settings

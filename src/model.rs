@@ -174,6 +174,8 @@ pub struct VersionSummary {
         description = "What a version of a course teaches: its title and summary, the settings it is graded by, and its syllabus of lessons and quizzes in order."
     )
 )]
+#[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Content {
     /// The title of the course, as this version gives it.
     #[cfg_attr(feature = "utoipa", schema(min_length = 1, max_length = 255))]
@@ -233,6 +235,9 @@ impl Content {
 ///
 /// let settings = Settings::default();
 /// assert_eq!((settings.passing_grade, settings.attempts, settings.valid_for_months), (80, 3, 36));
+///
+/// let settings = Settings::default().passing_grade(90).attempts(1);
+/// assert_eq!((settings.passing_grade, settings.attempts, settings.valid_for_months), (90, 1, 36));
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -244,6 +249,8 @@ impl Content {
         description = "What a version of a course is graded by: the grade that certifies, how many attempts a quiz allows, and how long a certificate is valid."
     )
 )]
+#[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Settings {
     /// The final grade, from 1 to 100, at or above which a person is
     /// certified. 80 by default.
@@ -263,6 +270,27 @@ pub struct Settings {
 }
 
 impl Settings {
+    /// With `passing_grade` as the grade that certifies.
+    #[must_use]
+    pub fn passing_grade(mut self, passing_grade: u8) -> Self {
+        self.passing_grade = passing_grade;
+        self
+    }
+
+    /// With `attempts` as how many attempts a quiz allows.
+    #[must_use]
+    pub fn attempts(mut self, attempts: u8) -> Self {
+        self.attempts = attempts;
+        self
+    }
+
+    /// With `valid_for_months` as how many months a certificate is valid.
+    #[must_use]
+    pub fn valid_for_months(mut self, valid_for_months: u16) -> Self {
+        self.valid_for_months = valid_for_months;
+        self
+    }
+
     fn default_passing_grade() -> u8 {
         80
     }
@@ -304,14 +332,6 @@ impl Default for Settings {
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
-#[cfg_attr(
-    feature = "utoipa",
-    derive(utoipa::ToSchema),
-    schema(
-        as = CertificationItem,
-        description = "A step of a syllabus, told apart by its kind: a lesson to watch, or a quiz to take."
-    )
-)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Item {
     /// A video to watch.
@@ -340,6 +360,82 @@ impl Item {
     }
 }
 
+/// The schema of a step: each alternative a closed object of its own that
+/// says its `kind`, which an `allOf` of a closed lesson and its tag could
+/// not be.
+#[cfg(feature = "utoipa")]
+mod item_schema {
+    use super::{Item, Lesson, Quiz};
+    use std::borrow::Cow;
+    use utoipa::openapi::schema::{Discriminator, ObjectBuilder, OneOfBuilder, Schema, Type};
+    use utoipa::openapi::{Ref, RefOr};
+    use utoipa::{PartialSchema, ToSchema};
+
+    /// Each alternative: its tag, its schema's name, and what it is.
+    const ALTERNATIVES: [(&str, &str, &str); 2] = [
+        (
+            "lesson",
+            "CertificationLessonItem",
+            "A lesson of a syllabus, as a step of it.",
+        ),
+        (
+            "quiz",
+            "CertificationQuizItem",
+            "A quiz of a syllabus, as a step of it.",
+        ),
+    ];
+
+    /// The schema of `T`, with `kind` said as `tag`.
+    fn tagged<T: PartialSchema>(tag: &str, description: &str) -> RefOr<Schema> {
+        let mut schema = T::schema();
+        if let RefOr::T(Schema::Object(object)) = &mut schema {
+            object.description = Some(description.to_owned());
+            object.required.insert(0, "kind".to_owned());
+            object.properties.insert(
+                "kind".to_owned(),
+                ObjectBuilder::new()
+                    .schema_type(Type::String)
+                    .enum_values(Some([tag]))
+                    .description(Some("The kind of step it is."))
+                    .into(),
+            );
+        }
+        schema
+    }
+
+    impl PartialSchema for Item {
+        fn schema() -> RefOr<Schema> {
+            let reference = |name: &str| format!("#/components/schemas/{name}");
+            ALTERNATIVES
+                .iter()
+                .fold(OneOfBuilder::new(), |one_of, (_, name, _)| {
+                    one_of.item(Ref::new(reference(name)))
+                })
+                .description(Some(
+                    "A step of a syllabus, told apart by its kind: a lesson to watch, or a quiz to take.",
+                ))
+                .discriminator(Some(Discriminator::with_mapping(
+                    "kind",
+                    ALTERNATIVES.map(|(tag, name, _)| (tag, reference(name))),
+                )))
+                .into()
+        }
+    }
+
+    impl ToSchema for Item {
+        fn name() -> Cow<'static, str> {
+            "CertificationItem".into()
+        }
+
+        fn schemas(schemas: &mut Vec<(String, RefOr<Schema>)>) {
+            let [(lesson, lesson_name, lesson_is), (quiz, quiz_name, quiz_is)] = ALTERNATIVES;
+            schemas.push((lesson_name.to_owned(), tagged::<Lesson>(lesson, lesson_is)));
+            schemas.push((quiz_name.to_owned(), tagged::<Quiz>(quiz, quiz_is)));
+            <Quiz as ToSchema>::schemas(schemas);
+        }
+    }
+}
+
 /// A lesson: a video, and what it is about.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
@@ -351,6 +447,8 @@ impl Item {
         description = "A lesson of a syllabus: a video, and what it is about."
     )
 )]
+#[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Lesson {
     /// Its key, unique in its syllabus: lowercase letters, digits, `-` and
     /// `_`, starting with a letter or a digit.
@@ -402,6 +500,8 @@ impl Lesson {
         description = "A quiz of a syllabus: a pool of questions, of which each attempt draws some at random."
     )
 )]
+#[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Quiz {
     /// Its key, unique in its syllabus: lowercase letters, digits, `-` and
     /// `_`, starting with a letter or a digit.
@@ -468,6 +568,8 @@ impl Quiz {
         description = "A question of a quiz, and its choices: answered right by choosing exactly those that are correct. A single-choice question has one correct choice; a multiple-choice one has one or more."
     )
 )]
+#[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Question {
     /// Its key, unique in its quiz: lowercase letters, digits, `-` and
     /// `_`, starting with a letter or a digit.
@@ -523,6 +625,8 @@ impl Question {
         description = "A choice of a question, and whether it is correct."
     )
 )]
+#[serde(deny_unknown_fields)]
+#[non_exhaustive]
 pub struct Choice {
     /// Its key, unique in its question: lowercase letters, digits, `-` and
     /// `_`, starting with a letter or a digit.

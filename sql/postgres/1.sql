@@ -48,7 +48,8 @@ CREATE UNIQUE INDEX versions_one_draft ON magic_certifications.versions (course_
     WHERE published_at IS NULL;
 
 -- A published version is never changed nor deleted, whatever writes to it:
--- the crate refuses it first, and this refuses it for anything else.
+-- the crate refuses it first, and these refuse it for anything else, a
+-- TRUNCATE included.
 CREATE FUNCTION magic_certifications.refuse_published_change() RETURNS trigger
     LANGUAGE plpgsql AS $$
 BEGIN
@@ -66,3 +67,20 @@ COMMENT ON FUNCTION magic_certifications.refuse_published_change() IS
 CREATE TRIGGER versions_published_never_change
     BEFORE UPDATE OR DELETE ON magic_certifications.versions
     FOR EACH ROW EXECUTE FUNCTION magic_certifications.refuse_published_change();
+
+CREATE FUNCTION magic_certifications.refuse_published_truncate() RETURNS trigger
+    LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (SELECT FROM magic_certifications.versions WHERE published_at IS NOT NULL) THEN
+        RAISE EXCEPTION 'a version is published, and a published version never changes'
+            USING ERRCODE = 'MCP01';
+    END IF;
+    RETURN NULL;
+END
+$$;
+COMMENT ON FUNCTION magic_certifications.refuse_published_truncate() IS
+    'Refuses, with SQLSTATE MCP01, a truncate of the versions while one of them is published.';
+
+CREATE TRIGGER versions_published_never_truncated
+    BEFORE TRUNCATE ON magic_certifications.versions
+    FOR EACH STATEMENT EXECUTE FUNCTION magic_certifications.refuse_published_truncate();

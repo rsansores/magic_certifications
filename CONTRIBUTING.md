@@ -21,8 +21,11 @@ The unit tests (`src/`) need no database: the checks of a version, at each
 of their bounds, are tested there (`src/check.rs`). With the `utoipa`
 feature, `src/openapi_tests.rs` holds the schemas to the contract an API
 owes a stranger — every type and property described, every text, number
-and list bounded, every alternative told apart by its kind — and to the
-crate's own bounds; no database either. The README's Rust blocks are
+and list bounded, no object an editor sends open to fields it does not
+declare, every alternative told apart by its kind — to the crate's own
+bounds, every one of them, and to what the crate reads: what it reads
+validates against the schemas, and what it refuses does not; no database
+either. The README's Rust blocks are
 doctests (`ReadmeDoctests` in `src/lib.rs`), so an example that no longer
 compiles fails the suite. `cargo run --example course` creates and
 publishes a course in the database at `DATABASE_URL`, and rolls it back.

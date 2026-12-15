@@ -33,7 +33,7 @@ use magic_certifications::{Choice, Content, InvalidCode, Item, Lesson, Question,
 
 let content = Content::new("Using the app")
     .summary("What everyone who uses the app knows.")
-    .settings(Settings { passing_grade: 80, attempts: 3, valid_for_months: 36 })
+    .settings(Settings::default().passing_grade(90).attempts(2))
     .item(Item::Lesson(Lesson::new("welcome", "Welcome", "videos/welcome.mp4")))
     .item(Item::Quiz(
         Quiz::new("basics", "The basics", 1).question(Question::new(

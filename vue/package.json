@@ -50,9 +50,6 @@
     "format:check": "prettier --check \"src/**/*.{ts,vue,json}\" \"demo/**/*.{ts,vue}\" \"*.{json,js,ts,md}\"",
     "knip": "knip"
   },
-  "peerDependencies": {
-    "vue": "^3.5.0"
-  },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@eslint/js": "^10.0.1",

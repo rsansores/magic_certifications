@@ -130,6 +130,9 @@ syllabus: Array<Item>, };
  *
  * let settings = Settings::default();
  * assert_eq!((settings.passing_grade, settings.attempts, settings.valid_for_months), (80, 3, 36));
+ *
+ * let settings = Settings::default().passing_grade(90).attempts(1);
+ * assert_eq!((settings.passing_grade, settings.attempts, settings.valid_for_months), (90, 1, 36));
  * ```
  */
 export type Settings = { 

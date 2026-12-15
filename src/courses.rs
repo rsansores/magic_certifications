@@ -37,14 +37,6 @@ fn version_of((course, number, Json(content), created_at, published_at): Version
     }
 }
 
-fn published() -> Invalid {
-    Invalid::new(
-        "version",
-        InvalidCode::Published,
-        "is published, and a published version never changes",
-    )
-}
-
 /// Creates a course whose first version, a draft, is `content`.
 ///
 /// # Errors
@@ -212,7 +204,7 @@ async fn draft(conn: &mut PgConnection, id: CourseId, number: i32) -> Result<Ver
     })?;
     let version = version(conn, id, number).await?;
     if version.is_published() {
-        return Err(published().into());
+        return Err(Invalid::published().into());
     }
     Ok(version)
 }

@@ -13,7 +13,7 @@ your browser.
 pnpm add magic_certifications_vue
 ```
 
-It needs Vue 3.5 or later, and is ESM only. Its version is the crate's: a
+It is ESM only. Its version is the crate's: a
 release of one is a release of both, and the package reads what that
 version of the crate serializes.
 

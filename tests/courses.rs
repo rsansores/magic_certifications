@@ -2,6 +2,7 @@
 //! installed, a draft saved and published, and a published version that
 //! never changes, whatever writes to it.
 
+use magic_certifications::limits::LONGEST_ADDRESS;
 use magic_certifications::{
     address, courses, schema, Address, Choice, Content, CourseId, Error, InvalidCode, Item, Lesson,
     Question, Quiz, Videos,
@@ -263,6 +264,21 @@ async fn a_published_version_refuses_every_write_of_the_database(pool: PgPool) {
             ("version".into(), InvalidCode::Published)
         );
     }
+    // Nor are the versions truncated, alone or with their courses.
+    for statement in [
+        "TRUNCATE magic_certifications.versions",
+        "TRUNCATE magic_certifications.courses CASCADE",
+    ] {
+        let error = sqlx::query(statement)
+            .execute(&mut *conn)
+            .await
+            .unwrap_err();
+        assert_eq!(
+            error.as_database_error().and_then(|e| e.code()).as_deref(),
+            Some("MCP01"),
+            "{statement}"
+        );
+    }
     // Nor is its course deleted from under it.
     assert!(
         sqlx::query("DELETE FROM magic_certifications.courses WHERE id = $1")
@@ -460,10 +476,13 @@ impl Videos for Storage {
         if video.starts_with("missing/") {
             return Err("no such video".into());
         }
-        Ok(Address::new(
-            format!("https://cdn.example.com/{video}?signature=x"),
-            OffsetDateTime::UNIX_EPOCH,
-        ))
+        let url = format!("https://cdn.example.com/{video}?signature=x");
+        // A video named `long/<n>` is given an address of `n` characters.
+        let url = match video.strip_prefix("long/") {
+            Some(n) => format!("{url}{}", "x".repeat(n.parse::<usize>()? - url.len())),
+            None => url,
+        };
+        Ok(Address::new(url, OffsetDateTime::UNIX_EPOCH))
     }
 }
 
@@ -496,4 +515,21 @@ async fn a_lesson_s_video_is_read_where_the_storage_says(pool: PgPool) {
         address(&Storage, &version, "welcome").await,
         Err(Error::Video(_))
     ));
+
+    // An address is served up to the longest, and no longer.
+    for (length, served) in [(LONGEST_ADDRESS, true), (LONGEST_ADDRESS + 1, false)] {
+        let Item::Lesson(lesson) = &mut missing.syllabus[0] else {
+            unreachable!()
+        };
+        lesson.video = format!("long/{length}");
+        let version = courses::save(&mut conn, version.course, 1, &missing)
+            .await
+            .unwrap();
+        let at = address(&Storage, &version, "welcome").await;
+        if served {
+            assert_eq!(at.unwrap().url.len(), length);
+        } else {
+            assert!(matches!(at, Err(Error::Video(_))));
+        }
+    }
 }

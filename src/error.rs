@@ -1,6 +1,6 @@
 //! Why a read or a write of a course failed.
 
-use crate::check::{Invalid, InvalidCode};
+use crate::check::Invalid;
 use crate::model::CourseId;
 
 /// The SQLSTATE the database refuses a change of a published version with
@@ -43,18 +43,14 @@ pub enum Error {
 
 impl From<sqlx::Error> for Error {
     /// A change of a published version the database refused is
-    /// [`InvalidCode::Published`]; anything else, [`Error::Database`].
+    /// [`InvalidCode::Published`](crate::InvalidCode::Published); anything else, [`Error::Database`].
     fn from(error: sqlx::Error) -> Self {
         let published = error
             .as_database_error()
             .and_then(|e| e.code())
             .is_some_and(|code| code == PUBLISHED_SQLSTATE);
         if published {
-            Error::Refused(Invalid::new(
-                "version",
-                InvalidCode::Published,
-                "is published, and a published version never changes",
-            ))
+            Error::Refused(Invalid::published())
         } else {
             Error::Database(error)
         }

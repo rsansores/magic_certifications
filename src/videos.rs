@@ -2,6 +2,7 @@
 //! only the name the storage gives it, and asks the storage for an address
 //! a player reads it at.
 
+use crate::limits::LONGEST_ADDRESS;
 use crate::model::Version;
 use crate::Error;
 use serde::Serialize;
@@ -57,7 +58,7 @@ pub trait Videos: Send + Sync {
 #[non_exhaustive]
 pub struct Address {
     /// The address.
-    #[cfg_attr(feature = "utoipa", schema(max_length = 4096))]
+    #[cfg_attr(feature = "utoipa", schema(max_length = 4_096))]
     pub url: String,
     /// When it stops being valid.
     #[serde(with = "time::serde::rfc3339")]
@@ -81,7 +82,8 @@ impl Address {
 /// # Errors
 ///
 /// [`Error::NoLesson`] when the version has no such lesson; [`Error::Video`]
-/// when the storage gives no address.
+/// when the storage gives no address, or one longer than
+/// [`LONGEST_ADDRESS`] characters.
 pub async fn address(
     videos: &dyn Videos,
     version: &Version,
@@ -90,5 +92,12 @@ pub async fn address(
     let lesson = version
         .lesson(lesson)
         .ok_or_else(|| Error::NoLesson(lesson.to_owned()))?;
-    videos.address(&lesson.video).await.map_err(Error::Video)
+    let address = videos.address(&lesson.video).await.map_err(Error::Video)?;
+    let length = address.url.chars().count();
+    if length > LONGEST_ADDRESS {
+        return Err(Error::Video(
+            format!("an address of {length} characters, longer than {LONGEST_ADDRESS}").into(),
+        ));
+    }
+    Ok(address)
 }

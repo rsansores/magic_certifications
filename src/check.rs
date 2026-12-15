@@ -65,6 +65,16 @@ impl Invalid {
         }
     }
 
+    /// The refusal of a change of a published version, by the crate or by
+    /// the database.
+    pub(crate) fn published() -> Self {
+        Self::new(
+            "version",
+            InvalidCode::Published,
+            "is published, and a published version never changes",
+        )
+    }
+
     /// The part of what was sent.
     #[must_use]
     pub fn part(&self) -> &str {
@@ -93,7 +103,7 @@ impl Invalid {
     derive(utoipa::ToSchema),
     schema(
         as = CertificationInvalidCode,
-        description = "What is wrong with a part of a write of a course: empty, too_long, character (holds the character U+0000), too_many, too_few, out_of_range, key (not lowercase letters, digits, - and _), duplicate_key, no_correct_choice, single_choice (a single-choice question with more than one correct choice), draws (more questions drawn than the pool holds, or none), no_quiz (a version published with no quiz), published (the version is published, and never changes) or draft_open (the course has a draft already)."
+        description = "What is wrong with a part of a write of a course: empty, too_long, character (holds the character U+0000), too_many, too_few, out_of_range, key (not lowercase letters, digits, - and _), duplicate_key, no_correct_choice, single_choice (a single-choice question with more than one correct choice), draws (more questions drawn than the pool holds, or none), no_quiz (a version published with no quiz), published (the version is published, and never changes) or draft_open (the course has a draft already, which is edited or published first)."
     )
 )]
 #[serde(rename_all = "snake_case")]
@@ -127,7 +137,7 @@ pub enum InvalidCode {
     NoQuiz,
     /// The version is published, and a published version never changes.
     Published,
-    /// The course has a draft already: it is edited, or discarded, first.
+    /// The course has a draft already: it is edited, or published, first.
     DraftOpen,
 }
 
@@ -733,6 +743,23 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn a_field_no_type_has_is_refused() {
+        let refused = serde_json::from_value::<Question>(serde_json::json!({
+            "key": "q",
+            "text": "Which?",
+            "multiple_choice": true,
+            "choices": [{"key": "a", "text": "A", "correct": true}, {"key": "b", "text": "B"}],
+        }))
+        .unwrap_err();
+        assert!(
+            refused
+                .to_string()
+                .contains("unknown field `multiple_choice`"),
+            "{refused}"
+        );
+    }
+
+    #[test]
     fn what_is_left_out_takes_its_default() {
         let read: Content = serde_json::from_value(serde_json::json!({
             "title": "Short",
@@ -741,12 +768,6 @@ pub(crate) mod tests {
         .unwrap();
         assert_eq!(read.summary, "");
         assert!(read.syllabus.is_empty());
-        assert_eq!(
-            read.settings,
-            Settings {
-                attempts: 2,
-                ..Settings::default()
-            }
-        );
+        assert_eq!(read.settings, Settings::default().attempts(2));
     }
 }
