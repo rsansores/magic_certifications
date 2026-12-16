@@ -112,7 +112,7 @@ assert_eq!(course.draft, Some(1));
 | publish the draft                 | `courses::publish`          | `Version`, or `Invalid` (409 / 422)  |
 | open the next draft               | `courses::open_draft`       | `Version`, or `Invalid` (409)        |
 | what a person starts now          | `courses::newest_published` | `Version`, or none                   |
-| play a lesson                     | `address`                   | `Address`                            |
+| play a lesson                     | `address`                   | `Address`, or `Invalid` (422)        |
 
 Who may do which is yours to decide, before you call.
 
@@ -268,7 +268,9 @@ leaves the share and the features not covered.
 A lesson of any version, a draft or a published one, is **linked** to the
 features its video shows (`coverage::link`), each kept with its fingerprint
 of that moment; the next draft opened copies the links, and a lesson the draft no longer has is
-unlinked when it is saved. `coverage::coverage` answers, for a version and
+unlinked when it is saved. Each version keeps its own links: linking a
+published version's lesson once a draft is open leaves the draft's as they
+are, so link the draft's lesson too when it should cover the same. `coverage::coverage` answers, for a version and
 your list:
 
 - the features **covered** — by at least one lesson, whose keys it names in

@@ -115,7 +115,8 @@ async fn lesson_of(
 /// Links the lesson `lesson` of version `number` of the course `id`, a
 /// draft or a published one, to `features`, as the application lists them
 /// now: they become all the features it covers, each kept with its
-/// fingerprint. None unlinks it from every one.
+/// fingerprint. None unlinks it from every one. Only this version's links
+/// change: a draft already opened from it keeps the links it copied.
 ///
 /// # Errors
 ///

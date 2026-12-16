@@ -96,6 +96,7 @@ function quiz(at: string, q: Quiz): void {
   const questions = `${at}.questions`
   most(questions, q.questions.length, MOST_QUESTIONS)
   if (!Number.isInteger(q.draws) || q.draws < 1) refuse(`${at}.draws`, 'draws')
+  if (q.draws > MOST_QUESTIONS) refuse(`${at}.draws`, 'out_of_range')
   const keys = new Set<string>()
   q.questions.forEach((each, j) => question(`${questions}[${j}]`, each, keys))
 }

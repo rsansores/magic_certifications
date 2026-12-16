@@ -328,6 +328,16 @@ fn check_quiz(at: &str, quiz: &Quiz) -> Result<(), Invalid> {
             "draws no question, and an attempt asks at least one",
         ));
     }
+    if usize::from(quiz.draws) > MOST_QUESTIONS {
+        return Err(Invalid::new(
+            format!("{at}.draws"),
+            InvalidCode::OutOfRange,
+            format!(
+                "is {}, and a quiz draws {MOST_QUESTIONS} at most",
+                quiz.draws
+            ),
+        ));
+    }
     let mut keys = HashSet::new();
     for (j, question) in quiz.questions.iter().enumerate() {
         check_question(&format!("{questions}[{j}]"), question, &mut keys)?;

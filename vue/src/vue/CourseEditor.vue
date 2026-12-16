@@ -7,6 +7,7 @@
 // application answered, and `open` with a version picked in `versions`.
 import type { Content, Version, VersionSummary } from '../core/contract/types.js'
 import type { Messages } from '../core/i18n.js'
+import { MOST_QUESTIONS } from '../core/contract/limits.js'
 import FieldRefusal from './FieldRefusal.vue'
 import { useCourseEditor } from './useCourseEditor.js'
 
@@ -165,7 +166,7 @@ const setVideo = (i: number, video: string) => {
             <template v-else>
               <label class="mc-field">
                 {{ t('editor.draws') }}
-                <input v-model.number="item.draws" type="number" min="1" />
+                <input v-model.number="item.draws" type="number" min="1" :max="MOST_QUESTIONS" />
               </label>
               <FieldRefusal :refusal="refusalAt(`syllabus[${i}].draws`)" :t="t" />
               <FieldRefusal :refusal="refusalOn(`syllabus[${i}].questions`)" :t="t" />

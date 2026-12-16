@@ -55,6 +55,24 @@ describe('useCourseEditor', () => {
     expect(editor.refusalAt('syllabus[0]')).toBeNull()
   })
 
+  it('says what publishing would refuse beside the lesson or the quiz at fault', () => {
+    const { editor } = editorOf(draft as Version)
+    const lesson = editor.draft.syllabus[0]!
+    if (lesson.kind !== 'lesson') throw new Error('a lesson')
+    lesson.video = ''
+    expect(editor.refusal.value).toBeNull()
+    expect(editor.refusalAt('syllabus[0].video')).toEqual({ part: 'syllabus[0].video', code: 'no_video' })
+    expect(editor.refusalAt('syllabus[0]')?.code).toBe('no_video')
+    expect(editor.refusalOn('syllabus[0]')).toBeNull()
+    lesson.video = 'v'
+    const quiz = editor.draft.syllabus[1]!
+    if (quiz.kind !== 'quiz') throw new Error('a quiz')
+    quiz.draws = quiz.questions.length + 1
+    expect(editor.refusal.value).toBeNull()
+    expect(editor.refusalAt('syllabus[1].draws')).toEqual({ part: 'syllabus[1].draws', code: 'draws' })
+    expect(editor.refusalAt('syllabus[0]')).toBeNull()
+  })
+
   it('edits a draft’s syllabus, its quizzes’ pools and their choices', () => {
     const { editor } = editorOf(draft as Version)
     const before = editor.draft.syllabus.length

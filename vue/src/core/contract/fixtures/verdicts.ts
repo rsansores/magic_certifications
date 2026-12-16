@@ -4139,6 +4139,95 @@ export default [
     "saved": null
   },
   {
+    "case": "a quiz drawing more than any pool holds",
+    "content": {
+      "settings": {
+        "attempts": 3,
+        "passing_grade": 80,
+        "valid_for_months": 36
+      },
+      "summary": "What everyone who uses the app knows.",
+      "syllabus": [
+        {
+          "description": "The app, at a glance.",
+          "key": "welcome",
+          "kind": "lesson",
+          "title": "Welcome",
+          "video": "videos/welcome.mp4"
+        },
+        {
+          "description": "",
+          "draws": 501,
+          "key": "basics",
+          "kind": "quiz",
+          "questions": [
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q1",
+              "multiple": false,
+              "text": "Question q1?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q2",
+              "multiple": false,
+              "text": "Question q2?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q3",
+              "multiple": false,
+              "text": "Question q3?"
+            }
+          ],
+          "title": "The basics"
+        }
+      ],
+      "title": "Using the app"
+    },
+    "published": {
+      "code": "out_of_range",
+      "part": "syllabus[1].draws"
+    },
+    "saved": {
+      "code": "out_of_range",
+      "part": "syllabus[1].draws"
+    }
+  },
+  {
     "case": "a quiz with no question",
     "content": {
       "settings": {

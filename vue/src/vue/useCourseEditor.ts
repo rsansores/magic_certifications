@@ -100,9 +100,10 @@ export function useCourseEditor(version: MaybeRefOrGetter<Version>, options: Cou
     const refused = serverRefusal.value
     return refused && !DRAWN.some((part) => isAt(refused.part, part)) ? refused : null
   })
-  /** The refusal about `part` or a part inside it — the check's, or the application's answer. */
+  /** The refusal about `part` or a part inside it — the check's, the application's answer, or what publishing would refuse there. */
   const refusalAt = (part: string): Refusal | null =>
-    [refusal.value, serverRefusal.value].find((r) => r != null && isAt(r.part, part)) ?? null
+    [refusal.value, serverRefusal.value, publishRefusal.value].find((r) => r != null && isAt(r.part, part)) ??
+    null
 
   /** The refusal about `part` itself — a list, not one of its items. */
   const refusalOn = (part: string): Refusal | null =>
