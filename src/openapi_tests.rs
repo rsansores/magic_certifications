@@ -315,12 +315,11 @@ fn the_schemas_bound_what_the_crate_bounds() {
     cases.extend(key("CertificationLessonItem.key"));
     cases.extend(title("CertificationLessonItem.title"));
     cases.extend(text("CertificationLessonItem.description", 0, LONGEST_TEXT));
-    cases.extend(text("CertificationLessonItem.video", 1, LONGEST_VIDEO));
+    cases.extend(text("CertificationLessonItem.video", 0, LONGEST_VIDEO));
     cases.extend(key("CertificationQuizItem.key"));
     cases.extend(title("CertificationQuizItem.title"));
     cases.extend(text("CertificationQuizItem.description", 0, LONGEST_TEXT));
     cases.extend(range("CertificationQuizItem.draws", n(MOST_QUESTIONS)));
-    cases.push(("CertificationQuizItem.questions", "minItems", 1));
     cases.push((
         "CertificationQuizItem.questions",
         "maxItems",
@@ -370,7 +369,7 @@ fn the_schemas_bound_what_the_crate_bounds() {
     cases.extend(key("CertificationLessonStep.key"));
     cases.extend(title("CertificationLessonStep.title"));
     cases.extend(text("CertificationLessonStep.description", 0, LONGEST_TEXT));
-    cases.extend(text("CertificationLessonStep.video", 1, LONGEST_VIDEO));
+    cases.extend(text("CertificationLessonStep.video", 0, LONGEST_VIDEO));
     cases.extend(key("CertificationQuizStep.key"));
     cases.extend(title("CertificationQuizStep.title"));
     cases.extend(text("CertificationQuizStep.description", 0, LONGEST_TEXT));

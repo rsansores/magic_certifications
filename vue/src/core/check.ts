@@ -95,7 +95,8 @@ function quiz(at: string, q: Quiz): void {
   text(`${at}.description`, q.description, LONGEST_TEXT, false)
   const questions = `${at}.questions`
   most(questions, q.questions.length, MOST_QUESTIONS)
-  if (q.draws < 1 || q.draws > q.questions.length) refuse(`${at}.draws`, 'draws')
+  if (!Number.isInteger(q.draws) || q.draws < 1) refuse(`${at}.draws`, 'draws')
+  if (q.draws > MOST_QUESTIONS) refuse(`${at}.draws`, 'out_of_range')
   const keys = new Set<string>()
   q.questions.forEach((each, j) => question(`${questions}[${j}]`, each, keys))
 }
@@ -114,7 +115,7 @@ function checkAll(content: Content): void {
     text(`${at}.title`, item.title, LONGEST_TITLE, true)
     if (item.kind === 'lesson') {
       text(`${at}.description`, item.description, LONGEST_TEXT, false)
-      text(`${at}.video`, item.video, LONGEST_VIDEO, true)
+      text(`${at}.video`, item.video, LONGEST_VIDEO, false)
     } else quiz(at, item)
   })
 }
@@ -139,11 +140,17 @@ export function checkContent(content: Content): Refusal | null {
 
 /**
  * The first part of `content` that cannot be published, and why — what
- * `checkContent` refuses, and a syllabus with no quiz; null when it can be.
+ * `checkContent` refuses; a syllabus with no quiz; then, in the order of the
+ * syllabus, a lesson with no video and a quiz drawing more questions than
+ * its pool holds. Null when it can be.
  */
 export function checkPublishable(content: Content): Refusal | null {
   return first(() => {
     checkAll(content)
     if (!content.syllabus.some((item) => item.kind === 'quiz')) refuse('syllabus', 'no_quiz')
+    content.syllabus.forEach((item, i) => {
+      if (item.kind === 'lesson' && BLANK.test(item.video)) refuse(`syllabus[${i}].video`, 'no_video')
+      if (item.kind === 'quiz' && item.draws > item.questions.length) refuse(`syllabus[${i}].draws`, 'draws')
+    })
   })
 }

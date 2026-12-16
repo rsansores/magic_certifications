@@ -107,7 +107,7 @@ impl Invalid {
     derive(utoipa::ToSchema),
     schema(
         as = CertificationInvalidCode,
-        description = "What is wrong with a part of a write of a course, of what a learner does in one or of a certificate: empty, too_long, character (holds the character U+0000), too_many (a list holds more than the most, or an attempt's answers more than it asked), too_few, out_of_range, key (not lowercase letters, digits, - and _), duplicate_key, no_correct_choice, single_choice (a single-choice question with more than one correct choice, or an answer choosing more than one of its choices), draws (more questions drawn than the pool holds, or none), no_quiz (a version published with no quiz), published (the version is published, and never changes), draft_open (the course has a draft already, which is edited or published first), not_published (the course has no version published), honor_code (the honor code was not accepted), attempts_spent (the quiz has no attempt left), attempt_open (the quiz has an attempt open, submitted first), submitted (the attempt was submitted already), claimed (the certificate was claimed, and the grade no longer moves), failed (the grade can no longer certify), below_passing (the grade does not certify), not_asked (an answer to a question the attempt did not ask, or a second answer to one), no_choice (an answer choosing what its question does not offer, or one choice twice), number (not a certificate's number: nine of 0-9 and A-Z but I, L, O and U, the last checking the others) or revoked (the certificate was revoked, and never changes again)."
+        description = "What is wrong with a part of a write of a course, of what a learner does in one or of a certificate: empty, too_long, character (holds the character U+0000), too_many (a list holds more than the most, or an attempt's answers more than it asked), too_few, out_of_range, key (not lowercase letters, digits, - and _), duplicate_key, no_correct_choice, single_choice (a single-choice question with more than one correct choice, or an answer choosing more than one of its choices), draws (no question drawn, or, publishing, more than the pool holds), no_quiz (a version published with no quiz), no_video (a version published with a lesson that has no video), published (the version is published, and never changes), draft_open (the course has a draft already, which is edited or published first), not_published (the course has no version published), honor_code (the honor code was not accepted), attempts_spent (the quiz has no attempt left), attempt_open (the quiz has an attempt open, submitted first), submitted (the attempt was submitted already), claimed (the certificate was claimed, and the grade no longer moves), failed (the grade can no longer certify), below_passing (the grade does not certify), not_asked (an answer to a question the attempt did not ask, or a second answer to one), no_choice (an answer choosing what its question does not offer, or one choice twice), number (not a certificate's number: nine of 0-9 and A-Z but I, L, O and U, the last checking the others) or revoked (the certificate was revoked, and never changes again)."
     )
 )]
 #[serde(rename_all = "snake_case")]
@@ -137,10 +137,13 @@ pub enum InvalidCode {
     /// A single-choice question has more than one correct choice, or an
     /// answer to one chooses more than one of its choices.
     SingleChoice,
-    /// A quiz draws no question, or more than its pool holds.
+    /// A quiz draws no question, or — when its version is published —
+    /// more than its pool holds.
     Draws,
     /// A version is published with no quiz: it could grade no one.
     NoQuiz,
+    /// A version is published with a lesson that has no video yet.
+    NoVideo,
     /// The version is published, and a published version never changes.
     Published,
     /// The course has a draft already: it is edited, or published, first.
@@ -179,7 +182,7 @@ pub enum InvalidCode {
 impl InvalidCode {
     /// Every code.
     #[cfg(test)]
-    pub(crate) const ALL: [InvalidCode; 26] = [
+    pub(crate) const ALL: [InvalidCode; 27] = [
         InvalidCode::Empty,
         InvalidCode::TooLong,
         InvalidCode::Character,
@@ -192,6 +195,7 @@ impl InvalidCode {
         InvalidCode::SingleChoice,
         InvalidCode::Draws,
         InvalidCode::NoQuiz,
+        InvalidCode::NoVideo,
         InvalidCode::Published,
         InvalidCode::DraftOpen,
         InvalidCode::NotPublished,
@@ -213,9 +217,10 @@ impl Content {
     /// Whether this can be written as a version, a draft or not: every text
     /// within its bounds, every key well formed and unique in its list,
     /// every question with a correct choice — one, unless it is multiple
-    /// choice — and every quiz drawing from 1
-    /// to as many questions as its pool holds. The first refusal, in the
-    /// order of the content.
+    /// choice — and every quiz drawing at least one question. A lesson
+    /// without a video yet, and a quiz drawing more questions than its pool
+    /// holds yet, are a draft's: [`Content::check_publishable`] refuses
+    /// them. The first refusal, in the order of the content.
     ///
     /// # Errors
     ///
@@ -255,7 +260,7 @@ impl Content {
                         LONGEST_TEXT,
                         false,
                     )?;
-                    text(&format!("{at}.video"), &lesson.video, LONGEST_VIDEO, true)?;
+                    text(&format!("{at}.video"), &lesson.video, LONGEST_VIDEO, false)?;
                 }
                 Item::Quiz(quiz) => check_quiz(&at, quiz)?,
             }
@@ -263,8 +268,10 @@ impl Content {
         Ok(())
     }
 
-    /// Whether this can be published: [`Content::check`], and at least one
-    /// quiz, since a version with none could grade no one.
+    /// Whether this can be published: [`Content::check`]; at least one
+    /// quiz, since a version with none could grade no one; then, in the
+    /// order of the syllabus, every lesson with its video and every quiz
+    /// with at least as many questions as it draws.
     ///
     /// # Errors
     ///
@@ -277,6 +284,29 @@ impl Content {
                 InvalidCode::NoQuiz,
                 "has no quiz, and a version with none grades no one",
             ));
+        }
+        for (i, item) in self.syllabus.iter().enumerate() {
+            match item {
+                Item::Lesson(lesson) if lesson.video.trim().is_empty() => {
+                    return Err(Invalid::new(
+                        format!("syllabus[{i}].video"),
+                        InvalidCode::NoVideo,
+                        "is missing, and a lesson is published with its video",
+                    ));
+                }
+                Item::Quiz(quiz) if usize::from(quiz.draws) > quiz.questions.len() => {
+                    return Err(Invalid::new(
+                        format!("syllabus[{i}].draws"),
+                        InvalidCode::Draws,
+                        format!(
+                            "draws {} of a pool of {}: a quiz is published with at least as many questions as it draws",
+                            quiz.draws,
+                            quiz.questions.len()
+                        ),
+                    ));
+                }
+                _ => {}
+            }
         }
         Ok(())
     }
@@ -291,14 +321,20 @@ fn check_quiz(at: &str, quiz: &Quiz) -> Result<(), Invalid> {
     )?;
     let questions = format!("{at}.questions");
     most(&questions, quiz.questions.len(), MOST_QUESTIONS)?;
-    if quiz.draws == 0 || usize::from(quiz.draws) > quiz.questions.len() {
+    if quiz.draws == 0 {
         return Err(Invalid::new(
             format!("{at}.draws"),
             InvalidCode::Draws,
+            "draws no question, and an attempt asks at least one",
+        ));
+    }
+    if usize::from(quiz.draws) > MOST_QUESTIONS {
+        return Err(Invalid::new(
+            format!("{at}.draws"),
+            InvalidCode::OutOfRange,
             format!(
-                "draws {} of a pool of {}: from 1 to as many as the pool holds",
-                quiz.draws,
-                quiz.questions.len()
+                "is {}, and a quiz draws {MOST_QUESTIONS} at most",
+                quiz.draws
             ),
         ));
     }
@@ -561,10 +597,54 @@ pub(crate) mod tests {
         let Item::Lesson(lesson) = &mut c.syllabus[0] else {
             unreachable!()
         };
-        lesson.video = String::new();
+        lesson.video = "a\0b".into();
         assert_eq!(
             refused(&c),
-            ("syllabus[0].video".into(), InvalidCode::Empty)
+            ("syllabus[0].video".into(), InvalidCode::Character)
+        );
+    }
+
+    #[test]
+    fn a_draft_saves_a_lesson_without_its_video_and_publishes_none() {
+        let mut c = content();
+        let Item::Lesson(lesson) = &mut c.syllabus[0] else {
+            unreachable!()
+        };
+        lesson.video = String::new();
+        assert_eq!(c.check(), Ok(()));
+        let refused = c.check_publishable().unwrap_err();
+        assert_eq!(
+            (refused.part(), refused.code()),
+            ("syllabus[0].video", InvalidCode::NoVideo)
+        );
+
+        let Item::Lesson(lesson) = &mut c.syllabus[0] else {
+            unreachable!()
+        };
+        lesson.video = " ".into();
+        assert_eq!(
+            c.check_publishable().unwrap_err().code(),
+            InvalidCode::NoVideo,
+            "a blank video is none"
+        );
+    }
+
+    #[test]
+    fn publishing_refuses_the_first_part_in_the_order_of_the_syllabus() {
+        let mut c = content();
+        quiz(&mut c).draws = 4;
+        let Item::Lesson(lesson) = &mut c.syllabus[0] else {
+            unreachable!()
+        };
+        lesson.video = String::new();
+        assert_eq!(
+            c.check_publishable().unwrap_err().part(),
+            "syllabus[0].video"
+        );
+        c.syllabus.swap(0, 1);
+        assert_eq!(
+            c.check_publishable().unwrap_err().part(),
+            "syllabus[0].draws"
         );
     }
 
@@ -689,24 +769,33 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_quiz_draws_from_one_to_its_whole_pool() {
-        for (draws, ok) in [(0, false), (1, true), (3, true), (4, false)] {
+    fn a_quiz_draws_one_at_least_and_publishes_drawing_its_whole_pool_at_most() {
+        let mut c = content();
+        quiz(&mut c).draws = 0;
+        assert_eq!(
+            refused(&c),
+            ("syllabus[1].draws".into(), InvalidCode::Draws)
+        );
+        for (draws, publishable) in [(1, true), (3, true), (4, false)] {
             let mut c = content();
             quiz(&mut c).draws = draws;
-            if ok {
-                assert_eq!(c.check(), Ok(()), "draws {draws}");
+            assert_eq!(c.check(), Ok(()), "a draft draws {draws}");
+            if publishable {
+                assert_eq!(c.check_publishable(), Ok(()), "draws {draws}");
             } else {
+                let refused = c.check_publishable().unwrap_err();
                 assert_eq!(
-                    refused(&c),
-                    ("syllabus[1].draws".into(), InvalidCode::Draws)
+                    (refused.part(), refused.code()),
+                    ("syllabus[1].draws", InvalidCode::Draws)
                 );
             }
         }
         let mut c = content();
         quiz(&mut c).questions.clear();
+        assert_eq!(c.check(), Ok(()), "a draft's quiz has no question yet");
         assert_eq!(
-            refused(&c),
-            ("syllabus[1].draws".into(), InvalidCode::Draws)
+            c.check_publishable().unwrap_err().code(),
+            InvalidCode::Draws
         );
     }
 

@@ -5,7 +5,7 @@ import invalid from './contract/fixtures/invalid.js'
 import draft from './contract/fixtures/draft.js'
 import type { Attempt, AskedQuestion, Content } from './contract/types.js'
 import { blankAnswers, choose, isChosen, markOf, unansweredOf } from './attempt.js'
-import { checkContent } from './check.js'
+import { checkContent, checkPublishable } from './check.js'
 import { freshKey, newChoice, newLesson, newQuestion, newQuiz } from './course.js'
 import { formatDay, formatGrade, MESSAGES_EN, normalizeLocale, translator } from './i18n.js'
 import { INVALID_CODES } from './contract/codes.js'
@@ -74,9 +74,10 @@ describe('a new part of a version', () => {
     expect(checkContent(content)).toEqual({ part: `syllabus[${n}].title`, code: 'empty' })
     const lesson = content.syllabus[n]!
     lesson.title = 'Reports'
-    expect(checkContent(content)).toEqual({ part: `syllabus[${n}].video`, code: 'empty' })
-    if (lesson.kind === 'lesson') lesson.video = 'videos/reports.mp4'
     expect(checkContent(content)).toBeNull()
+    expect(checkPublishable(content)).toEqual({ part: `syllabus[${n}].video`, code: 'no_video' })
+    if (lesson.kind === 'lesson') lesson.video = 'videos/reports.mp4'
+    expect(checkPublishable(content)).toBeNull()
 
     content.syllabus.push(newQuiz(content))
     const quiz = content.syllabus[n + 1]!

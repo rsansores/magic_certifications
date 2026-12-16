@@ -465,8 +465,11 @@ pub struct Lesson {
     #[cfg_attr(feature = "utoipa", schema(max_length = 10_000))]
     pub description: String,
     /// Its video, as the application's storage names it: what the
-    /// application's storage reads to give a player an address.
-    #[cfg_attr(feature = "utoipa", schema(min_length = 1, max_length = 1_024))]
+    /// application's storage reads to give a player an address. Empty
+    /// while a draft's lesson has none yet: a version is published only
+    /// once every lesson has one.
+    #[serde(default)]
+    #[cfg_attr(feature = "utoipa", schema(max_length = 1_024))]
     pub video: String,
 }
 
@@ -517,12 +520,13 @@ pub struct Quiz {
     #[serde(default)]
     #[cfg_attr(feature = "utoipa", schema(max_length = 10_000))]
     pub description: String,
-    /// How many questions of its pool an attempt draws: at least 1, and no
-    /// more than the pool holds.
+    /// How many questions of its pool an attempt draws: at least 1, and,
+    /// once its version is published, no more than the pool holds.
     #[cfg_attr(feature = "utoipa", schema(minimum = 1, maximum = 500))]
     pub draws: u16,
-    /// Its pool of questions.
-    #[cfg_attr(feature = "utoipa", schema(min_items = 1, max_items = 500))]
+    /// Its pool of questions; a draft's may hold fewer than it draws, or
+    /// none yet.
+    #[cfg_attr(feature = "utoipa", schema(max_items = 500))]
     pub questions: Vec<Question>,
 }
 

@@ -193,7 +193,9 @@ title: string,
 description: string, 
 /**
  * Its video, as the application's storage names it: what the
- * application's storage reads to give a player an address.
+ * application's storage reads to give a player an address. Empty
+ * while a draft's lesson has none yet: a version is published only
+ * once every lesson has one.
  */
 video: string, };
 
@@ -215,12 +217,13 @@ title: string,
  */
 description: string, 
 /**
- * How many questions of its pool an attempt draws: at least 1, and no
- * more than the pool holds.
+ * How many questions of its pool an attempt draws: at least 1, and,
+ * once its version is published, no more than the pool holds.
  */
 draws: number, 
 /**
- * Its pool of questions.
+ * Its pool of questions; a draft's may hold fewer than it draws, or
+ * none yet.
  */
 questions: Array<Question>, };
 
@@ -327,7 +330,7 @@ reason: string, };
  * What is wrong with a part of a write, as a code a front end words in
  * its language.
  */
-export type InvalidCode = "empty" | "too_long" | "character" | "too_many" | "too_few" | "out_of_range" | "key" | "duplicate_key" | "no_correct_choice" | "single_choice" | "draws" | "no_quiz" | "published" | "draft_open" | "not_published" | "honor_code" | "attempts_spent" | "attempt_open" | "submitted" | "claimed" | "failed" | "below_passing" | "not_asked" | "no_choice" | "number" | "revoked";
+export type InvalidCode = "empty" | "too_long" | "character" | "too_many" | "too_few" | "out_of_range" | "key" | "duplicate_key" | "no_correct_choice" | "single_choice" | "draws" | "no_quiz" | "no_video" | "published" | "draft_open" | "not_published" | "honor_code" | "attempts_spent" | "attempt_open" | "submitted" | "claimed" | "failed" | "below_passing" | "not_asked" | "no_choice" | "number" | "revoked";
 
 /**
  * An enrollment, as the application names it.

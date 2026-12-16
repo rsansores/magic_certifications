@@ -579,7 +579,14 @@ fn the_package_refuses_what_the_crate_refuses() {
         ("a quiz drawing none", |c| quiz(c).draws = 0),
         ("a quiz drawing its whole pool", |c| quiz(c).draws = 3),
         ("a quiz drawing more than its pool", |c| quiz(c).draws = 4),
+        ("a quiz drawing more than any pool holds", |c| {
+            quiz(c).draws = u16::try_from(MOST_QUESTIONS + 1).unwrap_or(u16::MAX)
+        }),
         ("a quiz with no question", |c| quiz(c).questions.clear()),
+        ("no video, and a quiz drawing more than its pool", |c| {
+            lesson(c).video = String::new();
+            quiz(c).draws = 4;
+        }),
         ("too many questions", |c| {
             quiz(c).questions = (0..=MOST_QUESTIONS)
                 .map(|j| question(&format!("q{j}")))

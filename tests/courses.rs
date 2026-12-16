@@ -211,7 +211,7 @@ async fn what_does_not_check_is_never_written(pool: PgPool) {
     let Item::Quiz(quiz) = &mut bad.syllabus[1] else {
         unreachable!()
     };
-    quiz.draws = 3;
+    quiz.draws = 0;
     assert_eq!(
         refused(courses::save(&mut conn, id, 1, &bad).await),
         ("syllabus[1].draws".into(), InvalidCode::Draws)
@@ -220,6 +220,49 @@ async fn what_does_not_check_is_never_written(pool: PgPool) {
         courses::version(&mut conn, id, 1).await.unwrap().content,
         content("A")
     );
+}
+
+#[sqlx::test]
+async fn a_draft_saves_what_is_not_publishable_yet_and_publishes_it_once_it_is(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let mut draft = content("A");
+    let Item::Lesson(lesson) = &mut draft.syllabus[0] else {
+        unreachable!()
+    };
+    lesson.video = String::new();
+    let Item::Quiz(quiz) = &mut draft.syllabus[1] else {
+        unreachable!()
+    };
+    quiz.draws = u16::try_from(quiz.questions.len()).unwrap() + 1;
+    let id = courses::create(&mut conn, &draft).await.unwrap().course;
+
+    assert_eq!(
+        refused(courses::publish(&mut conn, id, 1).await),
+        ("syllabus[0].video".into(), InvalidCode::NoVideo)
+    );
+    let Item::Lesson(lesson) = &mut draft.syllabus[0] else {
+        unreachable!()
+    };
+    lesson.video = "videos/welcome.mp4".into();
+    courses::save(&mut conn, id, 1, &draft).await.unwrap();
+    assert_eq!(
+        refused(courses::publish(&mut conn, id, 1).await),
+        ("syllabus[1].draws".into(), InvalidCode::Draws)
+    );
+    assert!(courses::version(&mut conn, id, 1)
+        .await
+        .unwrap()
+        .published_at
+        .is_none());
+
+    courses::save(&mut conn, id, 1, &content("A"))
+        .await
+        .unwrap();
+    assert!(courses::publish(&mut conn, id, 1)
+        .await
+        .unwrap()
+        .published_at
+        .is_some());
 }
 
 #[sqlx::test]
@@ -521,6 +564,20 @@ async fn a_lesson_s_video_is_read_where_the_storage_says(pool: PgPool) {
             matches!(address(&Storage, &version, key).await, Err(Error::NoLesson(k)) if k == key)
         );
     }
+
+    // A draft's lesson without its video yet has no address.
+    let mut none = content("B");
+    let Item::Lesson(lesson) = &mut none.syllabus[0] else {
+        unreachable!()
+    };
+    lesson.video = String::new();
+    let draft = courses::save(&mut conn, version.course, 1, &none)
+        .await
+        .unwrap();
+    assert_eq!(
+        refused(address(&Storage, &draft, "welcome").await),
+        ("lesson".into(), InvalidCode::NoVideo)
+    );
 
     let mut missing = content("B");
     let Item::Lesson(lesson) = &mut missing.syllabus[0] else {

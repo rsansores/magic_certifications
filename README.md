@@ -64,10 +64,13 @@ assert_eq!(refused.code(), InvalidCode::NoCorrectChoice);
 Every text, number and list is bounded ([`limits`](src/limits.rs)), every
 key is lowercase letters, digits, `-` and `_` and unique in its list, every
 question has a correct choice — one, unless it is multiple choice
-(`Question::multiple`), answered right only by exactly its correct ones — and a quiz draws from 1 to as many questions
-as its pool holds. A refusal is `{"part", "code", "reason"}`: a front end
-shows its own words for the code beside the part. A version is published
-only with at least one quiz.
+(`Question::multiple`), answered right only by exactly its correct ones — and a quiz draws at least one question.
+A refusal is `{"part", "code", "reason"}`: a front end
+shows its own words for the code beside the part. A draft is written as it
+is built — a lesson without its video yet, a quiz with fewer questions than
+it draws — and a version is published only with at least one quiz, every
+lesson with its video and every quiz with at least as many questions as it
+draws (`Content::check_publishable`).
 
 The settings — the grade that certifies (80), the attempts a quiz allows
 (3, the best counts), and the months a certificate is valid (36) — are the
@@ -109,7 +112,7 @@ assert_eq!(course.draft, Some(1));
 | publish the draft                 | `courses::publish`          | `Version`, or `Invalid` (409 / 422)  |
 | open the next draft               | `courses::open_draft`       | `Version`, or `Invalid` (409)        |
 | what a person starts now          | `courses::newest_published` | `Version`, or none                   |
-| play a lesson                     | `address`                   | `Address`                            |
+| play a lesson                     | `address`                   | `Address`, or `Invalid` (422)        |
 
 Who may do which is yours to decide, before you call.
 
@@ -262,10 +265,12 @@ but what a lesson covers; you hand it the list of now on each call, holding
 only the features a course is meant to teach, so that one you leave out
 leaves the share and the features not covered.
 
-A lesson of a draft is **linked** to the features its video shows
-(`coverage::link`), each kept with its fingerprint of that moment; the next
-draft opened copies the links, and a lesson the draft no longer has is
-unlinked when it is saved. `coverage::coverage` answers, for a version and
+A lesson of any version, a draft or a published one, is **linked** to the
+features its video shows (`coverage::link`), each kept with its fingerprint
+of that moment; the next draft opened copies the links, and a lesson the draft no longer has is
+unlinked when it is saved. Each version keeps its own links: linking a
+published version's lesson once a draft is open leaves the draft's as they
+are, so link the draft's lesson too when it should cover the same. `coverage::coverage` answers, for a version and
 your list:
 
 - the features **covered** — by at least one lesson, whose keys it names in
@@ -276,15 +281,13 @@ your list:
   since, or that your list no longer holds. A feature that changed is still
   covered; one that left counts nowhere.
 
-No feature is ever linked to a published version, nor a link moved: the
-database refuses it, and a truncate of the links, whoever writes. What
-moves is the **confirmation** (`coverage::confirm`): someone watched the
+What a lesson covers is a fact about its video, not a part of the course:
+a published version never changes, and its links do. So does the
+**confirmation** (`coverage::confirm`): someone watched the
 video again and it still shows what the application does, so each
 feature the lesson covers keeps its fingerprint of now, one your list no
-longer holds is let go, and the lesson is no longer stale. A published
-version is confirmed like a draft, since a confirmation records a fact
-about the video, not a change to the course; who may confirm is your
-application's to say.
+longer holds is let go, and the lesson is no longer stale. Who may link and
+confirm is your application's to say.
 
 ```rust,no_run
 use magic_certifications::{coverage, CourseId, Feature};
@@ -310,7 +313,7 @@ for stale in &answer.stale {
 | A handler of yours                  | calls                | and answers                                |
 | ----------------------------------- | -------------------- | ------------------------------------------ |
 | the features of a version's lessons | `coverage::lessons`  | `LessonFeatures[]`                         |
-| link a lesson of a draft            | `coverage::link`     | `LessonFeatures`, or `Invalid` (409 / 422) |
+| link a lesson                       | `coverage::link`     | `LessonFeatures`, or `Invalid` (422)       |
 | a version's coverage                | `coverage::coverage` | `Coverage`                                 |
 | confirm a lesson's video            | `coverage::confirm`  | `LessonFeatures`                           |
 
@@ -341,7 +344,8 @@ impl Videos for Bucket {
 `magic_certifications::address(&Bucket, &version, "welcome")` answers the
 address of the video of the lesson `welcome`; a learner's `Coursework`
 serves as well as the `Version`, so playing a lesson never reads the
-questions.
+questions. A draft's lesson without its video yet has none: `Invalid` with
+`no_video`.
 
 ## In Vue
 
