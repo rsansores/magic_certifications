@@ -115,6 +115,7 @@ assert_eq!(course.draft, Some(1));
 | publish the draft                 | `courses::publish`          | `Version`, or `Invalid` (409 / 422)  |
 | open the next draft               | `courses::open_draft`       | `Version`, or `Invalid` (409)        |
 | discard the draft                 | `courses::discard`          | `Version` (as it was), or `Invalid` (409) |
+| open version 1 again              | `courses::open_first`       | `Version`, or `Invalid` (409 / 422)  |
 | what a person starts now          | `courses::newest_published` | `Version`, or none                   |
 | play a lesson                     | `address`                   | `Address`, or `Invalid` (422)        |
 

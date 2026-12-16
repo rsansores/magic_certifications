@@ -574,7 +574,7 @@ async fn a_course_s_only_draft_is_discarded_and_version_1_is_opened_again(pool: 
     courses::publish(&mut conn, id, 1).await.unwrap();
     assert_eq!(
         refused(courses::open_first(&mut conn, id, &content("Third")).await),
-        ("course".into(), InvalidCode::DraftOpen)
+        ("course".into(), InvalidCode::Published)
     );
     let course = courses::course(&mut conn, id).await.unwrap();
     assert_eq!(

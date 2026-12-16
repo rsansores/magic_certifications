@@ -9,7 +9,8 @@
 //! one draft at a time, with the features its lessons cover
 //! ([`coverage`]). A draft may be discarded instead of published, the
 //! course's first one included: the next draft opened then takes its
-//! number, and a course left with no version opens version 1 again, empty.
+//! number, and a course left with no version opens version 1 again with
+//! its content ([`open_first`]).
 //!
 //! [`coverage`]: crate::coverage
 
@@ -292,9 +293,11 @@ pub async fn open_draft(conn: &mut PgConnection, id: CourseId) -> Result<Version
 /// # Errors
 ///
 /// [`Error::Refused`] when `content` does not [check](Content::check), or
-/// with [`InvalidCode::DraftOpen`] at `course` when the course has a
-/// version already (a draft is edited, a published version copied with
-/// [`open_draft`]); [`Error::NoCourse`]; [`Error::Database`].
+/// at `course` when the course has a version already: with
+/// [`InvalidCode::DraftOpen`] when it has a draft, which is edited, and with
+/// [`InvalidCode::Published`] when it has none, a draft of the newest
+/// published being opened with [`open_draft`]; [`Error::NoCourse`];
+/// [`Error::Database`].
 pub async fn open_first(
     conn: &mut PgConnection,
     id: CourseId,
@@ -313,13 +316,30 @@ pub async fn open_first(
     .bind(Json(content))
     .fetch_optional(&mut *tx)
     .await?;
-    let row = row.ok_or_else(|| {
-        Invalid::new(
-            "course",
-            InvalidCode::DraftOpen,
-            "has a version already: edit its draft, or open a draft of it",
+    let Some(row) = row else {
+        // A draft is always the newest version.
+        let draft: bool = sqlx::query_scalar(
+            "SELECT published_at IS NULL FROM magic_certifications.versions \
+              WHERE course_id = $1 ORDER BY number DESC LIMIT 1",
         )
-    })?;
+        .bind(id.0)
+        .fetch_one(&mut *tx)
+        .await?;
+        let refusal = if draft {
+            Invalid::new(
+                "course",
+                InvalidCode::DraftOpen,
+                "has a draft already: edit it, or publish it, first",
+            )
+        } else {
+            Invalid::new(
+                "course",
+                InvalidCode::Published,
+                "has its version 1 published already: open a draft of the newest",
+            )
+        };
+        return Err(refusal.into());
+    };
     tx.commit().await?;
     Ok(version_of(row))
 }
