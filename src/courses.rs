@@ -3,12 +3,14 @@
 //! derefs to one — so that the application writes its own rows beside the
 //! crate's in one transaction when it wants to.
 //!
-//! A course always has a version. It is created with a draft, version 1;
-//! a draft is saved as often as an editor likes and published once, after
-//! which it never changes. A later version is opened as a draft copied
-//! from the newest published, one draft at a time, with the features its
-//! lessons cover ([`coverage`]), and may be discarded instead of
-//! published: the next draft opened then takes its number.
+//! A course is created with a draft, version 1; a draft is saved as often
+//! as an editor likes and published once, after which it never changes. A
+//! later version is opened as a draft copied from the newest published,
+//! one draft at a time, with the features its lessons cover
+//! ([`coverage`]). A draft may be discarded instead of published, the
+//! course's first one included: the next draft opened then takes its
+//! number, and a course left with no version opens version 1 again with
+//! its content ([`open_first`]).
 //!
 //! [`coverage`]: crate::coverage
 
@@ -120,7 +122,8 @@ pub async fn course(conn: &mut PgConnection, id: CourseId) -> Result<Course, Err
     row.map(course_of).ok_or(Error::NoCourse(id))
 }
 
-/// The versions of the course `id`, the newest first.
+/// The versions of the course `id`, the newest first; none when its only
+/// draft was discarded.
 ///
 /// # Errors
 ///
@@ -134,8 +137,8 @@ pub async fn versions(conn: &mut PgConnection, id: CourseId) -> Result<Vec<Versi
     .fetch_all(&mut *conn)
     .await?;
     if rows.is_empty() {
-        // A course always has a version: none means no course.
-        return Err(Error::NoCourse(id));
+        // A course whose only draft was discarded has none.
+        course(conn, id).await?;
     }
     Ok(rows
         .into_iter()
@@ -219,35 +222,55 @@ pub(crate) async fn draft(
 
 /// Opens a draft of the course `id`: its next version, a copy of the
 /// newest published, its lessons linked to the features they covered
-/// there.
+/// there. A course with no version (its only draft [discarded](discard))
+/// has none to copy: [`open_first`] opens its version 1 again.
 ///
 /// # Errors
 ///
 /// [`Error::Refused`] with [`InvalidCode::DraftOpen`] at `course` when the
-/// course has a draft already; [`Error::NoCourse`]; [`Error::Database`].
+/// course has a draft already, or with [`InvalidCode::NotPublished`] at
+/// `course` when it has no version; [`Error::NoCourse`];
+/// [`Error::Database`].
 pub async fn open_draft(conn: &mut PgConnection, id: CourseId) -> Result<Version, Error> {
     let mut tx = conn.begin().await?;
     lock(&mut tx, id).await?;
-    let row: Option<VersionRow> = sqlx::query_as(
-        "INSERT INTO magic_certifications.versions (course_id, number, content) \
-         SELECT course_id, number + 1, content FROM magic_certifications.versions \
-          WHERE course_id = $1 AND NOT EXISTS ( \
-                SELECT 1 FROM magic_certifications.versions \
-                 WHERE course_id = $1 AND published_at IS NULL) \
-          ORDER BY number DESC LIMIT 1 \
-         RETURNING course_id, number, content, created_at, published_at",
+    // A draft is always the newest version.
+    let newest: Option<(i32, Json<Content>, bool)> = sqlx::query_as(
+        "SELECT number, content, published_at IS NULL FROM magic_certifications.versions \
+          WHERE course_id = $1 ORDER BY number DESC LIMIT 1",
     )
     .bind(id.0)
     .fetch_optional(&mut *tx)
     .await?;
-    let Some(row) = row else {
-        return Err(Invalid::new(
-            "course",
-            InvalidCode::DraftOpen,
-            "has a draft already: edit it, or publish it, first",
-        )
-        .into());
+    let (number, content) = match newest {
+        Some((_, _, true)) => {
+            return Err(Invalid::new(
+                "course",
+                InvalidCode::DraftOpen,
+                "has a draft already: edit it, or publish it, first",
+            )
+            .into());
+        }
+        Some((number, Json(content), false)) => (number + 1, content),
+        None => {
+            return Err(Invalid::new(
+                "course",
+                InvalidCode::NotPublished,
+                "has no version to copy: open its first with its content",
+            )
+            .into());
+        }
     };
+    let row: VersionRow = sqlx::query_as(
+        "INSERT INTO magic_certifications.versions (course_id, number, content) \
+         VALUES ($1, $2, $3) \
+         RETURNING course_id, number, content, created_at, published_at",
+    )
+    .bind(id.0)
+    .bind(number)
+    .bind(Json(&content))
+    .fetch_one(&mut *tx)
+    .await?;
     // The features its lessons cover, as the version it copies has them.
     sqlx::query(
         "INSERT INTO magic_certifications.lesson_features \
@@ -256,9 +279,67 @@ pub async fn open_draft(conn: &mut PgConnection, id: CourseId) -> Result<Version
            FROM magic_certifications.lesson_features WHERE course_id = $1 AND number = $2 - 1",
     )
     .bind(id.0)
-    .bind(row.1)
+    .bind(number)
     .execute(&mut *tx)
     .await?;
+    tx.commit().await?;
+    Ok(version_of(row))
+}
+
+/// Opens version 1 of the course `id`, a draft, as `content`, when the
+/// course has no version: its only draft was [discarded](discard). It is
+/// linked to no feature.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when `content` does not [check](Content::check), or
+/// at `course` when the course has a version already: with
+/// [`InvalidCode::DraftOpen`] when it has a draft, which is edited, and with
+/// [`InvalidCode::Published`] when it has none, a draft of the newest
+/// published being opened with [`open_draft`]; [`Error::NoCourse`];
+/// [`Error::Database`].
+pub async fn open_first(
+    conn: &mut PgConnection,
+    id: CourseId,
+    content: &Content,
+) -> Result<Version, Error> {
+    content.check()?;
+    let mut tx = conn.begin().await?;
+    lock(&mut tx, id).await?;
+    let row: Option<VersionRow> = sqlx::query_as(
+        "INSERT INTO magic_certifications.versions (course_id, number, content) \
+         SELECT $1, 1, $2 WHERE NOT EXISTS \
+                (SELECT 1 FROM magic_certifications.versions WHERE course_id = $1) \
+         RETURNING course_id, number, content, created_at, published_at",
+    )
+    .bind(id.0)
+    .bind(Json(content))
+    .fetch_optional(&mut *tx)
+    .await?;
+    let Some(row) = row else {
+        // A draft is always the newest version.
+        let draft: bool = sqlx::query_scalar(
+            "SELECT published_at IS NULL FROM magic_certifications.versions \
+              WHERE course_id = $1 ORDER BY number DESC LIMIT 1",
+        )
+        .bind(id.0)
+        .fetch_one(&mut *tx)
+        .await?;
+        let refusal = if draft {
+            Invalid::new(
+                "course",
+                InvalidCode::DraftOpen,
+                "has a draft already: edit it, or publish it, first",
+            )
+        } else {
+            Invalid::new(
+                "course",
+                InvalidCode::Published,
+                "has its version 1 published already: open a draft of the newest",
+            )
+        };
+        return Err(refusal.into());
+    };
     tx.commit().await?;
     Ok(version_of(row))
 }
@@ -314,37 +395,22 @@ pub async fn save(
 
 /// Discards version `number` of the course `id`, a draft, and the features
 /// its lessons were linked to, as if it had never been opened: the next
-/// draft opened is the same number again, copied from the newest published.
-/// Answers the version as it was. A course's only version is never
-/// discarded: it is the one its title and syllabus are edited in until it
-/// is first published. Since the number is used again, rows the
-/// application keys by version number beside the crate's (and the videos
-/// it stored for the draft's lessons) are its own to remove with it.
+/// draft opened is the same number again, copied from the newest published
+/// when there is one. Answers the version as it was. A course's only
+/// version, never published, is discarded too: the course is left with no
+/// version, its title empty, until [`open_first`] opens version 1 again
+/// with its content. Since the number is used
+/// again, rows the application keys by version number beside the crate's
+/// (and the videos it stored for the draft's lessons) are its own to remove
+/// with it.
 ///
 /// # Errors
 ///
 /// [`Error::Refused`] with [`InvalidCode::Published`] at `version` when the
-/// version is published, or with [`InvalidCode::NotPublished`] at `course`
-/// when the course has no version published; [`Error::NoVersion`];
-/// [`Error::Database`].
+/// version is published; [`Error::NoVersion`]; [`Error::Database`].
 pub async fn discard(conn: &mut PgConnection, id: CourseId, number: i32) -> Result<Version, Error> {
     let mut tx = conn.begin().await?;
     let draft = draft(&mut tx, id, number).await?;
-    let published: bool = sqlx::query_scalar(
-        "SELECT EXISTS (SELECT 1 FROM magic_certifications.versions \
-                         WHERE course_id = $1 AND published_at IS NOT NULL)",
-    )
-    .bind(id.0)
-    .fetch_one(&mut *tx)
-    .await?;
-    if !published {
-        return Err(Invalid::new(
-            "course",
-            InvalidCode::NotPublished,
-            "has no version published, so its draft is edited until it is, never discarded",
-        )
-        .into());
-    }
     sqlx::query(
         "DELETE FROM magic_certifications.lesson_features WHERE course_id = $1 AND number = $2",
     )

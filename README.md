@@ -34,8 +34,9 @@ changes: not by the crate, and not by anything else that writes to the
 database, which refuses it too. A person who starts a course keeps the
 version they started, whatever is published after it. The next version is
 opened as a draft copied from the newest published, one draft at a time,
-and a draft beside a published version may be discarded instead: the next
-one opened takes its number again.
+and a draft may be discarded instead: the next one opened takes its number
+again, and a course whose only draft was discarded opens version 1 again,
+with its content.
 
 ```rust
 use magic_certifications::{Choice, Content, InvalidCode, Item, Lesson, Question, Quiz, Settings};
@@ -114,6 +115,7 @@ assert_eq!(course.draft, Some(1));
 | publish the draft                 | `courses::publish`          | `Version`, or `Invalid` (409 / 422)  |
 | open the next draft               | `courses::open_draft`       | `Version`, or `Invalid` (409)        |
 | discard the draft                 | `courses::discard`          | `Version` (as it was), or `Invalid` (409) |
+| open version 1 again              | `courses::open_first`       | `Version`, or `Invalid` (409 / 422)  |
 | what a person starts now          | `courses::newest_published` | `Version`, or none                   |
 | play a lesson                     | `address`                   | `Address`, or `Invalid` (422)        |
 
