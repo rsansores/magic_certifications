@@ -4,15 +4,17 @@
 //!
 //! The application lists its features ([`Feature`]): a key, a title and a
 //! fingerprint, from wherever it keeps them — its specification, its
-//! screens, its manual. A lesson of a draft is linked to the features its
-//! video shows ([`link`]), each kept with its fingerprint of that moment;
-//! the next draft opened copies the links. [`coverage`] answers, for a
+//! screens, its manual. A lesson of any version, a draft or a published
+//! one, is linked to the features its video shows ([`link`]), each kept
+//! with its fingerprint of that moment; the next draft opened copies the
+//! links. [`coverage`] answers, for a
 //! version and the application's list of now, the features covered, those
 //! not, the share, and the stale lessons: those covering a feature that
 //! changed since, or that the list no longer holds.
 //!
-//! No feature is linked to a published version, nor a link moved, as the
-//! version never changes; what moves is the confirmation ([`confirm`]): someone watched the
+//! What a lesson covers is a fact about its video, not a part of the
+//! course: a published version never changes, and its links do. So does
+//! the confirmation ([`confirm`]): someone watched the
 //! video again and it still shows what the application does, so each
 //! feature it covers keeps its fingerprint of now, and one the list no
 //! longer holds is let go. A feature the application leaves out of its
@@ -21,7 +23,7 @@
 //!
 //! [`courses`]: crate::courses
 
-use crate::courses::{self, draft, lock};
+use crate::courses::{self, lock};
 use crate::feature::{check_list, Coverage, Feature, LessonFeatures, Link};
 use crate::model::{CourseId, Version};
 use crate::Error;
@@ -111,18 +113,16 @@ async fn lesson_of(
 }
 
 /// Links the lesson `lesson` of version `number` of the course `id`, a
-/// draft, to `features`, as the application lists them now: they become
-/// all the features it covers, each kept with its fingerprint. None
-/// unlinks it from every one.
+/// draft or a published one, to `features`, as the application lists them
+/// now: they become all the features it covers, each kept with its
+/// fingerprint. None unlinks it from every one.
 ///
 /// # Errors
 ///
 /// [`Error::Refused`] when `features` holds more than
 /// [`MOST_FEATURES`](crate::limits::MOST_FEATURES), a key twice, or a
-/// feature that does not [check](Feature::check), at `features[i]`, or with
-/// [`InvalidCode::Published`](crate::InvalidCode::Published) at `version`
-/// when the version is published; [`Error::NoVersion`];
-/// [`Error::NoLesson`]; [`Error::Database`].
+/// feature that does not [check](Feature::check), at `features[i]`;
+/// [`Error::NoVersion`]; [`Error::NoLesson`]; [`Error::Database`].
 pub async fn link(
     conn: &mut PgConnection,
     id: CourseId,
@@ -130,12 +130,12 @@ pub async fn link(
     lesson: &str,
     features: &[Feature],
 ) -> Result<LessonFeatures, Error> {
+    check_list("features", features)?;
     let mut tx = conn.begin().await?;
-    let version = draft(&mut tx, id, number).await?;
+    let version = locked_version(&mut tx, id, number).await?;
     if version.lesson(lesson).is_none() {
         return Err(Error::NoLesson(lesson.to_owned()));
     }
-    check_list("features", features)?;
     sqlx::query(
         "DELETE FROM magic_certifications.lesson_features \
           WHERE course_id = $1 AND number = $2 AND lesson = $3",
@@ -190,11 +190,7 @@ pub async fn confirm(
 ) -> Result<LessonFeatures, Error> {
     check_list("features", features)?;
     let mut tx = conn.begin().await?;
-    lock(&mut tx, id).await.map_err(|e| match e {
-        Error::NoCourse(_) => Error::NoVersion { course: id, number },
-        e => e,
-    })?;
-    let version = courses::version(&mut tx, id, number).await?;
+    let version = locked_version(&mut tx, id, number).await?;
     if version.lesson(lesson).is_none() {
         return Err(Error::NoLesson(lesson.to_owned()));
     }
@@ -228,6 +224,21 @@ pub async fn confirm(
     let confirmed = lesson_of(&mut tx, &version, lesson).await?;
     tx.commit().await?;
     Ok(confirmed)
+}
+
+/// Version `number` of the course `id`, the course locked until the
+/// transaction ends, so that its draft is neither saved nor published
+/// meanwhile.
+async fn locked_version(
+    tx: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+) -> Result<Version, Error> {
+    lock(tx, id).await.map_err(|e| match e {
+        Error::NoCourse(_) => Error::NoVersion { course: id, number },
+        e => e,
+    })?;
+    courses::version(tx, id, number).await
 }
 
 /// How much of `features`, the application's list of now, version

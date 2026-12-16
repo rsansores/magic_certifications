@@ -1,6 +1,6 @@
 //! The features of the application a course's lessons cover, in a database
-//! of their own: linked on a draft, copied to the next, read back with
-//! their fingerprints, confirmed on a published version, and the coverage
+//! of their own: linked on a draft or a published version, copied to the
+//! next draft, read back with their fingerprints, confirmed, and the coverage
 //! of a version as the application's list of now has it.
 
 use magic_certifications::{
@@ -233,52 +233,46 @@ async fn a_lesson_is_stale_until_its_video_is_confirmed(pool: PgPool) {
 }
 
 #[sqlx::test]
-async fn a_published_version_s_links_only_move_by_confirmation(pool: PgPool) {
+async fn a_published_version_s_lessons_are_linked_like_a_draft_s(pool: PgPool) {
     let (mut conn, course) = draft(&pool).await;
     coverage::link(&mut conn, course, 1, "orders", &list(&[("a", "a1")]))
         .await
         .unwrap();
     courses::publish(&mut conn, course, 1).await.unwrap();
 
-    assert_eq!(
-        refused(coverage::link(&mut conn, course, 1, "orders", &list(&[("b", "b1")])).await),
-        ("version".to_owned(), InvalidCode::Published)
-    );
-    // Written by hand, the database refuses it too.
-    let added = sqlx::query(
-        "INSERT INTO magic_certifications.lesson_features VALUES ($1, 1, 'billing', 'b', 'b1')",
+    let linked = coverage::link(
+        &mut conn,
+        course,
+        1,
+        "orders",
+        &list(&[("a", "a2"), ("b", "b1")]),
     )
-    .bind(course.0)
-    .execute(&mut *conn)
-    .await
-    .unwrap_err();
-    assert_eq!(added.as_database_error().unwrap().code().unwrap(), "MCP01");
-    let moved = sqlx::query(
-        "UPDATE magic_certifications.lesson_features SET lesson = 'billing' WHERE course_id = $1",
-    )
-    .bind(course.0)
-    .execute(&mut *conn)
-    .await
-    .unwrap_err();
-    assert_eq!(moved.as_database_error().unwrap().code().unwrap(), "MCP01");
-    sqlx::query(
-        "UPDATE magic_certifications.lesson_features SET fingerprint = 'a2' WHERE course_id = $1",
-    )
-    .bind(course.0)
-    .execute(&mut *conn)
     .await
     .unwrap();
-    let lessons = coverage::lessons(&mut conn, course, 1).await.unwrap();
-    assert_eq!(links(&lessons[0]), [("a", "a2")]);
-    // Nor is the table truncated from under it.
-    let truncated = sqlx::query("TRUNCATE magic_certifications.lesson_features")
-        .execute(&mut *conn)
+    assert_eq!(links(&linked), [("a", "a2"), ("b", "b1")]);
+    coverage::link(&mut conn, course, 1, "billing", &list(&[("c", "c1")]))
         .await
-        .unwrap_err();
-    assert_eq!(
-        truncated.as_database_error().unwrap().code().unwrap(),
-        "MCP01"
-    );
+        .unwrap();
+    let unlinked = coverage::link(&mut conn, course, 1, "orders", &[])
+        .await
+        .unwrap();
+    assert!(unlinked.features.is_empty());
+    let lessons = coverage::lessons(&mut conn, course, 1).await.unwrap();
+    assert!(lessons[0].features.is_empty());
+    assert_eq!(links(&lessons[1]), [("c", "c1")]);
+
+    // The version itself never changes.
+    let version = courses::version(&mut conn, course, 1).await.unwrap();
+    assert!(version.published_at.is_some());
+    assert_eq!(version.content, content());
+    assert!(matches!(
+        coverage::link(&mut conn, course, 1, "nothing", &[]).await,
+        Err(Error::NoLesson(k)) if k == "nothing"
+    ));
+    assert!(matches!(
+        coverage::link(&mut conn, course, 2, "orders", &[]).await,
+        Err(Error::NoVersion { number: 2, .. })
+    ));
 }
 
 #[sqlx::test]

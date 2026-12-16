@@ -165,7 +165,7 @@ const setVideo = (i: number, video: string) => {
             <template v-else>
               <label class="mc-field">
                 {{ t('editor.draws') }}
-                <input v-model.number="item.draws" type="number" min="1" :max="item.questions.length" />
+                <input v-model.number="item.draws" type="number" min="1" />
               </label>
               <FieldRefusal :refusal="refusalAt(`syllabus[${i}].draws`)" :t="t" />
               <FieldRefusal :refusal="refusalOn(`syllabus[${i}].questions`)" :t="t" />

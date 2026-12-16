@@ -226,6 +226,7 @@ pub magic_certifications::InvalidCode::Key
 pub magic_certifications::InvalidCode::NoChoice
 pub magic_certifications::InvalidCode::NoCorrectChoice
 pub magic_certifications::InvalidCode::NoQuiz
+pub magic_certifications::InvalidCode::NoVideo
 pub magic_certifications::InvalidCode::NotAsked
 pub magic_certifications::InvalidCode::NotPublished
 pub magic_certifications::InvalidCode::Number

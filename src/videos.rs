@@ -2,6 +2,7 @@
 //! only the name the storage gives it, and asks the storage for an address
 //! a player reads it at.
 
+use crate::check::{Invalid, InvalidCode};
 use crate::learning::Coursework;
 use crate::limits::LONGEST_ADDRESS;
 use crate::model::{Lesson, Version};
@@ -101,9 +102,11 @@ impl Lessons for Coursework {
 ///
 /// # Errors
 ///
-/// [`Error::NoLesson`] when it has no such lesson; [`Error::Video`]
-/// when the storage gives no address, or one longer than
-/// [`LONGEST_ADDRESS`] characters.
+/// [`Error::NoLesson`] when it has no such lesson; [`Error::Refused`]
+/// with [`InvalidCode::NoVideo`](crate::InvalidCode::NoVideo) at `lesson`
+/// when it is a draft's lesson with no video yet; [`Error::Video`] when
+/// the storage gives no address, or one longer than [`LONGEST_ADDRESS`]
+/// characters.
 pub async fn address(
     videos: &dyn Videos,
     of: &(impl Lessons + Sync),
@@ -112,6 +115,9 @@ pub async fn address(
     let lesson = of
         .lesson(lesson)
         .ok_or_else(|| Error::NoLesson(lesson.to_owned()))?;
+    if lesson.video.trim().is_empty() {
+        return Err(Invalid::new("lesson", InvalidCode::NoVideo, "has no video yet").into());
+    }
     let address = videos.address(&lesson.video).await.map_err(Error::Video)?;
     let length = address.url.chars().count();
     if length > LONGEST_ADDRESS {

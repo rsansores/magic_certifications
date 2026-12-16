@@ -3697,13 +3697,10 @@ export default [
       "title": "Using the app"
     },
     "published": {
-      "code": "empty",
+      "code": "no_video",
       "part": "syllabus[0].video"
     },
-    "saved": {
-      "code": "empty",
-      "part": "syllabus[0].video"
-    }
+    "saved": null
   },
   {
     "case": "too long a video",
@@ -4139,10 +4136,7 @@ export default [
       "code": "draws",
       "part": "syllabus[1].draws"
     },
-    "saved": {
-      "code": "draws",
-      "part": "syllabus[1].draws"
-    }
+    "saved": null
   },
   {
     "case": "a quiz with no question",
@@ -4176,10 +4170,93 @@ export default [
       "code": "draws",
       "part": "syllabus[1].draws"
     },
-    "saved": {
-      "code": "draws",
-      "part": "syllabus[1].draws"
-    }
+    "saved": null
+  },
+  {
+    "case": "no video, and a quiz drawing more than its pool",
+    "content": {
+      "settings": {
+        "attempts": 3,
+        "passing_grade": 80,
+        "valid_for_months": 36
+      },
+      "summary": "What everyone who uses the app knows.",
+      "syllabus": [
+        {
+          "description": "The app, at a glance.",
+          "key": "welcome",
+          "kind": "lesson",
+          "title": "Welcome",
+          "video": ""
+        },
+        {
+          "description": "",
+          "draws": 4,
+          "key": "basics",
+          "kind": "quiz",
+          "questions": [
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q1",
+              "multiple": false,
+              "text": "Question q1?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q2",
+              "multiple": false,
+              "text": "Question q2?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q3",
+              "multiple": false,
+              "text": "Question q3?"
+            }
+          ],
+          "title": "The basics"
+        }
+      ],
+      "title": "Using the app"
+    },
+    "published": {
+      "code": "no_video",
+      "part": "syllabus[0].video"
+    },
+    "saved": null
   },
   {
     "case": "too many questions",

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 — unreleased
+
+A draft is written as it is built; a published version's lessons are linked like a draft's.
+
+- **`Content::check`** no longer refuses a lesson without its video, nor a quiz whose pool holds fewer questions than it draws, or none: a draft is saved while it is built. A quiz drawing no question is still refused (`draws`).
+- **`Content::check_publishable`**, and so `courses::publish`, refuse them instead, after a syllabus with no quiz and in the order of the syllabus: a lesson without its video at `syllabus[i].video`, with the new code **`InvalidCode::NoVideo`** (`no_video`), and a quiz drawing more than its pool holds at `syllabus[i].draws`, with `draws`.
+- `Lesson::video` is empty while a draft's lesson has none yet, and may be left out of its JSON; `address` refuses such a lesson with `no_video` at `lesson` rather than asking the storage for a video named nothing.
+- **`coverage::link`** links a lesson of a published version as it does a draft's: what a lesson covers is a fact about its video, not a part of the version, which still never changes. It no longer refuses with `published`.
+- **Schema version 5** (`sql/postgres/5.sql`): drops the triggers that refused a published version's links being added, moved or truncated, and says so in the table's comment. An application whose own migrations install the schema runs `schema::migration(5)` in a new one, before this build starts: `schema::verify` refuses a database without it.
+- With `utoipa`: `CertificationLessonItem.video` and `CertificationLessonStep.video` have no `minLength`, and `CertificationQuizItem.questions` no `minItems`.
+- **`magic_certifications_vue`** 0.5.0: `checkContent` and `checkPublishable` refuse as the crate does now, held to it by the crate's fixtures; the code `no_video` and its message; the course editor no longer caps the questions drawn at the pool's size.
+
 ## 0.4.0 — 2026-12-16
 
 What the videos cover of an application's features.
