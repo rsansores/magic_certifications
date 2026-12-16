@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.2.0 — 2026-12-16
 
 Learners: an enrollment, attempts and the grade.
 
