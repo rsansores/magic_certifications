@@ -88,8 +88,8 @@ pub use check::{Invalid, InvalidCode};
 pub use error::Error;
 pub use grading::{Grade, Score, Status};
 pub use learning::{
-    Answer, AskedChoice, AskedQuestion, Attempt, AttemptId, ChoiceKey, Enrollment, EnrollmentId,
-    Marked, Outcome, Progress, QuizProgress, Random,
+    Answer, AskedChoice, AskedQuestion, Attempt, AttemptId, ChoiceKey, Coursework, Enrollment,
+    EnrollmentId, Marked, Outcome, Progress, QuizOutline, QuizProgress, Random, Step,
 };
 pub use model::{
     Choice, Content, Course, CourseId, Item, Lesson, Question, Quiz, Settings, Version,

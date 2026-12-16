@@ -3,16 +3,10 @@
 // the quizzes — a quiz never taken counting as 0 — compared with the grade
 // that certifies unrounded, and shown with one decimal.
 
-import type { Score, Status } from './contract/types.js'
+import type { QuizStanding, Score, Status } from './contract/types.js'
 
 /** How far a grade may sit below the grade that certifies and still reach it, as the crate allows. */
 const TOLERANCE = 1e-9
-
-/** Where an enrollment stands on one quiz: the best of its submitted attempts, and how many it may still submit. */
-export interface QuizStanding {
-  best: Score | null
-  attempts_left: number
-}
 
 /** A score from 0 to 100: right over asked, unrounded; 0 when none was asked. */
 export function percent(score: Score): number {

@@ -34,6 +34,7 @@ fn document() -> (Map<String, Value>, BTreeSet<String>) {
     add::<Enrollment>(&mut schemas);
     add::<Progress>(&mut schemas);
     add::<Attempt>(&mut schemas);
+    add::<Coursework>(&mut schemas);
     let all = schemas
         .into_iter()
         .map(|(name, schema)| (name, serde_json::to_value(schema).unwrap()))
@@ -199,21 +200,25 @@ fn every_schema_owes_a_stranger_its_contract() {
             "CertificationContent",
             "CertificationCourse",
             "CertificationCourseId",
+            "CertificationCoursework",
             "CertificationEnrollment",
             "CertificationEnrollmentId",
             "CertificationInvalid",
             "CertificationInvalidCode",
             "CertificationItem",
             "CertificationLessonItem",
+            "CertificationLessonStep",
             "CertificationMarked",
             "CertificationOutcome",
             "CertificationProgress",
             "CertificationQuestion",
             "CertificationQuizItem",
             "CertificationQuizProgress",
+            "CertificationQuizStep",
             "CertificationScore",
             "CertificationSettings",
             "CertificationStatus",
+            "CertificationStep",
             "CertificationVersion",
             "CertificationVersionSummary",
             "CertificationVideoAddress",
@@ -332,6 +337,22 @@ fn the_schemas_bound_what_the_crate_bounds() {
     cases.extend(title("CertificationQuizProgress.title"));
     cases.extend(attempts("CertificationQuizProgress.attempts"));
     cases.extend(attempts("CertificationQuizProgress.attempts_left"));
+    cases.extend(title("CertificationCoursework.title"));
+    cases.extend(text("CertificationCoursework.summary", 0, LONGEST_TEXT));
+    cases.push((
+        "CertificationCoursework.syllabus",
+        "maxItems",
+        n(MOST_ITEMS),
+    ));
+    cases.push(("CertificationCoursework.version", "minimum", 1));
+    cases.extend(key("CertificationLessonStep.key"));
+    cases.extend(title("CertificationLessonStep.title"));
+    cases.extend(text("CertificationLessonStep.description", 0, LONGEST_TEXT));
+    cases.extend(text("CertificationLessonStep.video", 1, LONGEST_VIDEO));
+    cases.extend(key("CertificationQuizStep.key"));
+    cases.extend(title("CertificationQuizStep.title"));
+    cases.extend(text("CertificationQuizStep.description", 0, LONGEST_TEXT));
+    cases.extend(range("CertificationQuizStep.draws", n(MOST_QUESTIONS)));
     cases.extend(counted("CertificationScore.correct", n(MOST_QUESTIONS)));
     cases.extend(counted("CertificationScore.asked", n(MOST_QUESTIONS)));
     cases.extend(key("CertificationAttempt.quiz"));

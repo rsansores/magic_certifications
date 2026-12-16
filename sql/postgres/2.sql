@@ -59,7 +59,7 @@ COMMENT ON COLUMN magic_certifications.attempts.submitted_at IS 'When it was sub
 COMMENT ON COLUMN magic_certifications.attempts.answers IS
     'What was chosen, as the crate''s answers: a question and the keys of its choices each; null while it is open.';
 COMMENT ON COLUMN magic_certifications.attempts.correct IS
-    'How many of the questions were answered right; null while it is open.';
+    'How many of the questions were answered right, written once for the application''s own queries: the crate works the score out from the answers; null while it is open.';
 
 -- One attempt open at a time per quiz: one left half-answered is the one
 -- the learner comes back to.

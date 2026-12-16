@@ -19,7 +19,7 @@ pub async fn magic_certifications::enrollments::of_learner(&mut sqlx_postgres::c
 pub async fn magic_certifications::enrollments::progress(&mut sqlx_postgres::connection::PgConnection, magic_certifications::EnrollmentId) -> core::result::Result<magic_certifications::Progress, magic_certifications::Error>
 pub async fn magic_certifications::enrollments::start(&mut sqlx_postgres::connection::PgConnection, magic_certifications::EnrollmentId, &str, bool, &mut dyn magic_certifications::Random) -> core::result::Result<magic_certifications::Attempt, magic_certifications::Error>
 pub async fn magic_certifications::enrollments::submit(&mut sqlx_postgres::connection::PgConnection, magic_certifications::AttemptId, &[magic_certifications::Answer]) -> core::result::Result<magic_certifications::Attempt, magic_certifications::Error>
-pub async fn magic_certifications::enrollments::version(&mut sqlx_postgres::connection::PgConnection, magic_certifications::EnrollmentId) -> core::result::Result<magic_certifications::Version, magic_certifications::Error>
+pub async fn magic_certifications::enrollments::version(&mut sqlx_postgres::connection::PgConnection, magic_certifications::EnrollmentId) -> core::result::Result<magic_certifications::Coursework, magic_certifications::Error>
 pub mod magic_certifications::grading
 #[non_exhaustive] pub enum magic_certifications::grading::Status
 pub magic_certifications::grading::Status::Claimable
@@ -92,6 +92,8 @@ impl core::fmt::Debug for magic_certifications::grading::QuizStanding
 pub fn magic_certifications::grading::QuizStanding::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::Copy for magic_certifications::grading::QuizStanding
 impl core::marker::StructuralPartialEq for magic_certifications::grading::QuizStanding
+impl serde_core::ser::Serialize for magic_certifications::grading::QuizStanding
+pub fn magic_certifications::grading::QuizStanding::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
 impl core::marker::Freeze for magic_certifications::grading::QuizStanding
 impl core::marker::Send for magic_certifications::grading::QuizStanding
 impl core::marker::Sync for magic_certifications::grading::QuizStanding
@@ -290,6 +292,31 @@ impl core::marker::Unpin for magic_certifications::grading::Status
 impl core::marker::UnsafeUnpin for magic_certifications::grading::Status
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::grading::Status
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::grading::Status
+pub enum magic_certifications::Step
+pub magic_certifications::Step::Lesson(magic_certifications::Lesson)
+pub magic_certifications::Step::Quiz(magic_certifications::QuizOutline)
+impl core::clone::Clone for magic_certifications::Step
+pub fn magic_certifications::Step::clone(&self) -> Self
+impl core::cmp::Eq for magic_certifications::Step
+impl core::cmp::PartialEq for magic_certifications::Step
+pub fn magic_certifications::Step::eq(&self, &Self) -> bool
+impl core::fmt::Debug for magic_certifications::Step
+pub fn magic_certifications::Step::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for magic_certifications::Step
+impl serde_core::ser::Serialize for magic_certifications::Step
+pub fn magic_certifications::Step::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl utoipa::PartialSchema for magic_certifications::Step
+pub fn magic_certifications::Step::schema() -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>
+impl utoipa::ToSchema for magic_certifications::Step
+pub fn magic_certifications::Step::name() -> alloc::borrow::Cow<'static, str>
+pub fn magic_certifications::Step::schemas(&mut alloc::vec::Vec<(alloc::string::String, utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>)>)
+impl core::marker::Freeze for magic_certifications::Step
+impl core::marker::Send for magic_certifications::Step
+impl core::marker::Sync for magic_certifications::Step
+impl core::marker::Unpin for magic_certifications::Step
+impl core::marker::UnsafeUnpin for magic_certifications::Step
+impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::Step
+impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Step
 #[non_exhaustive] pub struct magic_certifications::Address
 pub magic_certifications::Address::expires_at: time::offset_date_time::OffsetDateTime
 pub magic_certifications::Address::url: alloc::string::String
@@ -629,6 +656,39 @@ impl core::marker::Unpin for magic_certifications::CourseId
 impl core::marker::UnsafeUnpin for magic_certifications::CourseId
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::CourseId
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::CourseId
+#[non_exhaustive] pub struct magic_certifications::Coursework
+pub magic_certifications::Coursework::course: magic_certifications::CourseId
+pub magic_certifications::Coursework::settings: magic_certifications::Settings
+pub magic_certifications::Coursework::summary: alloc::string::String
+pub magic_certifications::Coursework::syllabus: alloc::vec::Vec<magic_certifications::Step>
+pub magic_certifications::Coursework::title: alloc::string::String
+pub magic_certifications::Coursework::version: i32
+impl magic_certifications::Coursework
+pub fn magic_certifications::Coursework::lesson(&self, &str) -> core::option::Option<&magic_certifications::Lesson>
+impl core::clone::Clone for magic_certifications::Coursework
+pub fn magic_certifications::Coursework::clone(&self) -> Self
+impl core::cmp::Eq for magic_certifications::Coursework
+impl core::cmp::PartialEq for magic_certifications::Coursework
+pub fn magic_certifications::Coursework::eq(&self, &Self) -> bool
+impl core::convert::From<&magic_certifications::Version> for magic_certifications::Coursework
+pub fn magic_certifications::Coursework::from(&magic_certifications::Version) -> Self
+impl core::fmt::Debug for magic_certifications::Coursework
+pub fn magic_certifications::Coursework::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for magic_certifications::Coursework
+impl serde_core::ser::Serialize for magic_certifications::Coursework
+pub fn magic_certifications::Coursework::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl utoipa::ToSchema for magic_certifications::Coursework
+pub fn magic_certifications::Coursework::name() -> alloc::borrow::Cow<'static, str>
+pub fn magic_certifications::Coursework::schemas(&mut alloc::vec::Vec<(alloc::string::String, utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>)>)
+impl utoipa::__dev::ComposeSchema for magic_certifications::Coursework
+pub fn magic_certifications::Coursework::compose(alloc::vec::Vec<utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>>) -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>
+impl core::marker::Freeze for magic_certifications::Coursework
+impl core::marker::Send for magic_certifications::Coursework
+impl core::marker::Sync for magic_certifications::Coursework
+impl core::marker::Unpin for magic_certifications::Coursework
+impl core::marker::UnsafeUnpin for magic_certifications::Coursework
+impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::Coursework
+impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Coursework
 #[non_exhaustive] pub struct magic_certifications::Enrollment
 pub magic_certifications::Enrollment::claimed_at: core::option::Option<time::offset_date_time::OffsetDateTime>
 pub magic_certifications::Enrollment::course: magic_certifications::CourseId
@@ -928,6 +988,33 @@ impl core::marker::Unpin for magic_certifications::Quiz
 impl core::marker::UnsafeUnpin for magic_certifications::Quiz
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::Quiz
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Quiz
+#[non_exhaustive] pub struct magic_certifications::QuizOutline
+pub magic_certifications::QuizOutline::description: alloc::string::String
+pub magic_certifications::QuizOutline::draws: u16
+pub magic_certifications::QuizOutline::key: alloc::string::String
+pub magic_certifications::QuizOutline::title: alloc::string::String
+impl core::clone::Clone for magic_certifications::QuizOutline
+pub fn magic_certifications::QuizOutline::clone(&self) -> Self
+impl core::cmp::Eq for magic_certifications::QuizOutline
+impl core::cmp::PartialEq for magic_certifications::QuizOutline
+pub fn magic_certifications::QuizOutline::eq(&self, &Self) -> bool
+impl core::fmt::Debug for magic_certifications::QuizOutline
+pub fn magic_certifications::QuizOutline::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for magic_certifications::QuizOutline
+impl serde_core::ser::Serialize for magic_certifications::QuizOutline
+pub fn magic_certifications::QuizOutline::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl utoipa::ToSchema for magic_certifications::QuizOutline
+pub fn magic_certifications::QuizOutline::name() -> alloc::borrow::Cow<'static, str>
+pub fn magic_certifications::QuizOutline::schemas(&mut alloc::vec::Vec<(alloc::string::String, utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>)>)
+impl utoipa::__dev::ComposeSchema for magic_certifications::QuizOutline
+pub fn magic_certifications::QuizOutline::compose(alloc::vec::Vec<utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>>) -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>
+impl core::marker::Freeze for magic_certifications::QuizOutline
+impl core::marker::Send for magic_certifications::QuizOutline
+impl core::marker::Sync for magic_certifications::QuizOutline
+impl core::marker::Unpin for magic_certifications::QuizOutline
+impl core::marker::UnsafeUnpin for magic_certifications::QuizOutline
+impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::QuizOutline
+impl core::panic::unwind_safe::UnwindSafe for magic_certifications::QuizOutline
 #[non_exhaustive] pub struct magic_certifications::QuizProgress
 pub magic_certifications::QuizProgress::attempts: u8
 pub magic_certifications::QuizProgress::attempts_left: u8
@@ -1036,6 +1123,8 @@ pub fn magic_certifications::Version::clone(&self) -> Self
 impl core::cmp::Eq for magic_certifications::Version
 impl core::cmp::PartialEq for magic_certifications::Version
 pub fn magic_certifications::Version::eq(&self, &Self) -> bool
+impl core::convert::From<&magic_certifications::Version> for magic_certifications::Coursework
+pub fn magic_certifications::Coursework::from(&magic_certifications::Version) -> Self
 impl core::fmt::Debug for magic_certifications::Version
 pub fn magic_certifications::Version::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::marker::StructuralPartialEq for magic_certifications::Version

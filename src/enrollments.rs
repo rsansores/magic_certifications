@@ -18,15 +18,15 @@ use crate::check::{text, Invalid, InvalidCode};
 use crate::courses;
 use crate::grading::{self, Grade, QuizStanding, Score, Status};
 use crate::learning::{
-    Answer, AskedQuestion, Attempt, AttemptId, ChoiceKey, Enrollment, EnrollmentId, Marked,
-    Outcome, Progress, QuizProgress, Random,
+    Answer, AskedQuestion, Attempt, AttemptId, ChoiceKey, Coursework, Enrollment, EnrollmentId,
+    Marked, Outcome, Progress, QuizProgress, Random,
 };
 use crate::limits::LONGEST_LEARNER;
 use crate::model::{CourseId, Item, Question, Quiz, Version};
 use crate::Error;
 use sqlx::types::Json;
 use sqlx::{Connection, PgConnection};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use time::OffsetDateTime;
 
 type EnrollmentRow = (
@@ -136,13 +136,20 @@ pub async fn of_learner(conn: &mut PgConnection, learner: &str) -> Result<Vec<En
     Ok(rows.into_iter().map(enrollment_of).collect())
 }
 
-/// The version the enrollment `id` takes: its lessons, which stay open
-/// whatever its status, and its quizzes.
+/// The version the enrollment `id` takes, as its learner may read it: its
+/// lessons, which stay open whatever its status, and its quizzes without
+/// their questions — never which choices are correct. An editor reads the
+/// whole version with [`courses::version`].
 ///
 /// # Errors
 ///
 /// [`Error::NoEnrollment`]; [`Error::Database`].
-pub async fn version(conn: &mut PgConnection, id: EnrollmentId) -> Result<Version, Error> {
+pub async fn version(conn: &mut PgConnection, id: EnrollmentId) -> Result<Coursework, Error> {
+    Ok(Coursework::from(&taken(conn, id).await?))
+}
+
+/// The whole version the enrollment `id` takes.
+async fn taken(conn: &mut PgConnection, id: EnrollmentId) -> Result<Version, Error> {
     let enrollment = enrollment(conn, id).await?;
     courses::version(conn, enrollment.course, enrollment.version).await
 }
@@ -178,7 +185,7 @@ pub async fn attempts(conn: &mut PgConnection, id: EnrollmentId) -> Result<Vec<A
 /// [`Error::NoAttempt`]; [`Error::Database`].
 pub async fn attempt(conn: &mut PgConnection, id: AttemptId) -> Result<Attempt, Error> {
     let row = attempt_row(conn, id).await?;
-    let version = version(conn, EnrollmentId(row.1)).await?;
+    let version = taken(conn, EnrollmentId(row.1)).await?;
     Ok(attempt_of(&row, &version))
 }
 
@@ -332,8 +339,8 @@ pub async fn claim(conn: &mut PgConnection, id: EnrollmentId) -> Result<Progress
                 "enrollment",
                 InvalidCode::BelowPassing,
                 format!(
-                    "has a grade of {}, and certifies at {}",
-                    progress.grade, state.version.content.settings.passing_grade
+                    "has a grade that does not reach {}, the grade that certifies",
+                    state.version.content.settings.passing_grade
                 ),
             )
             .into())
@@ -507,8 +514,10 @@ fn draw(quiz: &Quiz, random: &mut dyn Random) -> Vec<String> {
 
 /// The questions of `quiz` of the keys `keys`, in their order.
 fn asked<'a>(quiz: &'a Quiz, keys: &[String]) -> Vec<&'a Question> {
+    let pool: HashMap<&str, &Question> =
+        quiz.questions.iter().map(|q| (q.key.as_str(), q)).collect();
     keys.iter()
-        .filter_map(|key| quiz.questions.iter().find(|q| &q.key == key))
+        .filter_map(|key| pool.get(key.as_str()).copied())
         .collect()
 }
 

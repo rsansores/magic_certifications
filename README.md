@@ -160,7 +160,7 @@ if progress.status == Status::Claimable {
 | enroll a learner                  | `enrollments::enroll`           | `Enrollment`, or `Invalid` (409 / 422) |
 | a learner's enrollments           | `enrollments::of_learner`       | `Enrollment[]`                      |
 | where an enrollment stands        | `enrollments::progress`         | `Progress`                          |
-| the version it takes, its lessons | `enrollments::version`          | `Version`                           |
+| the version it takes, its lessons | `enrollments::version`          | `Coursework`: no question, no answer |
 | start an attempt                  | `enrollments::start`            | `Attempt`, or `Invalid` (409 / 422) |
 | read an attempt, or all of them   | `enrollments::attempt`, `enrollments::attempts` | `Attempt`, `Attempt[]` |
 | submit an attempt                 | `enrollments::submit`           | `Attempt`, or `Invalid` (409 / 422) |

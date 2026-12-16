@@ -30,4 +30,3 @@ export {
   statusOf,
   canStart,
 } from './grade.js'
-export type { QuizStanding } from './grade.js'

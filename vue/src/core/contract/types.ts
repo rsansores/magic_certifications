@@ -591,3 +591,77 @@ choices: Array<ChoiceKey>,
  * Whether exactly the correct choices were chosen.
  */
 right: boolean, };
+
+/**
+ * Where an enrollment stands on one quiz of its version: the best of the
+ * attempts it submitted, and how many it may still submit — one that is
+ * open counts among those.
+ */
+export type QuizStanding = { 
+/**
+ * The best of its submitted attempts; none before the first.
+ */
+best: Score | null, 
+/**
+ * How many attempts it may still submit.
+ */
+attempts_left: number, };
+
+/**
+ * A version as its learner takes it: what it teaches, its lessons, and
+ * its quizzes without their questions, which only an attempt asks — and
+ * never with which choices are correct.
+ */
+export type Coursework = { 
+/**
+ * The course.
+ */
+course: CourseId, 
+/**
+ * The number of the version.
+ */
+version: number, 
+/**
+ * The title of the course, as this version gives it.
+ */
+title: string, 
+/**
+ * What the course is about; may be empty.
+ */
+summary: string, 
+/**
+ * The settings it is graded by.
+ */
+settings: Settings, 
+/**
+ * Its lessons and quizzes, in the order they are taken.
+ */
+syllabus: Array<Step>, };
+
+/**
+ * A step of a syllabus as its learner takes it: a lesson to watch, or a
+ * quiz to take, whose questions only an attempt asks.
+ */
+export type Step = { "kind": "lesson" } & Lesson | { "kind": "quiz" } & QuizOutline;
+
+/**
+ * A quiz as its learner sees it before an attempt: what it is about and
+ * how many questions an attempt asks, and none of its questions.
+ */
+export type QuizOutline = { 
+/**
+ * Its key, unique in its syllabus.
+ */
+key: string, 
+/**
+ * Its title.
+ */
+title: string, 
+/**
+ * What it asks about; may be empty.
+ */
+description: string, 
+/**
+ * How many questions an attempt asks.
+ */
+draws: number, };

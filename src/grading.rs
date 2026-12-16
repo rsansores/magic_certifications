@@ -166,7 +166,8 @@ pub fn final_grade(quizzes: &[Option<Score>]) -> Grade {
 /// Where an enrollment stands on one quiz of its version: the best of the
 /// attempts it submitted, and how many it may still submit — one that is
 /// open counts among those.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
 #[non_exhaustive]
 pub struct QuizStanding {
     /// The best of its submitted attempts; none before the first.
@@ -261,8 +262,9 @@ fn average(percents: impl ExactSizeIterator<Item = f64>) -> Grade {
     if n == 0 {
         return Grade::new(0.0);
     }
-    #[allow(clippy::cast_precision_loss)] // n is at most a syllabus' 200 items.
-    Grade::new(percents.sum::<f64>() / n as f64)
+    // A syllabus holds at most 200 items, so `n` fits a u32 and is exact as an f64.
+    let n = f64::from(u32::try_from(n).unwrap_or(u32::MAX));
+    Grade::new(percents.sum::<f64>() / n)
 }
 
 #[cfg(test)]

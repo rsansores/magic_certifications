@@ -2,7 +2,7 @@
 //! attempts of its quizzes, and where it stands.
 
 use crate::grading::{Grade, Score, Status};
-use crate::model::{CourseId, Question};
+use crate::model::{CourseId, Item, Lesson, Question, Settings, Version};
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
@@ -416,4 +416,172 @@ impl<F: FnMut(usize) -> usize> Random for F {
     fn below(&mut self, bound: usize) -> usize {
         self(bound)
     }
+}
+
+/// A version as its learner takes it: what it teaches, its lessons, and
+/// its quizzes without their questions, which only an attempt asks — and
+/// never with which choices are correct.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "utoipa",
+    derive(utoipa::ToSchema),
+    schema(
+        as = CertificationCoursework,
+        description = "A version of a course as its learner takes it: its title, summary and settings, and its syllabus of lessons and of quizzes without their questions, which only an attempt asks."
+    )
+)]
+#[non_exhaustive]
+pub struct Coursework {
+    /// The course.
+    pub course: CourseId,
+    /// The number of the version.
+    #[cfg_attr(feature = "utoipa", schema(minimum = 1))]
+    pub version: i32,
+    /// The title of the course, as this version gives it.
+    #[cfg_attr(feature = "utoipa", schema(min_length = 1, max_length = 255))]
+    pub title: String,
+    /// What the course is about; may be empty.
+    #[cfg_attr(feature = "utoipa", schema(max_length = 10_000))]
+    pub summary: String,
+    /// The settings it is graded by.
+    pub settings: Settings,
+    /// Its lessons and quizzes, in the order they are taken.
+    #[cfg_attr(feature = "utoipa", schema(max_items = 200))]
+    pub syllabus: Vec<Step>,
+}
+
+impl Coursework {
+    /// The lesson of its syllabus with the key `key`.
+    #[must_use]
+    pub fn lesson(&self, key: &str) -> Option<&Lesson> {
+        self.syllabus.iter().find_map(|step| match step {
+            Step::Lesson(lesson) if lesson.key == key => Some(lesson),
+            _ => None,
+        })
+    }
+}
+
+impl From<&Version> for Coursework {
+    fn from(version: &Version) -> Self {
+        let content = &version.content;
+        Self {
+            course: version.course,
+            version: version.number,
+            title: content.title.clone(),
+            summary: content.summary.clone(),
+            settings: content.settings,
+            syllabus: content
+                .syllabus
+                .iter()
+                .map(|item| match item {
+                    Item::Lesson(lesson) => Step::Lesson(lesson.clone()),
+                    Item::Quiz(quiz) => Step::Quiz(QuizOutline {
+                        key: quiz.key.clone(),
+                        title: quiz.title.clone(),
+                        description: quiz.description.clone(),
+                        draws: quiz.draws,
+                    }),
+                })
+                .collect(),
+        }
+    }
+}
+
+/// A step of a syllabus as its learner takes it: a lesson to watch, or a
+/// quiz to take, whose questions only an attempt asks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Step {
+    /// A video to watch.
+    Lesson(Lesson),
+    /// Questions to answer, graded.
+    Quiz(QuizOutline),
+}
+
+/// The schema of a learner's step: each alternative a closed object of its
+/// own that says its `kind`, as a syllabus' step does.
+#[cfg(feature = "utoipa")]
+mod step_schema {
+    use super::{QuizOutline, Step};
+    use crate::model::item_schema::tagged;
+    use crate::model::Lesson;
+    use std::borrow::Cow;
+    use utoipa::openapi::schema::{Discriminator, OneOfBuilder, Schema};
+    use utoipa::openapi::{Ref, RefOr};
+    use utoipa::{PartialSchema, ToSchema};
+
+    /// Each alternative: its tag, its schema's name, and what it is.
+    const ALTERNATIVES: [(&str, &str, &str); 2] = [
+        (
+            "lesson",
+            "CertificationLessonStep",
+            "A lesson of a syllabus, as its learner takes it.",
+        ),
+        (
+            "quiz",
+            "CertificationQuizStep",
+            "A quiz of a syllabus, as its learner takes it: without its questions.",
+        ),
+    ];
+
+    impl PartialSchema for Step {
+        fn schema() -> RefOr<Schema> {
+            let reference = |name: &str| format!("#/components/schemas/{name}");
+            ALTERNATIVES
+                .iter()
+                .fold(OneOfBuilder::new(), |one_of, (_, name, _)| {
+                    one_of.item(Ref::new(reference(name)))
+                })
+                .description(Some(
+                    "A step of a syllabus as its learner takes it, told apart by its kind: a lesson to watch, or a quiz to take.",
+                ))
+                .discriminator(Some(Discriminator::with_mapping(
+                    "kind",
+                    ALTERNATIVES.map(|(tag, name, _)| (tag, reference(name))),
+                )))
+                .into()
+        }
+    }
+
+    impl ToSchema for Step {
+        fn name() -> Cow<'static, str> {
+            "CertificationStep".into()
+        }
+
+        fn schemas(schemas: &mut Vec<(String, RefOr<Schema>)>) {
+            let [(lesson, lesson_name, lesson_is), (quiz, quiz_name, quiz_is)] = ALTERNATIVES;
+            schemas.push((lesson_name.to_owned(), tagged::<Lesson>(lesson, lesson_is)));
+            schemas.push((quiz_name.to_owned(), tagged::<QuizOutline>(quiz, quiz_is)));
+        }
+    }
+}
+
+/// A quiz as its learner sees it before an attempt: what it is about and
+/// how many questions an attempt asks, and none of its questions.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "utoipa",
+    derive(utoipa::ToSchema),
+    schema(
+        as = CertificationQuizOutline,
+        description = "A quiz as its learner sees it before an attempt: what it is about and how many questions an attempt asks, and none of its questions."
+    )
+)]
+#[non_exhaustive]
+pub struct QuizOutline {
+    /// Its key, unique in its syllabus.
+    #[cfg_attr(feature = "utoipa", schema(min_length = 1, max_length = 64))]
+    pub key: String,
+    /// Its title.
+    #[cfg_attr(feature = "utoipa", schema(min_length = 1, max_length = 255))]
+    pub title: String,
+    /// What it asks about; may be empty.
+    #[cfg_attr(feature = "utoipa", schema(max_length = 10_000))]
+    pub description: String,
+    /// How many questions an attempt asks.
+    #[cfg_attr(feature = "utoipa", schema(minimum = 1, maximum = 500))]
+    pub draws: u16,
 }

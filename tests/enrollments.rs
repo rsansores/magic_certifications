@@ -104,9 +104,29 @@ async fn the_schema_installs_the_enrollments_every_column_commented(pool: PgPool
     .await
     .unwrap();
     assert_eq!(missing, []);
-    // A database at version 1 is brought to 2 by the second step alone.
-    let second = schema::migration(2).unwrap();
-    assert!(second.starts_with("-- magic_certifications, schema version 2"));
+}
+
+#[sqlx::test]
+async fn a_database_of_the_first_version_takes_the_second_step_alone(pool: PgPool) {
+    let mut conn = pool.acquire().await.unwrap();
+    sqlx::raw_sql(&schema::migration(1).unwrap())
+        .execute(&mut *conn)
+        .await
+        .unwrap();
+    // What the first version kept: a course, published.
+    let course = published(&mut conn, &content("Course")).await;
+    sqlx::raw_sql(&schema::migration(2).unwrap())
+        .execute(&mut *conn)
+        .await
+        .unwrap();
+    schema::verify(&mut conn).await.unwrap();
+    let id = enrollments::enroll(&mut conn, course, "ana")
+        .await
+        .unwrap()
+        .id;
+    take(&mut conn, id, "first", 2).await;
+    let progress = enrollments::progress(&mut conn, id).await.unwrap();
+    assert_eq!(progress.quizzes[0].best.map(|s| s.correct), Some(2));
 }
 
 #[sqlx::test]
@@ -137,10 +157,7 @@ async fn an_enrollment_keeps_its_version_when_a_newer_one_is_published(pool: PgP
     // The enrollment still takes version 1, its two quizzes and its title;
     // a new one takes version 2.
     let version = enrollments::version(&mut conn, enrolled.id).await.unwrap();
-    assert_eq!(
-        (version.number, version.content.title.as_str()),
-        (1, "First")
-    );
+    assert_eq!((version.version, version.title.as_str()), (1, "First"));
     let progress = enrollments::progress(&mut conn, enrolled.id).await.unwrap();
     assert_eq!(progress.quizzes.len(), 2);
     let later = enrollments::enroll(&mut conn, course, "ana@example.com")
@@ -302,6 +319,7 @@ async fn a_learner_with_attempts_left_is_never_given_a_correct_choice(pool: PgPo
         serde_json::to_value(&attempt).unwrap(),
         serde_json::to_value(enrollments::attempts(&mut conn, id).await.unwrap()).unwrap(),
         serde_json::to_value(&progress).unwrap(),
+        serde_json::to_value(enrollments::version(&mut conn, id).await.unwrap()).unwrap(),
     ] {
         let text = json.to_string();
         assert!(
@@ -318,6 +336,26 @@ async fn a_learner_with_attempts_left_is_never_given_a_correct_choice(pool: PgPo
             }
         }
     }
+    // The version, as the learner reads it: its quizzes hold no question.
+    let coursework = enrollments::version(&mut conn, id).await.unwrap();
+    let quizzes: Vec<_> = serde_json::to_value(&coursework).unwrap()["syllabus"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|step| step["kind"] == "quiz")
+        .map(|quiz| {
+            quiz.as_object()
+                .unwrap()
+                .keys()
+                .cloned()
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    assert_eq!(
+        quizzes,
+        vec![vec!["description", "draws", "key", "kind", "title"]; 2]
+    );
+    assert!(coursework.lesson("welcome").is_some());
     // Which question was wrong, by its key.
     assert_eq!(
         attempt
