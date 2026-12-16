@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.0 — unreleased
+## 0.5.0 — 2026-12-16
 
 A draft is written as it is built; a published version's lessons are linked like a draft's.
 
