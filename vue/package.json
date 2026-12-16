@@ -1,7 +1,7 @@
 {
   "name": "magic_certifications_vue",
   "version": "0.3.0",
-  "description": "Certification courses for the people who use your app, in Vue 3, without a look of its own: what magic_certifications serializes, typed, and checked as the crate checks it.",
+  "description": "Certification courses for the people who use your app, in Vue 3, without a look of their own: the syllabus, the player, quizzes, the grade, the certificate, its public registry and the course editor, as composables and unstyled views over what magic_certifications serializes.",
   "type": "module",
   "license": "MIT OR Apache-2.0",
   "homepage": "https://github.com/rsansores/magic_certifications/tree/main/vue",
@@ -31,6 +31,10 @@
     "LICENSE-APACHE"
   ],
   "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/certifications.js"
+    },
     "./core": {
       "types": "./dist/core/index.d.ts",
       "import": "./dist/core.js"
@@ -40,7 +44,7 @@
   "scripts": {
     "dev": "vite --host --port 5199",
     "build:demo": "BUILD_DEMO=1 vite build",
-    "build": "vite build && vue-tsc -p tsconfig.build.json",
+    "build": "vite build && vue-tsc -p tsconfig.build.json && node scripts/finish-build.js",
     "check:pack": "pnpm run build && publint --strict --pack pnpm && attw --pack . --profile esm-only",
     "prepack": "cp ../LICENSE-MIT ../LICENSE-APACHE . && pnpm run build",
     "test": "vitest run",
@@ -50,6 +54,9 @@
     "format:check": "prettier --check \"src/**/*.{ts,vue,json}\" \"demo/**/*.{ts,vue}\" \"*.{json,js,ts,md}\"",
     "knip": "knip"
   },
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@eslint/js": "^10.0.1",
@@ -58,6 +65,7 @@
     "eslint": "^10.12.0",
     "eslint-plugin-vue": "^10.11.1",
     "globals": "^17.13.0",
+    "happy-dom": "^21.0.4",
     "knip": "^6.40.0",
     "prettier": "^3.9.9",
     "publint": "^0.3.25",

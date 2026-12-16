@@ -472,12 +472,13 @@ pub struct Search {
 }
 
 impl Search {
-    /// The first page of what `text` finds, of 20.
+    /// The first page of what `text` finds, of
+    /// [`DEFAULT_LISTED`](crate::limits::DEFAULT_LISTED).
     pub fn new(text: impl Into<String>) -> Self {
         Self {
             text: text.into(),
             offset: 0,
-            limit: 20,
+            limit: crate::limits::DEFAULT_LISTED,
         }
     }
 

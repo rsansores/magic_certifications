@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1 — unreleased
+
+The screens, without a look of their own.
+
+- **`magic_certifications_vue`**, its root: a composable for every screen, which an application calls in its own components and draws with its design system — `useSyllabus` (the syllabus beside a learner's `Progress`: each quiz's best, attempts left, and whether one can be started or continued), `usePlayer` (a lesson's video at the address the application's storage gives, asked again once it expired), `useQuizAttempt` (the honor code, refused before it is accepted; the questions drawn, one choice or several; the result, never the correct choices; the attempts left; an attempt left open continued), `useGrade` (the final grade and the claim, the holder's name checked as the crate checks it), `useCertificate` (validity on the day, and the holder's consent to the registry, never for a revoked one), `useRegistry` (the registry searched and paged, and a number verified as it was typed, a mistyped one told apart from one never issued) and `useCourseEditor` (a version's draft, refused to save or to publish at the part and with the code the crate would, before it is sent; its lessons, quizzes, questions and choices added, moved and removed; a published version read only). Each takes the application's functions, not an address: the package calls no server.
+- Unstyled views over them — `CourseSyllabus`, `LessonPlayer`, `QuizAttempt`, `GradeClaim`, `CertificateCard`, `CertificateRegistry` and `CourseEditor`: semantic markup, `mc-*` classes, a `data-*` attribute wherever a state shows, a slot wherever an application draws its own (the honor code's words, a player, a certificate's actions, a video's upload…).
+- Every word a message an application rewords, by locale, in English by default (`MESSAGES_EN`, `translator`, `useSpeech`), following vue-i18n's locale when there is one; grades with one decimal and days written the locale's way.
+- `/core`: `refusalOf` reads the crate's `Invalid` from what the application's function threw; `isAt`; the answers of an attempt (`blankAnswers`, `choose`, `isChosen`, `unansweredOf`, `markOf`); a new lesson, quiz, question or choice with a fresh key (`newLesson`, `newQuiz`, `newQuestion`, `newChoice`, `freshKey`); the registry's `Search`, `searchOf`, `pagesOf` and `PAGE_SIZE`; `DEFAULT_LISTED` among the bounds.
+- The demo, on [GitHub Pages](https://rsansores.github.io/magic_certifications/): every view over an invented course, with an application played in the browser.
+- The crate only adds `limits::DEFAULT_LISTED`, the size of a page `Search::new` asks for, which the package reads as `PAGE_SIZE`: this release is the Vue package's, and both keep one version.
+
 ## 0.3.0 — 2026-12-16
 
 The certificate and its public registry.

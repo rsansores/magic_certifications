@@ -638,6 +638,8 @@ fn the_package_knows_the_crates_bounds() {
          export const LONGEST_SEARCH = {LONGEST_SEARCH}\n\
          /** The most certificates a page of the public registry lists. */\n\
          export const MOST_LISTED = {MOST_LISTED}\n\
+         /** How many certificates a page of the public registry lists unless the application asks for another number. */\n\
+         export const DEFAULT_LISTED = {DEFAULT_LISTED}\n\
          /** The settings of a version that sets none. */\n\
          export const DEFAULT_SETTINGS = {{ passing_grade: {}, attempts: {}, valid_for_months: {} }} as const\n",
         Settings::default().passing_grade,
