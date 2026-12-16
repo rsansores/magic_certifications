@@ -1,38 +1,140 @@
 <script setup lang="ts">
-// A course as the core reads it: the version the crate serialized, its
-// syllabus in order, and what the core says of a title edited here, before
-// anything is sent.
+// Every view of the package, over an invented course and an application
+// played in the browser (ts): a learner takes the course and claims
+// the certificate, anyone reads the public registry, and an editor writes
+// the next version. The look is the demo's own (demo.css).
 import { computed, ref } from 'vue'
-import version from '../src/core/contract/fixtures/version.js'
-import { checkContent, checkPublishable, isPublished, lessonsOf, quizzesOf } from '../src/core/index.js'
+import {
+  CertificateCard,
+  CertificateRegistry,
+  CourseEditor,
+  CourseSyllabus,
+  GradeClaim,
+  LessonPlayer,
+  QuizAttempt,
+  type Certificate,
+  type Lesson,
+  type QuizOutline,
+  type Version,
+} from '../src/index.js'
+import {
+  address,
+  claim,
+  coursework as courseworkOf,
+  list,
+  progress as progressOf,
+  publish,
+  resume,
+  save,
+  search,
+  start,
+  submit,
+  summaries,
+  today as todayOf,
+  verify,
+  versionOf,
+} from './host.js'
 
-const title = ref(version.content.title)
-const content = computed(() => ({ ...version.content, title: title.value }))
-const refusal = computed(() => checkContent(content.value) ?? checkPublishable(content.value))
+type Tab = 'learner' | 'registry' | 'editor'
+const tab = ref<Tab>('learner')
+const tabs: [Tab, string][] = [
+  ['learner', 'A learner'],
+  ['registry', 'The public registry'],
+  ['editor', 'The course editor'],
+]
+
+const coursework = courseworkOf()
+const progress = ref(progressOf())
+const reread = () => (progress.value = progressOf())
+const lesson = ref<Lesson | null>(null)
+const quizKey = ref<string | null>(null)
+const quiz = computed(() => progress.value.quizzes.find((q) => q.quiz === quizKey.value) ?? null)
+const certificate = ref<Certificate | null>(null)
+const today = todayOf()
+
+function watchLesson(picked: Lesson) {
+  quizKey.value = null
+  lesson.value = picked
+}
+function take(picked: QuizOutline) {
+  lesson.value = null
+  quizKey.value = picked.key
+}
+function claimed(issued: Certificate) {
+  certificate.value = issued
+  reread()
+}
+
+const version = ref<Version>(versionOf(2))
+const versions = ref(summaries())
+const edited = (saved: Version) => {
+  version.value = saved
+  versions.value = summaries()
+}
+const open = (number: number) => (version.value = versionOf(number))
 </script>
 
 <template>
-  <main>
+  <header class="demo-header">
     <h1>magic_certifications</h1>
     <p>
-      A course's version as the crate serializes it, read by <code>magic_certifications_vue/core</code>.
-      Version {{ version.number }} is {{ isPublished(version) ? 'published' : 'a draft' }}:
-      {{ lessonsOf(content).length }} lesson(s), {{ quizzesOf(content).length }} quiz(zes), certified at
-      {{ content.settings.passing_grade }}.
+      The views of <code>magic_certifications_vue</code>, over an invented course, with an application played
+      in your browser. They ship without a look: this page’s is its own.
     </p>
-    <label>
-      Title
-      <input v-model="title" />
-    </label>
-    <p data-state="refusal">
-      {{ refusal ? `Refused at ${refusal.part}: ${refusal.code}` : 'It would be saved and published.' }}
-    </p>
-    <ol>
-      <li v-for="item in content.syllabus" :key="item.key" :data-kind="item.kind">
-        <strong>{{ item.title }}</strong>
-        <span v-if="item.kind === 'lesson'"> — video {{ item.video }}</span>
-        <span v-else> — draws {{ item.draws }} of {{ item.questions.length }} questions</span>
-      </li>
-    </ol>
+    <nav class="demo-tabs">
+      <button
+        v-for="[key, label] in tabs"
+        :key="key"
+        type="button"
+        :data-current="tab === key"
+        @click="tab = key"
+      >
+        {{ label }}
+      </button>
+    </nav>
+  </header>
+
+  <main v-if="tab === 'learner'" class="demo-learner">
+    <CourseSyllabus :coursework="coursework" :progress="progress" @watch="watchLesson" @take="take" />
+    <div class="demo-stage">
+      <LessonPlayer v-if="lesson" :lesson="lesson" :address="address" />
+      <QuizAttempt
+        v-else-if="quiz"
+        :quiz="quiz"
+        :start="() => start(quiz!.quiz)"
+        :resume="resume"
+        :submit="submit"
+        @submitted="reread"
+      />
+      <p v-else class="demo-hint">Pick a lesson to watch, or a quiz to take. 80 certifies.</p>
+      <GradeClaim
+        :progress="progress"
+        :passing="coursework.settings.passing_grade"
+        holder="Alex Doe"
+        :claim="claim"
+        @claimed="claimed"
+      />
+      <CertificateCard v-if="certificate" :certificate="certificate" :today="today" :list="list">
+        <template #actions="{ certificate: shown }">
+          <button type="button" @click="tab = 'registry'">Verify {{ shown.number }} in the registry</button>
+        </template>
+      </CertificateCard>
+    </div>
+  </main>
+
+  <main v-else-if="tab === 'registry'">
+    <CertificateRegistry :search="search" :verify="verify" :size="3" />
+  </main>
+
+  <main v-else>
+    <CourseEditor
+      :version="version"
+      :versions="versions"
+      :save="save"
+      :publish="publish"
+      @saved="edited"
+      @published="edited"
+      @open="open"
+    />
   </main>
 </template>

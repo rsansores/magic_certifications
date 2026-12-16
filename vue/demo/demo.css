@@ -1,0 +1,380 @@
+/* The demo's look. The package's views ship without one — semantic markup,
+   `mc-*` classes and `data-*` states — and an application styles them, or
+   draws its own components over the composables. This is one way. */
+
+:root {
+  --bg: #f5f6fa;
+  --card: #ffffff;
+  --ink: #1d2433;
+  --muted: #667085;
+  --line: #e3e6ee;
+  --accent: #4f46e5;
+  --accent-soft: #eef0ff;
+  --ok: #067647;
+  --ok-soft: #e7f6ee;
+  --warn: #b54708;
+  --warn-soft: #fff4e5;
+  --bad: #c01048;
+  --bad-soft: #fff0f3;
+  --radius: 12px;
+  color-scheme: light;
+  font:
+    14px/1.45 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  padding: 24px;
+}
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+h1,
+h2 {
+  margin: 0 0 8px;
+}
+h2 {
+  font-size: 18px;
+}
+button {
+  font: inherit;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button[type='submit'],
+.mc-take,
+.mc-publish {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+input:not([type='checkbox'], [type='radio']),
+textarea {
+  font: inherit;
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.demo-header {
+  max-width: 1100px;
+  margin: 0 auto 20px;
+}
+.demo-header p {
+  color: var(--muted);
+}
+.demo-tabs {
+  display: flex;
+  gap: 8px;
+}
+.demo-tabs [data-current='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.demo-learner {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 20px;
+  align-items: start;
+}
+.demo-stage {
+  display: grid;
+  gap: 20px;
+}
+.demo-hint {
+  color: var(--muted);
+}
+
+/* Every view is a card. */
+.mc-syllabus,
+.mc-player,
+.mc-quiz,
+.mc-grade,
+.mc-certificate,
+.mc-registry,
+.mc-editor {
+  margin: 0;
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+/* The syllabus. */
+.mc-steps {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.mc-step {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.mc-step-kind,
+.mc-draws,
+.mc-step-description {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
+}
+.mc-step button {
+  justify-self: start;
+}
+.mc-quiz-state[data-state='taken'] {
+  color: var(--ok);
+}
+.mc-quiz-state[data-state='open'] {
+  color: var(--warn);
+}
+.mc-attempts-left[data-left='0'] {
+  color: var(--bad);
+}
+.mc-status {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+}
+.mc-status[data-status='claimable'],
+.mc-status[data-status='claimed'] {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.mc-status[data-status='failed'] {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+/* The player. */
+.mc-video {
+  width: 100%;
+  border-radius: 10px;
+  background: #000;
+}
+.mc-player-title {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+/* A quiz. */
+.mc-honor-code-text {
+  margin: 12px 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--accent);
+  background: var(--accent-soft);
+}
+.mc-honor-code,
+.mc-attempt {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+.mc-question {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  display: grid;
+  gap: 6px;
+}
+.mc-question[data-right='true'] {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+}
+.mc-question[data-right='false'] {
+  border-color: var(--bad);
+  background: var(--bad-soft);
+}
+.mc-question-number,
+.mc-question-hint {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
+}
+.mc-choice[data-chosen='true'] {
+  font-weight: 600;
+}
+.mc-unanswered {
+  color: var(--warn);
+}
+.mc-score {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* The grade and the certificate. */
+.mc-grade-value {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+.mc-grade-value strong {
+  font-size: 28px;
+}
+.mc-passing,
+.mc-grade-label {
+  color: var(--muted);
+}
+.mc-claim {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.mc-holder[data-invalid] input {
+  border-color: var(--bad);
+}
+.mc-certificate-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 16px;
+}
+.mc-certificate-facts dt {
+  color: var(--muted);
+}
+.mc-certificate-facts dd {
+  margin: 0;
+}
+.mc-number {
+  font-family: ui-monospace, monospace;
+  letter-spacing: 0.05em;
+}
+.mc-validity[data-validity='valid'] {
+  color: var(--ok);
+}
+.mc-validity[data-validity='expired'] {
+  color: var(--warn);
+}
+.mc-validity[data-validity='revoked'] {
+  color: var(--bad);
+}
+
+/* The registry. */
+.mc-verify,
+.mc-search {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+  justify-items: start;
+}
+.mc-verify label,
+.mc-search {
+  width: 100%;
+}
+.mc-verification {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.mc-verification p {
+  margin: 2px 0;
+}
+.mc-listings {
+  width: 100%;
+  border-collapse: collapse;
+}
+.mc-listings th,
+.mc-listings td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.mc-pages {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.mc-total,
+.mc-empty {
+  color: var(--muted);
+}
+
+/* The editor. */
+.mc-versions ol {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+}
+.mc-versions [data-current='true'] button {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.mc-content,
+.mc-syllabus-editor {
+  border: 0;
+  padding: 0;
+  margin: 0 0 16px;
+  display: grid;
+  gap: 8px;
+}
+.mc-items,
+.mc-questions,
+.mc-choices {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.mc-item,
+.mc-question-editor {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: grid;
+  gap: 6px;
+}
+.mc-item[data-invalid] {
+  border-color: var(--bad);
+}
+.mc-choice-editor {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto auto;
+  gap: 8px;
+  align-items: end;
+}
+.mc-choice-editor[data-correct='true'] {
+  background: var(--ok-soft);
+  border-radius: 8px;
+}
+.mc-read-only {
+  color: var(--warn);
+}
+.mc-editor-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.mc-refusal,
+.mc-error {
+  color: var(--bad);
+  margin: 0;
+}

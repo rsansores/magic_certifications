@@ -11,10 +11,15 @@ package without a look of its own
 ([`magic_certifications_vue`](vue/README.md)).
 
 These releases hold the course itself, the learners who take it — their
-enrollment, their attempts and their grade — and the certificate they
-claim, with its public registry. The Vue package's composables and views,
-and the coverage of an application's features by its lessons, come in the
-releases after them ([CHANGELOG](CHANGELOG.md)).
+enrollment, their attempts and their grade — the certificate they claim,
+with its public registry, and the Vue package's composables and views for
+each screen. The coverage of an application's features by its lessons comes
+in the release after them ([CHANGELOG](CHANGELOG.md)).
+
+**▶ [Demo](https://rsansores.github.io/magic_certifications/)** — every
+view of the Vue package, over an invented course: a learner takes it and
+claims the certificate, anyone reads the public registry, an editor writes
+the next version, all running in your browser.
 
 ## A course, version by version
 
@@ -272,6 +277,18 @@ impl Videos for Bucket {
 address of the video of the lesson `welcome`; a learner's `Coursework`
 serves as well as the `Version`, so playing a lesson never reads the
 questions.
+
+## In Vue
+
+[`magic_certifications_vue`](vue/README.md) draws every screen without a
+look of its own: the syllabus and a learner's progress, the video player, a
+quiz attempt — the honor code, the questions, the result, the attempts
+left — the grade and the claim, the certificate and its consent to the
+registry, the registry itself, and the course editor. Each is a composable
+your components call, and a view over it — `mc-*` classes, a `data-*`
+attribute wherever a state shows, a slot wherever you draw your own — that
+your design system styles. It knows no address: you hand it what your
+handlers answer, or the functions that call them.
 
 ## Requirements
 

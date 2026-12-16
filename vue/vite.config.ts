@@ -3,7 +3,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import { resolve } from 'node:path'
 
-// `vite` serves the demo (index.html: a course as the core reads it);
+// `vite` serves the demo (index.html: every view, over an invented course);
 // `vite build` builds the library a host embeds; `BUILD_DEMO=1 vite build`
 // builds the demo as static files for GitHub Pages (dist-demo/) — it needs
 // no server.
@@ -18,7 +18,10 @@ export default defineConfig(({ command }) => ({
     : command === 'build'
       ? {
           lib: {
-            entry: { core: resolve(import.meta.dirname, 'src/core/index.ts') },
+            entry: {
+              certifications: resolve(import.meta.dirname, 'src/index.ts'),
+              core: resolve(import.meta.dirname, 'src/core/index.ts'),
+            },
             formats: ['es'],
           },
           rollupOptions: { external: ['vue'] },
