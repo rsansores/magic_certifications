@@ -169,6 +169,18 @@ export const MESSAGES_EN: MessageTable = {
   'editor.saving': 'Saving…',
   'editor.publish': 'Publish',
   'editor.publishing': 'Publishing…',
+
+  // How much of the application's features the videos cover.
+  'coverage.share': '{percent}% of the features covered ({covered} of {listed})',
+  'coverage.none_listed': 'The application lists no features to cover.',
+  'coverage.stale': plural('{n} video may be out of date', '{n} videos may be out of date'),
+  'coverage.changed': plural('A feature it shows changed:', 'Features it shows changed:'),
+  'coverage.gone': plural('A feature it shows no longer exists:', 'Features it shows no longer exist:'),
+  'coverage.confirm': 'The video is still right',
+  'coverage.confirming': 'Confirming…',
+  'coverage.uncovered': plural('{n} feature no video covers', '{n} features no video covers'),
+  'coverage.covered': plural('{n} feature covered', '{n} features covered'),
+  'coverage.lessons': plural('in {n} lesson', 'in {n} lessons'),
 }
 
 /** `locale` as BCP 47 writes it, `en` when it is none or not one. */

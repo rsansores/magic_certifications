@@ -1,14 +1,15 @@
 <script setup lang="ts">
 // Every view of the package, over an invented course and an application
 // played in the browser (ts): a learner takes the course and claims
-// the certificate, anyone reads the public registry, and an editor writes
-// the next version. The look is the demo's own (demo.css).
+// the certificate, anyone reads the public registry, an editor writes
+// the next version, and sees how much of the app its videos cover. The look is the demo's own (demo.css).
 import { computed, ref } from 'vue'
 import {
   CertificateCard,
   CertificateRegistry,
   CourseEditor,
   CourseSyllabus,
+  FeatureCoverage,
   GradeClaim,
   LessonPlayer,
   QuizAttempt,
@@ -20,7 +21,9 @@ import {
 import {
   address,
   claim,
+  confirm,
   coursework as courseworkOf,
+  coverage as coverageNow,
   list,
   progress as progressOf,
   publish,
@@ -35,12 +38,13 @@ import {
   versionOf,
 } from './host.js'
 
-type Tab = 'learner' | 'registry' | 'editor'
+type Tab = 'learner' | 'registry' | 'editor' | 'coverage'
 const tab = ref<Tab>('learner')
 const tabs: [Tab, string][] = [
   ['learner', 'A learner'],
   ['registry', 'The public registry'],
   ['editor', 'The course editor'],
+  ['coverage', 'What the videos cover'],
 ]
 
 const coursework = courseworkOf()
@@ -72,6 +76,8 @@ const edited = (saved: Version) => {
   versions.value = summaries()
 }
 const open = (number: number) => (version.value = versionOf(number))
+
+const coverage = coverageNow()
 </script>
 
 <template>
@@ -124,6 +130,10 @@ const open = (number: number) => (version.value = versionOf(number))
 
   <main v-else-if="tab === 'registry'">
     <CertificateRegistry :search="search" :verify="verify" :size="3" />
+  </main>
+
+  <main v-else-if="tab === 'coverage'">
+    <FeatureCoverage :coverage="coverage" :confirm="confirm" />
   </main>
 
   <main v-else>

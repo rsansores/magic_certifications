@@ -27,6 +27,11 @@
 //! wants to. A video is kept by the application's storage, which gives a
 //! player an address to read it at ([`Videos`]).
 //!
+//! A lesson names the features of the application its video shows
+//! ([`coverage`]): the application lists them ([`Feature`]), and the crate
+//! answers how much of the list a version's videos cover and which videos
+//! a change of the application left out of date ([`Coverage`]).
+//!
 //! ```no_run
 //! use magic_certifications::{courses, schema, Choice, Content, Item, Lesson, Question, Quiz};
 //!
@@ -55,7 +60,8 @@
 //!   [`VersionSummary`], [`Address`], [`Invalid`], a learner's
 //!   [`Enrollment`], [`Progress`], [`Attempt`] and [`Coursework`], a
 //!   [`Certificate`] and the registry's [`Listed`] and [`Verification`],
-//!   and every type they hold — each schema named `Certification…`, every text, number and
+//!   a [`Feature`], a lesson's [`LessonFeatures`] and a version's
+//!   [`Coverage`], and every type they hold — each schema named `Certification…`, every text, number and
 //!   list bounded as the crate checks it ([`limits`]).
 //!
 //! # Public dependencies
@@ -75,8 +81,10 @@ mod certificate;
 pub mod certificates;
 mod check;
 pub mod courses;
+pub mod coverage;
 pub mod enrollments;
 mod error;
+mod feature;
 pub mod grading;
 mod learning;
 pub mod limits;
@@ -96,6 +104,7 @@ pub use certificate::{
 };
 pub use check::{Invalid, InvalidCode};
 pub use error::Error;
+pub use feature::{Coverage, Covered, Feature, LessonFeatures, Link, Stale};
 pub use grading::{Grade, Score, Status};
 pub use learning::{
     Answer, AskedChoice, AskedQuestion, Attempt, AttemptId, ChoiceKey, Coursework, Enrollment,

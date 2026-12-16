@@ -1,0 +1,234 @@
+//! The features of the application each lesson covers, read and written in
+//! the application's database over a connection or its transaction, like
+//! [`courses`]; and how much of the application they cover.
+//!
+//! The application lists its features ([`Feature`]): a key, a title and a
+//! fingerprint, from wherever it keeps them — its specification, its
+//! screens, its manual. A lesson of a draft is linked to the features its
+//! video shows ([`link`]), each kept with its fingerprint of that moment;
+//! the next draft opened copies the links. [`coverage`] answers, for a
+//! version and the application's list of now, the features covered, those
+//! not, the share, and the stale lessons: those covering a feature that
+//! changed since, or that the list no longer holds.
+//!
+//! The links of a published version never change, as the version never
+//! does; what moves is the confirmation ([`confirm`]): someone watched the
+//! video again and it still shows what the application does, so each
+//! feature it covers keeps its fingerprint of now, and one the list no
+//! longer holds is let go. A feature the application leaves out of its
+//! list leaves the share and the features not covered, so the application
+//! passes only those a course is meant to teach.
+//!
+//! [`courses`]: crate::courses
+
+use crate::courses::{self, draft, lock};
+use crate::feature::{check_list, Coverage, Feature, LessonFeatures, Link};
+use crate::model::{CourseId, Version};
+use crate::Error;
+use sqlx::{Connection, PgConnection};
+
+/// The lessons of version `number` of the course `id`, in the order of
+/// its syllabus, each with the features it covers, ordered by key.
+///
+/// # Errors
+///
+/// [`Error::NoVersion`]; [`Error::Database`].
+pub async fn lessons(
+    conn: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+) -> Result<Vec<LessonFeatures>, Error> {
+    let version = courses::version(conn, id, number).await?;
+    lessons_of(conn, &version).await
+}
+
+async fn lessons_of(
+    conn: &mut PgConnection,
+    version: &Version,
+) -> Result<Vec<LessonFeatures>, Error> {
+    let rows: Vec<(String, String, String)> = sqlx::query_as(
+        "SELECT lesson, feature, fingerprint FROM magic_certifications.lesson_features \
+          WHERE course_id = $1 AND number = $2 ORDER BY lesson, feature",
+    )
+    .bind(version.course.0)
+    .bind(version.number)
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(version
+        .content
+        .syllabus
+        .iter()
+        .filter_map(|item| match item {
+            crate::Item::Lesson(lesson) => Some(LessonFeatures {
+                lesson: lesson.key.clone(),
+                title: lesson.title.clone(),
+                features: rows
+                    .iter()
+                    .filter(|(key, _, _)| *key == lesson.key)
+                    .map(|(_, feature, fingerprint)| Link {
+                        feature: feature.clone(),
+                        fingerprint: fingerprint.clone(),
+                    })
+                    .collect(),
+            }),
+            crate::Item::Quiz(_) => None,
+        })
+        .collect())
+}
+
+/// The lesson `lesson` of `version`, with the features it covers.
+async fn lesson_of(
+    conn: &mut PgConnection,
+    version: &Version,
+    lesson: &str,
+) -> Result<LessonFeatures, Error> {
+    if version.lesson(lesson).is_none() {
+        return Err(Error::NoLesson(lesson.to_owned()));
+    }
+    lessons_of(conn, version)
+        .await?
+        .into_iter()
+        .find(|l| l.lesson == lesson)
+        .ok_or_else(|| Error::NoLesson(lesson.to_owned()))
+}
+
+/// Links the lesson `lesson` of version `number` of the course `id`, a
+/// draft, to `features`, as the application lists them now: they become
+/// all the features it covers, each kept with its fingerprint. None
+/// unlinks it from every one.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when `features` holds more than
+/// [`MOST_FEATURES`](crate::limits::MOST_FEATURES), a key twice, or a
+/// feature that does not [check](Feature::check), at `features[i]`, or with
+/// [`InvalidCode::Published`](crate::InvalidCode::Published) at `version`
+/// when the version is published; [`Error::NoVersion`];
+/// [`Error::NoLesson`]; [`Error::Database`].
+pub async fn link(
+    conn: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+    lesson: &str,
+    features: &[Feature],
+) -> Result<LessonFeatures, Error> {
+    let mut tx = conn.begin().await?;
+    let version = draft(&mut tx, id, number).await?;
+    if version.lesson(lesson).is_none() {
+        return Err(Error::NoLesson(lesson.to_owned()));
+    }
+    check_list("features", features)?;
+    sqlx::query(
+        "DELETE FROM magic_certifications.lesson_features \
+          WHERE course_id = $1 AND number = $2 AND lesson = $3",
+    )
+    .bind(id.0)
+    .bind(number)
+    .bind(lesson)
+    .execute(&mut *tx)
+    .await?;
+    let (keys, fingerprints): (Vec<&str>, Vec<&str>) = features
+        .iter()
+        .map(|f| (f.key.as_str(), f.fingerprint.as_str()))
+        .unzip();
+    sqlx::query(
+        "INSERT INTO magic_certifications.lesson_features \
+                (course_id, number, lesson, feature, fingerprint) \
+         SELECT $1, $2, $3, f.key, f.fingerprint \
+           FROM unnest($4::text[], $5::text[]) AS f (key, fingerprint)",
+    )
+    .bind(id.0)
+    .bind(number)
+    .bind(lesson)
+    .bind(&keys)
+    .bind(&fingerprints)
+    .execute(&mut *tx)
+    .await?;
+    let linked = lesson_of(&mut tx, &version, lesson).await?;
+    tx.commit().await?;
+    Ok(linked)
+}
+
+/// Confirms that the video of the lesson `lesson`, of version `number` of
+/// the course `id`, still shows what the application does, by `features`,
+/// its list of now: each feature the lesson covers keeps its fingerprint of
+/// the list, and one the list no longer holds is let go. The lesson is no
+/// longer stale. A published version is confirmed like a draft, since
+/// what is confirmed is a fact about the video, not a change to the
+/// course.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when `features` holds more than
+/// [`MOST_FEATURES`](crate::limits::MOST_FEATURES), a key twice, or a
+/// feature that does not [check](Feature::check), at `features[i]`;
+/// [`Error::NoVersion`]; [`Error::NoLesson`]; [`Error::Database`].
+pub async fn confirm(
+    conn: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+    lesson: &str,
+    features: &[Feature],
+) -> Result<LessonFeatures, Error> {
+    check_list("features", features)?;
+    let mut tx = conn.begin().await?;
+    lock(&mut tx, id).await.map_err(|e| match e {
+        Error::NoCourse(_) => Error::NoVersion { course: id, number },
+        e => e,
+    })?;
+    let version = courses::version(&mut tx, id, number).await?;
+    if version.lesson(lesson).is_none() {
+        return Err(Error::NoLesson(lesson.to_owned()));
+    }
+    let (keys, fingerprints): (Vec<&str>, Vec<&str>) = features
+        .iter()
+        .map(|f| (f.key.as_str(), f.fingerprint.as_str()))
+        .unzip();
+    sqlx::query(
+        "DELETE FROM magic_certifications.lesson_features \
+          WHERE course_id = $1 AND number = $2 AND lesson = $3 AND feature <> ALL ($4::text[])",
+    )
+    .bind(id.0)
+    .bind(number)
+    .bind(lesson)
+    .bind(&keys)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "UPDATE magic_certifications.lesson_features l SET fingerprint = f.fingerprint \
+           FROM unnest($4::text[], $5::text[]) AS f (key, fingerprint) \
+          WHERE l.course_id = $1 AND l.number = $2 AND l.lesson = $3 AND l.feature = f.key \
+            AND l.fingerprint <> f.fingerprint",
+    )
+    .bind(id.0)
+    .bind(number)
+    .bind(lesson)
+    .bind(&keys)
+    .bind(&fingerprints)
+    .execute(&mut *tx)
+    .await?;
+    let confirmed = lesson_of(&mut tx, &version, lesson).await?;
+    tx.commit().await?;
+    Ok(confirmed)
+}
+
+/// How much of `features`, the application's list of now, version
+/// `number` of the course `id` covers, and which of its lessons are stale
+/// ([`Coverage::of`]).
+///
+/// # Errors
+///
+/// [`Error::Refused`] when `features` holds more than
+/// [`MOST_FEATURES`](crate::limits::MOST_FEATURES), a key twice, or a
+/// feature that does not [check](Feature::check), at `features[i]`;
+/// [`Error::NoVersion`]; [`Error::Database`].
+pub async fn coverage(
+    conn: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+    features: &[Feature],
+) -> Result<Coverage, Error> {
+    check_list("features", features)?;
+    let lessons = lessons(conn, id, number).await?;
+    Ok(Coverage::of(&lessons, features))
+}

@@ -25,6 +25,7 @@ fn document() -> (Map<String, Value>, BTreeSet<String>) {
     let mut schemas = Vec::new();
     add::<Content>(&mut schemas);
     add::<Answer>(&mut schemas);
+    add::<Feature>(&mut schemas);
     let sent = schemas.iter().map(|(name, _)| name.clone()).collect();
     add::<Course>(&mut schemas);
     add::<Version>(&mut schemas);
@@ -38,6 +39,8 @@ fn document() -> (Map<String, Value>, BTreeSet<String>) {
     add::<Certificate>(&mut schemas);
     add::<Listed>(&mut schemas);
     add::<Verification>(&mut schemas);
+    add::<LessonFeatures>(&mut schemas);
+    add::<Coverage>(&mut schemas);
     let all = schemas
         .into_iter()
         .map(|(name, schema)| (name, serde_json::to_value(schema).unwrap()))
@@ -207,13 +210,20 @@ fn every_schema_owes_a_stranger_its_contract() {
             "CertificationCourse",
             "CertificationCourseId",
             "CertificationCoursework",
+            "CertificationCoverage",
+            "CertificationCovered",
             "CertificationEnrollment",
             "CertificationEnrollmentId",
+            "CertificationFeature",
+            "CertificationFeatureKey",
             "CertificationInvalid",
             "CertificationInvalidCode",
             "CertificationItem",
+            "CertificationLessonFeatures",
             "CertificationLessonItem",
+            "CertificationLessonKey",
             "CertificationLessonStep",
+            "CertificationLink",
             "CertificationListed",
             "CertificationListing",
             "CertificationMarked",
@@ -225,6 +235,7 @@ fn every_schema_owes_a_stranger_its_contract() {
             "CertificationQuizStep",
             "CertificationScore",
             "CertificationSettings",
+            "CertificationStale",
             "CertificationStatus",
             "CertificationStep",
             "CertificationValidity",
@@ -249,6 +260,7 @@ fn every_schema_owes_a_stranger_its_contract() {
         "CertificationChoice",
         "CertificationAnswer",
         "CertificationChoiceKey",
+        "CertificationFeature",
     ] {
         assert!(sent.contains(name), "{name} is not among what is sent");
     }
@@ -415,6 +427,40 @@ fn the_schemas_bound_what_the_crate_bounds() {
     cases.push(("CertificationListed.total", "minimum", 0));
     cases.extend(title("CertificationVerification.title"));
     cases.extend(text("CertificationVerification.holder", 1, LONGEST_HOLDER));
+    let feature = |at| text(at, 1, LONGEST_FEATURE);
+    let fingerprint = |at| text(at, 1, LONGEST_FINGERPRINT);
+    cases.extend(feature("CertificationFeature.key"));
+    cases.extend(title("CertificationFeature.title"));
+    cases.extend(fingerprint("CertificationFeature.fingerprint"));
+    cases.extend(feature("CertificationLink.feature"));
+    cases.extend(fingerprint("CertificationLink.fingerprint"));
+    cases.extend(key("CertificationLessonFeatures.lesson"));
+    cases.extend(title("CertificationLessonFeatures.title"));
+    cases.push((
+        "CertificationLessonFeatures.features",
+        "maxItems",
+        n(MOST_FEATURES),
+    ));
+    cases.extend(feature("CertificationCovered.key"));
+    cases.extend(title("CertificationCovered.title"));
+    cases.push(("CertificationCovered.lessons", "minItems", 1));
+    cases.push(("CertificationCovered.lessons", "maxItems", n(MOST_ITEMS)));
+    cases.extend(key("CertificationStale.lesson"));
+    cases.extend(title("CertificationStale.title"));
+    cases.push(("CertificationStale.changed", "maxItems", n(MOST_FEATURES)));
+    cases.push(("CertificationStale.gone", "maxItems", n(MOST_FEATURES)));
+    cases.push((
+        "CertificationCoverage.covered",
+        "maxItems",
+        n(MOST_FEATURES),
+    ));
+    cases.push((
+        "CertificationCoverage.uncovered",
+        "maxItems",
+        n(MOST_FEATURES),
+    ));
+    cases.extend(grade("CertificationCoverage.share"));
+    cases.push(("CertificationCoverage.stale", "maxItems", n(MOST_ITEMS)));
     let expected: BTreeMap<(String, String), u64> = cases
         .into_iter()
         .map(|(at, keyword, value)| ((at.to_owned(), keyword.to_owned()), value))
@@ -624,6 +670,15 @@ fn what_the_crate_reads_is_what_the_schemas_say() {
             "{sent}"
         );
     }
+    let feature =
+        json!({"key": "orders/create.feature", "title": "Create an order", "fingerprint": "c41a"});
+    let read: Feature = serde_json::from_value(feature.clone()).unwrap();
+    assert_eq!(read.check("feature"), Ok(()));
+    assert_eq!(serde_json::to_value(&read).unwrap(), feature);
+    assert_eq!(
+        validator.errors("CertificationFeature", &feature),
+        Vec::<String>::new()
+    );
     // Every property a schema sent declares is one the crate read.
     for name in &sent {
         for property in schemas[name]["properties"]
@@ -696,6 +751,21 @@ fn what_the_crate_refuses_to_read_the_schemas_refuse() {
             "{sent}"
         );
     }
+    // A feature with a field it does not have, or with no fingerprint.
+    for sent in [
+        json!({"key": "a", "title": "A", "fingerprint": "1", "misspelt": true}),
+        json!({"key": "a", "title": "A"}),
+    ] {
+        assert!(
+            serde_json::from_value::<Feature>(sent.clone()).is_err(),
+            "{sent}"
+        );
+        assert_ne!(
+            validator.errors("CertificationFeature", &sent),
+            Vec::<String>::new(),
+            "{sent}"
+        );
+    }
 }
 
 #[test]
@@ -711,6 +781,8 @@ fn a_key_s_pattern_takes_what_the_crate_takes() {
         ("CertificationQuizItem", "key"),
         ("CertificationQuestion", "key"),
         ("CertificationChoice", "key"),
+        ("CertificationLessonFeatures", "lesson"),
+        ("CertificationStale", "lesson"),
     ] {
         assert_eq!(
             schemas[name]["properties"][property]["pattern"].as_str(),
@@ -813,6 +885,23 @@ fn what_the_crate_answers_is_what_the_schemas_say() {
             serde_json::to_value(verification).unwrap(),
         ));
     }
+    let (_, lessons, coverage) = crate::contract_tests::coverage();
+    for lesson in lessons {
+        answered.push((
+            "CertificationLessonFeatures",
+            serde_json::to_value(lesson).unwrap(),
+        ));
+    }
+    answered.push((
+        "CertificationCoverage",
+        serde_json::to_value(&coverage).unwrap(),
+    ));
+    let mut empty = coverage;
+    empty.share = None;
+    answered.push((
+        "CertificationCoverage",
+        serde_json::to_value(empty).unwrap(),
+    ));
     for (name, json) in answered {
         assert_eq!(
             validator.errors(name, &json),

@@ -6,10 +6,13 @@
 //! A course always has a version. It is created with a draft, version 1;
 //! a draft is saved as often as an editor likes and published once, after
 //! which it never changes. A later version is opened as a draft copied
-//! from the newest published, one draft at a time.
+//! from the newest published, one draft at a time, with the features its
+//! lessons cover ([`coverage`]).
+//!
+//! [`coverage`]: crate::coverage
 
 use crate::check::{Invalid, InvalidCode};
-use crate::model::{Content, Course, CourseId, Version, VersionSummary};
+use crate::model::{Content, Course, CourseId, Item, Version, VersionSummary};
 use crate::Error;
 use sqlx::types::Json;
 use sqlx::{Connection, PgConnection};
@@ -186,7 +189,7 @@ pub async fn newest_published(
 
 /// Locks the course `id` until the transaction ends: its writes are one at
 /// a time.
-async fn lock(conn: &mut PgConnection, id: CourseId) -> Result<(), Error> {
+pub(crate) async fn lock(conn: &mut PgConnection, id: CourseId) -> Result<(), Error> {
     sqlx::query("SELECT 1 FROM magic_certifications.courses WHERE id = $1 FOR UPDATE")
         .bind(id.0)
         .fetch_optional(&mut *conn)
@@ -197,7 +200,11 @@ async fn lock(conn: &mut PgConnection, id: CourseId) -> Result<(), Error> {
 
 /// Version `number` of the course `id`, which is a draft, the course
 /// locked until the transaction ends.
-async fn draft(conn: &mut PgConnection, id: CourseId, number: i32) -> Result<Version, Error> {
+pub(crate) async fn draft(
+    conn: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+) -> Result<Version, Error> {
     lock(conn, id).await.map_err(|e| match e {
         Error::NoCourse(_) => Error::NoVersion { course: id, number },
         e => e,
@@ -210,7 +217,8 @@ async fn draft(conn: &mut PgConnection, id: CourseId, number: i32) -> Result<Ver
 }
 
 /// Opens a draft of the course `id`: its next version, a copy of the
-/// newest published.
+/// newest published, its lessons linked to the features they covered
+/// there.
 ///
 /// # Errors
 ///
@@ -239,11 +247,23 @@ pub async fn open_draft(conn: &mut PgConnection, id: CourseId) -> Result<Version
         )
         .into());
     };
+    // The features its lessons cover, as the version it copies has them.
+    sqlx::query(
+        "INSERT INTO magic_certifications.lesson_features \
+                (course_id, number, lesson, feature, fingerprint) \
+         SELECT course_id, $2, lesson, feature, fingerprint \
+           FROM magic_certifications.lesson_features WHERE course_id = $1 AND number = $2 - 1",
+    )
+    .bind(id.0)
+    .bind(row.1)
+    .execute(&mut *tx)
+    .await?;
     tx.commit().await?;
     Ok(version_of(row))
 }
 
-/// Saves `content` as version `number` of the course `id`, a draft.
+/// Saves `content` as version `number` of the course `id`, a draft. A
+/// lesson it no longer has is unlinked from the features it covered.
 ///
 /// # Errors
 ///
@@ -268,6 +288,24 @@ pub async fn save(
     .bind(number)
     .bind(Json(content))
     .fetch_one(&mut *tx)
+    .await?;
+    // A lesson the draft no longer has covers nothing.
+    let lessons: Vec<&str> = content
+        .syllabus
+        .iter()
+        .filter_map(|item| match item {
+            Item::Lesson(lesson) => Some(lesson.key.as_str()),
+            Item::Quiz(_) => None,
+        })
+        .collect();
+    sqlx::query(
+        "DELETE FROM magic_certifications.lesson_features \
+          WHERE course_id = $1 AND number = $2 AND lesson <> ALL ($3::text[])",
+    )
+    .bind(id.0)
+    .bind(number)
+    .bind(&lessons)
+    .execute(&mut *tx)
     .await?;
     tx.commit().await?;
     Ok(version_of(row))

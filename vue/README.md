@@ -8,7 +8,8 @@ its own, so your app draws it with its design system.
 **▶ [Demo](https://rsansores.github.io/magic_certifications/)** — every
 view over an invented course: a learner takes it and claims the
 certificate, anyone reads the public registry, an editor writes the next
-version, with an application played entirely in your browser.
+version and sees how much of the app its videos cover, with an application
+played entirely in your browser.
 
 ```sh
 pnpm add magic_certifications_vue
@@ -32,9 +33,10 @@ may use as it is:
 | `CertificateCard`     | `useCertificate(certificate, { today, list })`    | `validity` on the day; `listed`, `canList` — never a revoked one — and `setListed`                                                                                                                                                                                                                                                                                                                                          |
 | `CertificateRegistry` | `useRegistry({ search, verify, size, delay })`    | `query`, asked once the typing stops (`delay`, 300 ms); `refusal`, a search the crate refuses, without asking; `page`, `pages`, `listings`, `total`, `go`, `next`, `previous`; `typed`, the `number` it reads as, `verify`, `verification` and `verifyState` (`not_a_number` without asking, `found`, `not_issued`)                                                                                                         |
 | `CourseEditor`        | `useCourseEditor(version, { save, publish })`     | `draft`, edited in place; `refusal` and `publishRefusal`, what the crate would refuse, before anything is sent, and `refusalAt(part)`; `strayRefusal`, the application's refusal at a part with no field (the version, the course); `idOf(row)`, a row's key as it moves; `addLesson`, `addQuiz`, `addQuestion`, `addChoice`, `move…`, `remove…`, `setCorrect`, `setMultiple`; `save`, `publish`; `readOnly` once published |
+| `FeatureCoverage`     | `useCoverage(coverage, { confirm })`              | `covered`, each feature with the lessons that cover it; `uncovered`; `share`, and `listed`, how many features the application lists — `share` is `null` when it lists none; `stale`, each lesson whose video may be out of date with the features that `changed` and those `gone`, and `staleOf(lesson)`; `confirm(lesson)`, `confirming`, `canConfirm`, the coverage answered shown at once                                |
 
 They know no address. Each function you hand one — `address`, `start`,
-`submit`, `claim`, `list`, `search`, `verify`, `save`, `publish` — calls your
+`submit`, `claim`, `list`, `search`, `verify`, `save`, `publish`, `confirm` — calls your
 own handler, which calls the crate behind your authorization and answers
 what it serializes. A refusal of the crate's (`{ part, code, reason }`)
 thrown or rejected by one is shown beside its part (`refusal`); anything
@@ -60,7 +62,8 @@ and says every state as a `data-*` attribute — `data-phase`, `data-status`,
 `<p class="mc-refusal" data-part="…" data-code="…">`. A slot draws what is
 yours: the honor code's words (`honorCode`), a player (`player`), a
 certificate's actions (`actions`, its document's download), a video's upload
-in the editor (`video`), a step of the syllabus (`lesson`, `quiz`). A design
+in the editor (`video`), a step of the syllabus (`lesson`, `quiz`), a
+feature of the coverage (`feature`, a link to where it is described). A design
 system that wants its own components calls the composables instead.
 
 ### Words
@@ -84,10 +87,11 @@ no component and no framework.
   `QuizStanding`, `Status`, `Score`, `Attempt`, `AskedQuestion`,
   `AskedChoice`, `Answer`, `Outcome` and `Marked`; and of a certificate's:
   `Certificate`, `CertificateNumber`, `Validity`, and the public registry's
-  `Listing`, `Listed` and `Verification` — generated from the crate's own,
+  `Listing`, `Listed` and `Verification`; and of the coverage's: `Feature`,
+  `Link`, `LessonFeatures`, `Coverage`, `Covered` and `Stale` — generated from the crate's own,
   so that a change on one side shows on the other.
-- **The bounds** the crate checks a version against (`LONGEST_TITLE`,
-  `MOST_QUESTIONS`, …), its `DEFAULT_SETTINGS`, and `INVALID_CODES`, every
+- **The bounds** the crate checks a version and a feature against
+  (`LONGEST_TITLE`, `MOST_QUESTIONS`, `LONGEST_FEATURE`, …), its `DEFAULT_SETTINGS`, and `INVALID_CODES`, every
   code a refusal has.
 - **`checkContent(content)`** and **`checkPublishable(content)`**: the first
   part of a version the crate would refuse to save, or to publish, and its
@@ -105,6 +109,9 @@ no component and no framework.
   `validityOf(certificate, today)`, `valid` to its last day, `expired` from
   the next, `revoked` whatever the day; and `expiryOf(issuedOn, months)`.
   Days are `YYYY-MM-DD`.
+- **The coverage**, worked out as the crate works it out:
+  `coverageOf(lessons, features)`, the features covered and not, the share
+  with one decimal — `null` of a list with none — and the stale lessons.
 - **What the views work from**: `refusalOf(error)`, the crate's refusal in
   what a function threw, or `null`, and `isAt(refused, part)`; an attempt's
   answers (`blankAnswers`, `choose`, `isChosen`, `unansweredOf`, `markOf`);

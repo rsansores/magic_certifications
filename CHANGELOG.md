@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 — unreleased
+
+What the videos cover of an application's features.
+
+- **`Feature`**: a feature of the application, as it lists it — a key that names it for good (at most `limits::LONGEST_FEATURE` characters), a title, and a fingerprint that changes whenever what the feature does changes (at most `limits::LONGEST_FINGERPRINT`); `Feature::check`. The crate knows nothing else of it, and keeps nothing of the application's list but what a lesson covers: the application hands the list of now on each call, at most `limits::MOST_FEATURES`, no key twice.
+- **`coverage`**: `link` a lesson of a draft to the features its video shows, each kept with its fingerprint (a **`Link`**), refused on a published version; `lessons`, a version's lessons in the order of its syllabus with the features each covers (**`LessonFeatures`**); `coverage`, a version's **`Coverage`** of the list — the features **`Covered`**, by which lessons, those no lesson covers, the share with one decimal (none of a list with none), and the **`Stale`** lessons, whose features changed fingerprint or left the list; and `confirm`, a lesson's video watched again and still right, on a published version too: each feature keeps its fingerprint of now, and one the list no longer holds is let go. `Coverage::of` answers the same with no database.
+- `courses::open_draft` copies the links of the version it copies; `courses::save` unlinks a lesson the draft no longer has.
+- **Schema version 4** (`sql/postgres/4.sql`): the table `lesson_features`, every column commented; a published version's links are never added to nor moved, only their fingerprint confirmed, whoever writes (SQLSTATE `MCP01`). An application whose own migrations install the schema runs `schema::migration(4)` in a new one, before this build starts: `schema::verify` refuses a database without it — the reason this release is a minor one.
+- With `utoipa`: the schemas of each new type, named `Certification…`, described and bounded.
+- **`magic_certifications_vue`** 0.4.0: `useCoverage` and the unstyled `FeatureCoverage` — the share, the stale lessons and their confirmation, the features covered with their lessons and those not, a `feature` slot for the application's link; in `/core`, the new types and bounds, generated from the crate's, and `coverageOf`, which works the coverage out as the crate does, held to it by the crate's fixtures. The demo has the coverage of its invented app.
+
 ## 0.3.1 — 2026-12-16
 
 The screens, without a look of their own.

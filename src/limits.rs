@@ -55,3 +55,13 @@ pub const MOST_LISTED: u16 = 100;
 /// How many certificates a page of the public registry lists unless the
 /// application asks for another number.
 pub const DEFAULT_LISTED: u16 = 20;
+
+/// The longest key of a feature of the application, as the application
+/// names it.
+pub const LONGEST_FEATURE: usize = 1_024;
+
+/// The longest fingerprint of a feature of the application.
+pub const LONGEST_FINGERPRINT: usize = 255;
+
+/// The most features the application lists, and a lesson covers.
+pub const MOST_FEATURES: usize = 10_000;
