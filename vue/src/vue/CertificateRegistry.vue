@@ -26,7 +26,7 @@ const registry = useRegistry({
   search: (search) => props.search(search),
   verify: (number) => props.verify(number),
   size: () => props.size,
-  delay: props.delay,
+  delay: () => props.delay,
   locale: () => props.locale,
   messages: () => props.messages,
 })

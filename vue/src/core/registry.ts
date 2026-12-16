@@ -1,7 +1,7 @@
 // The public registry's pages, as the crate's `registry::listed` reads a
 // `Search`: what a holder's name holds or a number, and the page.
 
-import type { Refusal } from './check.js'
+import { textRefusal, type Refusal } from './check.js'
 import { DEFAULT_LISTED, LONGEST_SEARCH, MOST_LISTED } from './contract/limits.js'
 
 /** What the public registry is searched for, as the crate's `Search`: `text`, a name or a number,
@@ -33,8 +33,5 @@ export function pagesOf(total: number, size: number = PAGE_SIZE): number {
 
 /** Why the crate would refuse to search for `text`, at `search`; null when it would not. */
 export function searchRefusal(text: string): Refusal | null {
-  const trimmed = text.trim()
-  if ([...trimmed].length > LONGEST_SEARCH) return { part: 'search', code: 'too_long' }
-  if (trimmed.includes('\0')) return { part: 'search', code: 'character' }
-  return null
+  return textRefusal('search', text.trim(), LONGEST_SEARCH, false)
 }

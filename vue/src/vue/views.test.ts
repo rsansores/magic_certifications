@@ -1,8 +1,8 @@
-import { createSSRApp, h, type Component } from 'vue'
+// @vitest-environment happy-dom
+import { createApp, createSSRApp, h, nextTick, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
 import address from '../core/contract/fixtures/address.js'
 import certificate from '../core/contract/fixtures/certificate.js'
 import coursework from '../core/contract/fixtures/coursework.js'
@@ -30,6 +30,19 @@ const text = (html: string) =>
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
 const never = () => new Promise<never>(() => {})
+// Each view mounted as a browser mounts it, for the states that only an
+// answer of the application reaches.
+const mount = (view: Component, props: Record<string, unknown>) => {
+  const root = document.createElement('div')
+  createApp({ render: () => h(view, props) }).mount(root)
+  return root
+}
+const settle = async () => {
+  for (let i = 0; i < 3; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    await nextTick()
+  }
+}
 const quiz = progress.quizzes[0]!
 const fresh = { ...quiz, attempts: 0, attempts_left: 3, best: null, open: null }
 
@@ -57,7 +70,7 @@ describe('every view', () => {
   }
 
   it('carries no <style> block, and no style binding', () => {
-    const dir = fileURLToPath(new URL('.', import.meta.url))
+    const dir = import.meta.dirname
     const files = readdirSync(dir).filter((f) => f.endsWith('.vue'))
     expect(files.length).toBeGreaterThanOrEqual(7)
     for (const file of files) {
@@ -181,5 +194,36 @@ describe('the states a view shows', () => {
       },
     )
     expect(text(html)).toContain('uploaded videos/welcome.mp4')
+  })
+
+  it('the registry: a search the application refuses, worded beside it, with no page beneath', async () => {
+    const root = mount(CertificateRegistry, {
+      delay: 0,
+      verify: never,
+      search: async (search: { text: string }) => {
+        if (search.text === 'refused') throw { part: 'search', code: 'character', reason: 'holds U+0000' }
+        return listed as Listed
+      },
+    })
+    await settle()
+    expect(root.querySelectorAll('.mc-listing').length).toBeGreaterThan(0)
+    const input = root.querySelector<HTMLInputElement>('.mc-search input')!
+    input.value = 'refused'
+    input.dispatchEvent(new Event('input'))
+    await settle()
+    expect(root.querySelector('.mc-search')?.getAttribute('data-invalid')).toBe('character')
+    expect(root.innerHTML).toMatch(/data-part="search" data-code="character"/)
+    expect(root.querySelectorAll('.mc-listing')).toHaveLength(0)
+  })
+
+  it('the editor: a refusal the application answered at a part it draws no field for', async () => {
+    const root = mount(CourseEditor, {
+      version: draft,
+      save: never,
+      publish: () => Promise.reject({ part: 'version', code: 'published', reason: 'is published' }),
+    })
+    root.querySelector<HTMLButtonElement>('.mc-publish')!.click()
+    await settle()
+    expect(root.innerHTML).toMatch(/data-part="version" data-code="published"/)
   })
 })

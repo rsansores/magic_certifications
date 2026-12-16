@@ -34,10 +34,42 @@ export function useCourseEditor(version: MaybeRefOrGetter<Version>, options: Cou
   /** What the application was last sent, while its refusal stands. */
   let sent: string | null = null
 
+  /** A row's identity while it is edited, whatever its key or place: items, questions and choices move. */
+  const ids = new WeakMap<object, number>()
+  let lastId = 0
+  const idOf = (row: object): number => {
+    const raw = toRaw(row)
+    let id = ids.get(raw)
+    if (id == null) ids.set(raw, (id = ++lastId))
+    return id
+  }
+
+  /** Gives each row of `fresh` the identity of the row of `old` with its key, so a save remounts no row. */
+  function carry<T extends { key: string }>(
+    old: readonly T[],
+    fresh: readonly T[],
+    within?: (was: T, now: T) => void,
+  ): void {
+    const byKey = new Map(old.map((row) => [row.key, toRaw(row)]))
+    for (const row of fresh) {
+      const was = byKey.get(row.key)
+      const id = was && ids.get(was)
+      if (!was || id == null) continue
+      byKey.delete(row.key)
+      ids.set(toRaw(row), id)
+      within?.(was, row)
+    }
+  }
+
   function seed(from: Version): void {
     saved.value = from
     seeded = JSON.stringify(from.content)
-    Object.assign(draft, copy(from.content))
+    const fresh = copy(from.content)
+    carry(toRaw(draft).syllabus, fresh.syllabus, (was, now) => {
+      if (was.kind === 'quiz' && now.kind === 'quiz')
+        carry(was.questions, now.questions, (question, same) => carry(question.choices, same.choices))
+    })
+    Object.assign(draft, fresh)
     answered.value = null
     sent = null
   }
@@ -54,16 +86,6 @@ export function useCourseEditor(version: MaybeRefOrGetter<Version>, options: Cou
       if (sent != null && now !== sent) answered.value = null
     },
   )
-
-  /** A row's identity while it is edited, whatever its key or place: items, questions and choices move. */
-  const ids = new WeakMap<object, number>()
-  let lastId = 0
-  const idOf = (row: object): number => {
-    const raw = toRaw(row)
-    let id = ids.get(raw)
-    if (id == null) ids.set(raw, (id = ++lastId))
-    return id
-  }
 
   const readOnly = computed(() => isPublished(saved.value))
   const dirty = computed(() => JSON.stringify(draft) !== seeded)

@@ -6,6 +6,7 @@
 import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import type { Certificate, Invalid, Progress } from '../core/contract/types.js'
 import { DEFAULT_SETTINGS, LONGEST_HOLDER } from '../core/contract/limits.js'
+import { textRefusal } from '../core/check.js'
 import { useSpeech, type Speech } from './i18n.js'
 import { useWork } from './work.js'
 
@@ -18,12 +19,16 @@ export interface GradeOptions extends Speech {
   claim: (holder: string) => Promise<Certificate>
 }
 
+const REASONS: Partial<Record<Invalid['code'], string>> = {
+  empty: 'is empty',
+  too_long: `is longer than ${LONGEST_HOLDER} characters`,
+  character: 'holds the character U+0000',
+}
+
 /** Why a name cannot be printed, as the crate checks it at `holder`; null when it can. */
 function holderRefusal(name: string): Invalid | null {
-  if (name.trim() === '') return { part: 'holder', code: 'empty', reason: 'is empty' }
-  if ([...name].length > LONGEST_HOLDER) return { part: 'holder', code: 'too_long', reason: 'is too long' }
-  if (name.includes('\0')) return { part: 'holder', code: 'character', reason: 'holds U+0000' }
-  return null
+  const refusal = textRefusal('holder', name, LONGEST_HOLDER, true)
+  return refusal && { ...refusal, reason: REASONS[refusal.code] ?? '' }
 }
 
 export function useGrade(progress: MaybeRefOrGetter<Progress | null | undefined>, options: GradeOptions) {

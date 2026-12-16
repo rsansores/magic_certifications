@@ -108,6 +108,8 @@ describe('useRegistry', () => {
     await settle()
     expect(registry.refusal.value?.code).toBe('character')
     expect(registry.failed.value).toBe(false)
+    expect(registry.listings.value).toEqual([])
+    expect(registry.total.value).toBe(0)
   })
 
   it('asks once the typing stopped, not on every key nor a trailing space', async () => {

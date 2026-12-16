@@ -21,7 +21,7 @@ export interface RegistryOptions extends Speech {
   /** How many a page lists; 20 when none. */
   size?: MaybeRefOrGetter<number | undefined>
   /** How long, in milliseconds, the search waits for the typing to stop before asking; 300 when none. */
-  delay?: number
+  delay?: MaybeRefOrGetter<number | undefined>
 }
 
 export function useRegistry(options: RegistryOptions) {
@@ -56,6 +56,7 @@ export function useRegistry(options: RegistryOptions) {
       if (ask !== asked) return
       refusal.value = refusalOf(error)
       failed.value = refusal.value == null
+      if (refusal.value) listed.value = null
     } finally {
       if (ask === asked) loading.value = false
     }
@@ -65,7 +66,7 @@ export function useRegistry(options: RegistryOptions) {
   onScopeDispose(() => clearTimeout(typing))
   watch(query, (typed) => {
     clearTimeout(typing)
-    typing = setTimeout(() => (text.value = typed.trim()), options.delay ?? 300)
+    typing = setTimeout(() => (text.value = typed.trim()), toValue(options.delay) ?? 300)
   })
   // A new search starts on its first page.
   watch(text, () => {

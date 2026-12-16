@@ -29,7 +29,7 @@ export function usePlayer(lesson: MaybeRefOrGetter<Lesson | null | undefined>, o
   /** Asks the application for the lesson's address; an older answer is dropped. */
   async function ask(): Promise<void> {
     const current = toValue(lesson)
-    const ask = ++asked
+    const mine = ++asked
     address.value = null
     if (!current) {
       state.value = 'idle'
@@ -38,11 +38,11 @@ export function usePlayer(lesson: MaybeRefOrGetter<Lesson | null | undefined>, o
     state.value = 'loading'
     try {
       const answer = await options.address(current)
-      if (ask !== asked) return
+      if (mine !== asked) return
       address.value = answer
       state.value = 'ready'
     } catch {
-      if (ask === asked) state.value = 'failed'
+      if (mine === asked) state.value = 'failed'
     }
   }
 

@@ -141,6 +141,22 @@ describe('useCourseEditor', () => {
     expect(stray.strayRefusal.value?.part).toBe('version')
   })
 
+  it('keeps every row’s identity across a save', async () => {
+    const { editor } = editorOf(draft as Version)
+    const ids = () =>
+      editor.draft.syllabus.flatMap((item) => [
+        editor.idOf(item),
+        ...(item.kind === 'quiz'
+          ? item.questions.flatMap((q) => [editor.idOf(q), ...q.choices.map((c) => editor.idOf(c))])
+          : []),
+      ])
+    const before = ids()
+    expect(before.length).toBeGreaterThan(editor.draft.syllabus.length)
+    editor.draft.title = 'Another'
+    expect(await editor.save()).toBeDefined()
+    expect(ids()).toEqual(before)
+  })
+
   it('keeps a row’s identity as it moves', () => {
     const { editor } = editorOf(draft as Version)
     const ids = () => editor.draft.syllabus.map((item) => editor.idOf(item))

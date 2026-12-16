@@ -41,10 +41,21 @@ function length(text: string): number {
 const BLANK = /^\p{White_Space}*$/u
 const KEY = /^[a-z0-9][a-z0-9_-]*$/
 
+/**
+ * Why the crate's `check::text` refuses `value` at `part`: blank when
+ * `required`, longer than `longest` characters, or holding U+0000; null when
+ * it does not.
+ */
+export function textRefusal(part: string, value: string, longest: number, required: boolean): Refusal | null {
+  if (required && BLANK.test(value)) return { part, code: 'empty' }
+  if (length(value) > longest) return { part, code: 'too_long' }
+  if (value.includes('\0')) return { part, code: 'character' }
+  return null
+}
+
 function text(at: string, value: string, longest: number, required: boolean): void {
-  if (required && BLANK.test(value)) refuse(at, 'empty')
-  if (length(value) > longest) refuse(at, 'too_long')
-  if (value.includes('\0')) refuse(at, 'character')
+  const refusal = textRefusal(at, value, longest, required)
+  if (refusal) throw new Refused(refusal)
 }
 
 function range(at: string, value: number, least: number, most: number): void {
