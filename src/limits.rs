@@ -51,3 +51,7 @@ pub const LONGEST_SEARCH: usize = 255;
 
 /// The most certificates a page of the public registry lists.
 pub const MOST_LISTED: u16 = 100;
+
+/// How many certificates a page of the public registry lists unless the
+/// application asks for another number.
+pub const DEFAULT_LISTED: u16 = 20;

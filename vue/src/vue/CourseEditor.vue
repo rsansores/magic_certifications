@@ -49,8 +49,10 @@ const {
   canPublish,
   busy,
   failed,
+  strayRefusal,
   refusalAt,
   refusalOn,
+  idOf,
   t,
 } = editor
 
@@ -121,7 +123,7 @@ const setVideo = (i: number, video: string) => {
         <ol class="mc-items">
           <li
             v-for="(item, i) in draft.syllabus"
-            :key="i"
+            :key="idOf(item)"
             class="mc-item"
             :data-kind="item.kind"
             :data-invalid="refusalAt(`syllabus[${i}]`)?.code"
@@ -168,7 +170,7 @@ const setVideo = (i: number, video: string) => {
               <FieldRefusal :refusal="refusalAt(`syllabus[${i}].draws`)" :t="t" />
               <FieldRefusal :refusal="refusalOn(`syllabus[${i}].questions`)" :t="t" />
               <ol class="mc-questions" :aria-label="t('editor.questions')">
-                <li v-for="(question, j) in item.questions" :key="j" class="mc-question-editor">
+                <li v-for="(question, j) in item.questions" :key="idOf(question)" class="mc-question-editor">
                   <label class="mc-field">
                     {{ t('editor.key') }}
                     <input v-model="question.key" />
@@ -190,7 +192,7 @@ const setVideo = (i: number, video: string) => {
                   <ul class="mc-choices" :aria-label="t('editor.choices')">
                     <li
                       v-for="(choice, k) in question.choices"
-                      :key="k"
+                      :key="idOf(choice)"
                       class="mc-choice-editor"
                       :data-correct="choice.correct || undefined"
                     >
@@ -263,6 +265,7 @@ const setVideo = (i: number, video: string) => {
           {{ busy ? t('editor.publishing') : t('editor.publish') }}
         </button>
         <FieldRefusal v-if="!refusal" :refusal="publishRefusal" :t="t" />
+        <FieldRefusal :refusal="strayRefusal" :t="t" />
         <p v-if="failed" class="mc-error" role="alert">{{ t('error.failed') }}</p>
       </div>
     </form>

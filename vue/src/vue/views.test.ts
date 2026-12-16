@@ -116,6 +116,7 @@ describe('the states a view shows', () => {
     })
     expect(claimable).toContain('data-status="claimable"')
     expect(claimable).toContain('data-invalid="empty"')
+    expect(claimable).toMatch(/data-part="holder" data-code="empty"/)
     expect(text(claimable)).toContain('83.3')
     expect(text(claimable)).toContain('80 certifies')
     const failed = await render(GradeClaim, {

@@ -53,7 +53,6 @@ const invalid: Record<InvalidCode, string> = {
 export const MESSAGES_EN: MessageTable = {
   // Anything that went wrong that is not a refusal.
   'error.failed': 'It could not be done. Try again.',
-  'refusal.at': '{part}: {reason}',
   ...Object.fromEntries(Object.entries(invalid).map(([code, text]) => [`invalid.${code}`, text])),
 
   // The syllabus and a learner's progress.
@@ -168,7 +167,6 @@ export const MESSAGES_EN: MessageTable = {
   'editor.down': 'Move down',
   'editor.save': 'Save',
   'editor.saving': 'Saving…',
-  'editor.saved': 'Saved.',
   'editor.publish': 'Publish',
   'editor.publishing': 'Publishing…',
 }

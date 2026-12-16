@@ -79,6 +79,32 @@ describe('usePlayer', () => {
     await player.onError()
     expect(asked).toEqual(['welcome', 'welcome'])
     expect(player.state.value).toBe('ready')
+    player.onPlayable()
+    await player.onError()
+    expect(asked).toEqual(['welcome', 'welcome', 'welcome'])
+    expect(player.state.value).toBe('ready')
+  })
+
+  it('asks an expired address again once, not on every error, while the video never plays', async () => {
+    const asked: string[] = []
+    const player = run(() =>
+      usePlayer(lesson, {
+        address: async (l) => {
+          asked.push(l.key)
+          return address as Address
+        },
+        now: () => Date.parse('2027-01-01T00:00:00Z'),
+      }),
+    )
+    await player.load()
+    await player.onError()
+    expect(player.state.value).toBe('ready')
+    await player.onError()
+    expect(player.state.value).toBe('failed')
+    expect(asked).toHaveLength(3)
+    await player.load()
+    await player.onError()
+    expect(player.state.value).toBe('ready')
   })
 
   it('fails on an address still valid, and on an application that fails', async () => {

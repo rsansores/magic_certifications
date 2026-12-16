@@ -2,10 +2,12 @@
 // name or number and paged; and a number verified, read as a person types
 // it, so a mistyped one is told apart from one never issued.
 
-import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { computed, onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import type { Listed, Verification } from '../core/contract/types.js'
 import { parseNumber } from '../core/certificate.js'
-import { pagesOf, PAGE_SIZE, searchOf, type Search } from '../core/registry.js'
+import type { Refusal } from '../core/check.js'
+import { refusalOf } from '../core/refusal.js'
+import { pagesOf, PAGE_SIZE, searchOf, searchRefusal, type Search } from '../core/registry.js'
 import { useSpeech, type Speech } from './i18n.js'
 
 /** What a number verified answered. */
@@ -18,6 +20,8 @@ export interface RegistryOptions extends Speech {
   verify: (number: string) => Promise<Verification | null>
   /** How many a page lists; 20 when none. */
   size?: MaybeRefOrGetter<number | undefined>
+  /** How long, in milliseconds, the search waits for the typing to stop before asking; 300 when none. */
+  delay?: number
 }
 
 export function useRegistry(options: RegistryOptions) {
@@ -27,26 +31,44 @@ export function useRegistry(options: RegistryOptions) {
   const listed = ref<Listed | null>(null)
   const loading = ref(false)
   const failed = ref(false)
+  /** Why the crate refuses the search typed: checked before it is sent, or what the application answered. */
+  const refusal = ref<Refusal | null>(null)
   const size = computed(() => toValue(options.size) ?? PAGE_SIZE)
+  /** The text searched for, once the typing stopped. */
+  const text = ref('')
   let asked = 0
 
   /** Reads the page asked for; an older answer is dropped. */
   async function load(): Promise<void> {
     const ask = ++asked
-    loading.value = true
     failed.value = false
+    refusal.value = searchRefusal(text.value)
+    if (refusal.value) {
+      listed.value = null
+      loading.value = false
+      return
+    }
+    loading.value = true
     try {
-      const answer = await options.search(searchOf(query.value, page.value, size.value))
+      const answer = await options.search(searchOf(text.value, page.value, size.value))
       if (ask === asked) listed.value = answer
-    } catch {
-      if (ask === asked) failed.value = true
+    } catch (error) {
+      if (ask !== asked) return
+      refusal.value = refusalOf(error)
+      failed.value = refusal.value == null
     } finally {
       if (ask === asked) loading.value = false
     }
   }
 
+  let typing: ReturnType<typeof setTimeout> | undefined
+  onScopeDispose(() => clearTimeout(typing))
+  watch(query, (typed) => {
+    clearTimeout(typing)
+    typing = setTimeout(() => (text.value = typed.trim()), options.delay ?? 300)
+  })
   // A new search starts on its first page.
-  watch(query, () => {
+  watch(text, () => {
     if (page.value === 1) void load()
     else page.value = 1
   })
@@ -105,6 +127,7 @@ export function useRegistry(options: RegistryOptions) {
     total,
     loading,
     failed,
+    refusal,
     go,
     next,
     previous,

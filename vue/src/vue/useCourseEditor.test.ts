@@ -121,4 +121,33 @@ describe('useCourseEditor', () => {
     expect(editor.readOnly.value).toBe(true)
     expect(editor.draft.title).toBe(version.content.title)
   })
+
+  it('words a refusal at a part it has no field for, until the draft changes', async () => {
+    const { editor } = editorOf(draft as Version, {
+      save: () => Promise.reject({ part: 'syllabus[0].title', code: 'too_long', reason: 'is too long' }),
+    })
+    editor.draft.title = 'Another'
+    await editor.save()
+    expect(editor.refusalAt('syllabus[0].title')?.code).toBe('too_long')
+    expect(editor.strayRefusal.value).toBeNull()
+    editor.draft.syllabus[0]!.title = 'Shorter'
+    await nextTick()
+    expect(editor.serverRefusal.value).toBeNull()
+    const stray = editorOf(draft as Version, {
+      save: () => Promise.reject({ part: 'version', code: 'published', reason: 'is published' }),
+    }).editor
+    stray.draft.title = 'Another'
+    await stray.save()
+    expect(stray.strayRefusal.value?.part).toBe('version')
+  })
+
+  it('keeps a row’s identity as it moves', () => {
+    const { editor } = editorOf(draft as Version)
+    const ids = () => editor.draft.syllabus.map((item) => editor.idOf(item))
+    const [first, second, ...rest] = ids()
+    editor.moveItem(0, 1)
+    expect(ids()).toEqual([second, first, ...rest])
+    editor.removeItem(0)
+    expect(ids()).toEqual([first, ...rest])
+  })
 })

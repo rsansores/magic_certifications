@@ -1,6 +1,7 @@
 // A lesson's video: the address the application's storage gives for it
 // (`address`, the crate's `Address`), asked again when it expired — a
-// player that fails on an address past its moment reloads once.
+// player that fails on an address past its moment reloads once, and fails
+// on the next error unless the video played in between.
 
 import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import type { Address, Lesson } from '../core/contract/types.js'
@@ -22,9 +23,11 @@ export function usePlayer(lesson: MaybeRefOrGetter<Lesson | null | undefined>, o
   const state = ref<PlayerState>('idle')
   const now = options.now ?? Date.now
   let asked = 0
+  /** Whether the lesson's expired address was asked again since it last played. */
+  let retried = false
 
   /** Asks the application for the lesson's address; an older answer is dropped. */
-  async function load(): Promise<void> {
+  async function ask(): Promise<void> {
     const current = toValue(lesson)
     const ask = ++asked
     address.value = null
@@ -49,11 +52,25 @@ export function usePlayer(lesson: MaybeRefOrGetter<Lesson | null | undefined>, o
     return until != null && until <= now()
   }
 
-  /** What a player says when the video cannot be read: reloads an expired address, fails otherwise. */
+  /** What a player says when the video cannot be read: reloads an expired address once, fails otherwise. */
   function onError(): Promise<void> {
-    if (state.value === 'ready' && expired()) return load()
+    if (state.value === 'ready' && expired() && !retried) {
+      retried = true
+      return ask()
+    }
     state.value = 'failed'
     return Promise.resolve()
+  }
+
+  /** What a player says once the video can be read: an address that expires later is asked again once more. */
+  function onPlayable(): void {
+    retried = false
+  }
+
+  /** Asks for the lesson's address afresh, as a person retrying does: an expired one is asked again once more. */
+  function load(): Promise<void> {
+    retried = false
+    return ask()
   }
 
   watch(
@@ -63,7 +80,7 @@ export function usePlayer(lesson: MaybeRefOrGetter<Lesson | null | undefined>, o
   )
 
   const src = computed(() => (state.value === 'ready' ? (address.value?.url ?? null) : null))
-  return { state, src, address, load, onError, ...said }
+  return { state, src, address, load, onError, onPlayable, ...said }
 }
 
 export type Player = ReturnType<typeof usePlayer>

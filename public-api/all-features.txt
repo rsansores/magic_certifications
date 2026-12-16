@@ -144,6 +144,7 @@ pub fn magic_certifications::grading::final_grade(&[core::option::Option<magic_c
 pub fn magic_certifications::grading::reachable(&[magic_certifications::grading::QuizStanding]) -> magic_certifications::grading::Grade
 pub fn magic_certifications::grading::status(&[magic_certifications::grading::QuizStanding], u8, bool) -> magic_certifications::grading::Status
 pub mod magic_certifications::limits
+pub const magic_certifications::limits::DEFAULT_LISTED: u16
 pub const magic_certifications::limits::FEWEST_CHOICES: usize
 pub const magic_certifications::limits::LONGEST_ADDRESS: usize
 pub const magic_certifications::limits::LONGEST_HOLDER: usize

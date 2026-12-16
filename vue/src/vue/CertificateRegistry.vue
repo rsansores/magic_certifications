@@ -6,12 +6,14 @@
 import type { Listed, Listing, Verification } from '../core/contract/types.js'
 import type { Messages } from '../core/i18n.js'
 import type { Search } from '../core/registry.js'
+import FieldRefusal from './FieldRefusal.vue'
 import { useRegistry } from './useRegistry.js'
 
 const props = defineProps<{
   search: (search: Search) => Promise<Listed>
   verify: (number: string) => Promise<Verification | null>
   size?: number
+  delay?: number
   locale?: string
   messages?: Messages
 }>()
@@ -24,11 +26,25 @@ const registry = useRegistry({
   search: (search) => props.search(search),
   verify: (number) => props.verify(number),
   size: () => props.size,
+  delay: props.delay,
   locale: () => props.locale,
   messages: () => props.messages,
 })
-const { query, page, pages, listings, total, loading, failed, typed, verification, verifyState, t, showDay } =
-  registry
+const {
+  query,
+  page,
+  pages,
+  listings,
+  total,
+  loading,
+  failed,
+  refusal,
+  typed,
+  verification,
+  verifyState,
+  t,
+  showDay,
+} = registry
 </script>
 
 <template>
@@ -64,10 +80,11 @@ const { query, page, pages, listings, total, loading, failed, typed, verificatio
       <p v-else-if="verifyState === 'failed'" class="mc-error" role="alert">{{ t('error.failed') }}</p>
     </form>
 
-    <label class="mc-search">
+    <label class="mc-search" :data-invalid="refusal?.code">
       {{ t('registry.search') }}
-      <input v-model="query" type="search" />
+      <input v-model="query" type="search" :aria-invalid="refusal != null" />
     </label>
+    <FieldRefusal :refusal="refusal" :t="t" />
     <p class="mc-total" :data-total="total">{{ t('registry.total', { n: total }) }}</p>
     <table class="mc-listings">
       <thead>
@@ -93,7 +110,7 @@ const { query, page, pages, listings, total, loading, failed, typed, verificatio
             </td>
           </slot>
         </tr>
-        <tr v-if="listings.length === 0 && !loading">
+        <tr v-if="listings.length === 0 && !loading && !refusal">
           <td colspan="5" class="mc-empty">{{ failed ? t('error.failed') : t('registry.none') }}</td>
         </tr>
       </tbody>

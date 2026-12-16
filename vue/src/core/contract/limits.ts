@@ -30,5 +30,7 @@ export const LONGEST_REASON = 1000
 export const LONGEST_SEARCH = 255
 /** The most certificates a page of the public registry lists. */
 export const MOST_LISTED = 100
+/** How many certificates a page of the public registry lists unless the application asks for another number. */
+export const DEFAULT_LISTED = 20
 /** The settings of a version that sets none. */
 export const DEFAULT_SETTINGS = { passing_grade: 80, attempts: 3, valid_for_months: 36 } as const

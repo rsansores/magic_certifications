@@ -13,11 +13,11 @@ const props = defineProps<{
   messages?: Messages
 }>()
 defineSlots<{
-  player?: (props: { src: string; onError: () => void }) => unknown
+  player?: (props: { src: string; onError: () => void; onPlayable: () => void }) => unknown
   failed?: (props: { retry: () => void }) => unknown
 }>()
 
-const { state, src, load, onError, t } = usePlayer(() => props.lesson, {
+const { state, src, load, onError, onPlayable, t } = usePlayer(() => props.lesson, {
   address: (lesson) => props.address(lesson),
   locale: () => props.locale,
   messages: () => props.messages,
@@ -28,8 +28,15 @@ const { state, src, load, onError, t } = usePlayer(() => props.lesson, {
   <figure class="mc-player" :data-state="state">
     <figcaption v-if="lesson" class="mc-player-title">{{ lesson.title }}</figcaption>
     <template v-if="src">
-      <slot name="player" v-bind="{ src, onError }">
-        <video class="mc-video" :src="src" controls preload="metadata" @error="onError" />
+      <slot name="player" v-bind="{ src, onError, onPlayable }">
+        <video
+          class="mc-video"
+          :src="src"
+          controls
+          preload="metadata"
+          @error="onError"
+          @loadedmetadata="onPlayable"
+        />
       </slot>
     </template>
     <p v-else-if="state === 'loading'" class="mc-loading">{{ t('player.loading') }}</p>

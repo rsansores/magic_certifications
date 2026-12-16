@@ -4,6 +4,7 @@
 // failed, what is left. Says `claimed` with the certificate issued.
 import type { Certificate, Progress } from '../core/contract/types.js'
 import type { Messages } from '../core/i18n.js'
+import FieldRefusal from './FieldRefusal.vue'
 import { useGrade } from './useGrade.js'
 
 const props = defineProps<{
@@ -62,6 +63,7 @@ async function onClaim() {
         {{ t('claim.holder') }}
         <input v-model="name" autocomplete="name" :aria-invalid="holderInvalid != null" />
       </label>
+      <FieldRefusal :refusal="holderInvalid" :t="t" />
       <button type="submit" class="mc-claim-submit" :disabled="!canClaim">
         {{ busy ? t('claim.claiming') : t('claim.submit') }}
       </button>

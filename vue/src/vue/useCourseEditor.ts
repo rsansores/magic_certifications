@@ -21,6 +21,8 @@ export interface CourseEditorOptions extends Speech {
 }
 
 const copy = (content: Content): Content => structuredClone(toRaw(content))
+/** The parts of a version the editor has a field for. */
+const DRAWN = ['title', 'summary', 'settings', 'syllabus']
 
 export function useCourseEditor(version: MaybeRefOrGetter<Version>, options: CourseEditorOptions) {
   const said = useSpeech(options)
@@ -29,12 +31,15 @@ export function useCourseEditor(version: MaybeRefOrGetter<Version>, options: Cou
   const saved = ref<Version>(toValue(version))
   const draft = reactive<Content>(copy(saved.value.content))
   let seeded = JSON.stringify(saved.value.content)
+  /** What the application was last sent, while its refusal stands. */
+  let sent: string | null = null
 
   function seed(from: Version): void {
     saved.value = from
     seeded = JSON.stringify(from.content)
     Object.assign(draft, copy(from.content))
     answered.value = null
+    sent = null
   }
   // Another version, or the same one changed by someone else, is edited afresh.
   watch(
@@ -42,14 +47,37 @@ export function useCourseEditor(version: MaybeRefOrGetter<Version>, options: Cou
     (given) => seed(given),
   )
 
+  // The application's refusal is about what it was sent: a change to the draft answers it.
+  watch(
+    () => JSON.stringify(draft),
+    (now) => {
+      if (sent != null && now !== sent) answered.value = null
+    },
+  )
+
+  /** A row's identity while it is edited, whatever its key or place: items, questions and choices move. */
+  const ids = new WeakMap<object, number>()
+  let lastId = 0
+  const idOf = (row: object): number => {
+    const raw = toRaw(row)
+    let id = ids.get(raw)
+    if (id == null) ids.set(raw, (id = ++lastId))
+    return id
+  }
+
   const readOnly = computed(() => isPublished(saved.value))
   const dirty = computed(() => JSON.stringify(draft) !== seeded)
   /** What the crate would refuse to save, before it is sent. */
   const refusal = computed<Refusal | null>(() => checkContent(draft))
   /** What the crate would refuse to publish, before it is sent. */
   const publishRefusal = computed<Refusal | null>(() => checkPublishable(draft))
-  /** What the application answered the last save or publish was refused for. */
+  /** What the application answered the last save or publish was refused for, until the draft changes. */
   const serverRefusal = computed<Invalid | null>(() => answered.value)
+  /** The application's refusal at a part the draft has no field for — the version, the course. */
+  const strayRefusal = computed<Invalid | null>(() => {
+    const refused = serverRefusal.value
+    return refused && !DRAWN.some((part) => isAt(refused.part, part)) ? refused : null
+  })
   /** The refusal about `part` or a part inside it — the check's, or the application's answer. */
   const refusalAt = (part: string): Refusal | null =>
     [refusal.value, serverRefusal.value].find((r) => r != null && isAt(r.part, part)) ?? null
@@ -127,6 +155,7 @@ export function useCourseEditor(version: MaybeRefOrGetter<Version>, options: Cou
     if (readOnly.value || busy.value) return undefined
     if (refusal.value) return undefined
     const content = copy(draft)
+    sent = JSON.stringify(content)
     const version = await run(() => options.save(content))
     if (version) seed(version)
     return version
@@ -136,6 +165,7 @@ export function useCourseEditor(version: MaybeRefOrGetter<Version>, options: Cou
   async function publish(): Promise<Version | undefined> {
     if (readOnly.value || busy.value || publishRefusal.value) return undefined
     if (dirty.value && !(await save())) return undefined
+    sent = JSON.stringify(draft)
     const published = await run(() => options.publish(saved.value))
     if (published) seed(published)
     return published
@@ -149,7 +179,9 @@ export function useCourseEditor(version: MaybeRefOrGetter<Version>, options: Cou
     refusal,
     publishRefusal,
     serverRefusal,
+    strayRefusal,
     refusalAt,
+    idOf,
     refusalOn,
     canSave,
     canPublish,
