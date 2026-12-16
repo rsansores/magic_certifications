@@ -7,7 +7,8 @@
 //! a draft is saved as often as an editor likes and published once, after
 //! which it never changes. A later version is opened as a draft copied
 //! from the newest published, one draft at a time, with the features its
-//! lessons cover ([`coverage`]).
+//! lessons cover ([`coverage`]), and may be discarded instead of
+//! published: the next draft opened then takes its number.
 //!
 //! [`coverage`]: crate::coverage
 
@@ -316,7 +317,9 @@ pub async fn save(
 /// draft opened is the same number again, copied from the newest published.
 /// Answers the version as it was. A course's only version is never
 /// discarded: it is the one its title and syllabus are edited in until it
-/// is first published.
+/// is first published. Since the number is used again, rows the
+/// application keys by version number beside the crate's (and the videos
+/// it stored for the draft's lessons) are its own to remove with it.
 ///
 /// # Errors
 ///
@@ -338,7 +341,7 @@ pub async fn discard(conn: &mut PgConnection, id: CourseId, number: i32) -> Resu
         return Err(Invalid::new(
             "course",
             InvalidCode::NotPublished,
-            "has no version published, and its only version is edited until it is, never discarded",
+            "has no version published, so its draft is edited until it is, never discarded",
         )
         .into());
     }

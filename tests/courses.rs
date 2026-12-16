@@ -449,6 +449,8 @@ async fn a_draft_is_discarded_with_its_links_and_the_next_is_opened_again(pool: 
         ("version".into(), InvalidCode::Published)
     );
 
+    // The draft links its lesson to one feature; the published version,
+    // linked while the draft is open, to another, which the draft keeps out.
     courses::open_draft(&mut conn, id).await.unwrap();
     courses::save(&mut conn, id, 2, &content("Second"))
         .await
@@ -459,6 +461,15 @@ async fn a_draft_is_discarded_with_its_links_and_the_next_is_opened_again(pool: 
         2,
         "welcome",
         &[Feature::new("orders/create", "Create an order", "f1")],
+    )
+    .await
+    .unwrap();
+    coverage::link(
+        &mut conn,
+        id,
+        1,
+        "welcome",
+        &[Feature::new("orders/cancel", "Cancel an order", "c1")],
     )
     .await
     .unwrap();
@@ -488,14 +499,30 @@ async fn a_draft_is_discarded_with_its_links_and_the_next_is_opened_again(pool: 
     .await
     .unwrap();
     assert_eq!(links, 0);
+    assert_eq!(linked(&mut conn, id, 1).await, ["orders/cancel"]);
     assert!(matches!(
         courses::discard(&mut conn, id, 2).await,
         Err(Error::NoVersion { number: 2, .. })
     ));
 
-    // The next draft is number 2 again, copied from the first.
+    // The next draft is number 2 again, copied from the first, links and all.
     let again = courses::open_draft(&mut conn, id).await.unwrap();
     assert_eq!((again.number, again.content), (2, content("First")));
+    assert_eq!(linked(&mut conn, id, 2).await, ["orders/cancel"]);
+}
+
+/// The features the lesson `welcome` of a version is linked to.
+async fn linked(conn: &mut sqlx::PgConnection, id: CourseId, number: i32) -> Vec<String> {
+    coverage::lessons(conn, id, number)
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|lesson| lesson.lesson == "welcome")
+        .unwrap()
+        .features
+        .into_iter()
+        .map(|link| link.feature)
+        .collect()
 }
 
 #[sqlx::test]

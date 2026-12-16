@@ -12,7 +12,7 @@
 //! each a pool of [`Question`]s of which an attempt draws some. A version
 //! is a draft until it is published, and never changes once it is, so
 //! that whoever started it keeps exactly what they started; the next is
-//! opened as a draft copied from it.
+//! opened as a draft copied from it, and is published or discarded.
 //!
 //! What is written is checked first ([`Content::check`]), and a refusal
 //! names the part of what was sent, a stable code and the reason
