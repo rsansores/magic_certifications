@@ -729,6 +729,10 @@ fn what_the_crate_answers_is_what_the_schemas_say() {
     };
     let answered = [
         (
+            "CertificationCoursework",
+            serde_json::to_value(Coursework::from(&version)).unwrap(),
+        ),
+        (
             "CertificationVersion",
             serde_json::to_value(version).unwrap(),
         ),

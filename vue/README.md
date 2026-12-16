@@ -24,8 +24,9 @@ The core: no component and no framework.
 - **The types** of what the crate serializes — `Course`, `Version`,
   `VersionSummary`, `Content`, `Settings`, `Item` (a `Lesson` or a `Quiz`,
   told apart by `kind`), `Question`, `Choice`, `Address`, `Invalid` and
-  `InvalidCode`; and of a learner's: `Enrollment`, `Progress`,
-  `QuizProgress`, `Status`, `Score`, `Attempt`, `AskedQuestion`,
+  `InvalidCode`; and of a learner's: `Coursework` (a `Step` is a `Lesson`
+  or a `QuizOutline`), `Enrollment`, `Progress`, `QuizProgress`,
+  `QuizStanding`, `Status`, `Score`, `Attempt`, `AskedQuestion`,
   `AskedChoice`, `Answer`, `Outcome` and `Marked` — generated from the
   crate's own, so that a change on one side shows on the other.
 - **The bounds** the crate checks a version against (`LONGEST_TITLE`,

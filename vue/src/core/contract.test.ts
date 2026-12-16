@@ -7,6 +7,7 @@ import grades from './contract/fixtures/grades.js'
 import open from './contract/fixtures/open.js'
 import progress from './contract/fixtures/progress.js'
 import courses from './contract/fixtures/courses.js'
+import coursework from './contract/fixtures/coursework.js'
 import draft from './contract/fixtures/draft.js'
 import invalid from './contract/fixtures/invalid.js'
 import verdicts from './contract/fixtures/verdicts.js'
@@ -39,7 +40,7 @@ function moments(value: unknown, key = ''): [string, unknown][] {
 
 describe('what the crate serializes', () => {
   it('writes every moment as RFC 3339, which the package reads', () => {
-    const all = [address, attempt, claimed, courses, draft, open, progress, version, versions]
+    const all = [address, attempt, claimed, courses, coursework, draft, open, progress, version, versions]
     expect(moments(all).length).toBeGreaterThan(8)
     for (const [key, value] of moments(all))
       expect([key, parseMoment(String(value))]).not.toEqual([key, null])
@@ -111,6 +112,11 @@ describe('a learner', () => {
     for (const shown of [attempt, open, progress, claimed]) {
       expect(JSON.stringify(shown)).not.toContain('"correct":true')
     }
+    expect(JSON.stringify(coursework)).not.toContain('"correct"')
+    expect(coursework.syllabus.map((s) => [s.kind, s.key])).toEqual([
+      ['lesson', 'welcome'],
+      ['quiz', 'basics'],
+    ])
     for (const question of attempt.questions)
       for (const choice of question.choices) expect(Object.keys(choice)).toEqual(['key', 'text'])
     expect(attempt.outcome?.answers.map((m) => [m.question, m.right])).toEqual([

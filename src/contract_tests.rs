@@ -113,6 +113,7 @@ fn the_json_the_package_reads_is_the_contract() {
         }),
     );
     fixture("version", "Version", &first);
+    fixture("coursework", "Coursework", Coursework::from(&first));
     fixture("draft", "Version", &second);
     fixture("invalid", "Invalid", Content::new("").check().unwrap_err());
     fixture(

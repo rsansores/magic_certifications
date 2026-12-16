@@ -2,8 +2,9 @@
 //! only the name the storage gives it, and asks the storage for an address
 //! a player reads it at.
 
+use crate::learning::Coursework;
 use crate::limits::LONGEST_ADDRESS;
-use crate::model::Version;
+use crate::model::{Lesson, Version};
 use crate::Error;
 use serde::Serialize;
 use time::OffsetDateTime;
@@ -76,20 +77,39 @@ impl Address {
     }
 }
 
-/// The address of the video of the lesson `lesson` of `version`, from
-/// `videos`.
+/// What has lessons a player reads the videos of: a [`Version`], as its
+/// editor reads it, or a [`Coursework`], as its learner does.
+pub trait Lessons {
+    /// The lesson with the key `key`.
+    fn lesson(&self, key: &str) -> Option<&Lesson>;
+}
+
+impl Lessons for Version {
+    fn lesson(&self, key: &str) -> Option<&Lesson> {
+        Version::lesson(self, key)
+    }
+}
+
+impl Lessons for Coursework {
+    fn lesson(&self, key: &str) -> Option<&Lesson> {
+        Coursework::lesson(self, key)
+    }
+}
+
+/// The address of the video of the lesson `lesson` of `of` — a
+/// [`Version`] or a learner's [`Coursework`] — from `videos`.
 ///
 /// # Errors
 ///
-/// [`Error::NoLesson`] when the version has no such lesson; [`Error::Video`]
+/// [`Error::NoLesson`] when it has no such lesson; [`Error::Video`]
 /// when the storage gives no address, or one longer than
 /// [`LONGEST_ADDRESS`] characters.
 pub async fn address(
     videos: &dyn Videos,
-    version: &Version,
+    of: &(impl Lessons + Sync),
     lesson: &str,
 ) -> Result<Address, Error> {
-    let lesson = version
+    let lesson = of
         .lesson(lesson)
         .ok_or_else(|| Error::NoLesson(lesson.to_owned()))?;
     let address = videos.address(&lesson.video).await.map_err(Error::Video)?;

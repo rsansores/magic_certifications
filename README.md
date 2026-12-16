@@ -161,6 +161,7 @@ if progress.status == Status::Claimable {
 | a learner's enrollments           | `enrollments::of_learner`       | `Enrollment[]`                      |
 | where an enrollment stands        | `enrollments::progress`         | `Progress`                          |
 | the version it takes, its lessons | `enrollments::version`          | `Coursework`: no question, no answer |
+| play one of its lessons          | `address`, given the `Coursework` | `Address`                          |
 | start an attempt                  | `enrollments::start`            | `Attempt`, or `Invalid` (409 / 422) |
 | read an attempt, or all of them   | `enrollments::attempt`, `enrollments::attempts` | `Attempt`, `Attempt[]` |
 | submit an attempt                 | `enrollments::submit`           | `Attempt`, or `Invalid` (409 / 422) |
@@ -192,7 +193,9 @@ impl Videos for Bucket {
 ```
 
 `magic_certifications::address(&Bucket, &version, "welcome")` answers the
-address of the video of the lesson `welcome`.
+address of the video of the lesson `welcome`; a learner's `Coursework`
+serves as well as the `Version`, so playing a lesson never reads the
+questions.
 
 ## Requirements
 

@@ -4,8 +4,8 @@
 
 use magic_certifications::limits::LONGEST_ADDRESS;
 use magic_certifications::{
-    address, courses, schema, Address, Choice, Content, CourseId, Error, InvalidCode, Item, Lesson,
-    Question, Quiz, Videos,
+    address, courses, schema, Address, Choice, Content, CourseId, Coursework, Error, InvalidCode,
+    Item, Lesson, Question, Quiz, Videos,
 };
 use sqlx::PgPool;
 use time::OffsetDateTime;
@@ -503,6 +503,9 @@ async fn a_lesson_s_video_is_read_where_the_storage_says(pool: PgPool) {
         at.url,
         "https://cdn.example.com/videos/welcome.mp4?signature=x"
     );
+    // A learner plays it from what they read, without the questions.
+    let coursework = Coursework::from(&version);
+    assert_eq!(address(&Storage, &coursework, "welcome").await.unwrap(), at);
 
     // A quiz has no video, and neither has a key no lesson has.
     for key in ["basics", "nothing"] {

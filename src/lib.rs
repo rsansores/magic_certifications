@@ -95,7 +95,7 @@ pub use model::{
     Choice, Content, Course, CourseId, Item, Lesson, Question, Quiz, Settings, Version,
     VersionSummary,
 };
-pub use videos::{address, Address, Videos};
+pub use videos::{address, Address, Lessons, Videos};
 
 #[cfg(doctest)]
 #[doc = include_str!("../README.md")]
