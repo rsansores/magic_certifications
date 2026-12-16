@@ -4,8 +4,9 @@
 
 A course's only draft is discarded too.
 
-- **`courses::discard`** deletes a course's only draft, never published, as it deletes any other: the course is left with no version, and `not_published` is no longer one of its refusals. `courses::open_draft` on a course with no version opens version 1 again, empty (no title, summary or syllabus), for the application to save; `courses::versions` lists none for it, and `courses::course` gives it an empty title and neither a published version nor a draft. No schema step, and nothing in the API's signatures changes.
-- **`magic_certifications_vue`** 0.5.2: nothing changes but the version, which is the crate's.
+- **`courses::discard`** deletes a course's only draft, never published, as it deletes any other: the course is left with no version, and `not_published` is no longer one of its refusals. `courses::versions` lists none for it, and `courses::course` gives it an empty title and neither a published version nor a draft.
+- **`courses::open_first`** (new) opens version 1 of a course with no version again, with its content, checked as `courses::create` checks it; `draft_open` at `course` when the course has a version. `courses::open_draft` has nothing to copy on such a course and refuses it, `not_published` at `course`. No schema step.
+- **`magic_certifications_vue`** 0.5.2: nothing changes but the version, which is the crate's, and the doc comment of `Course.title`.
 
 ## 0.5.1 — 2026-12-16
 

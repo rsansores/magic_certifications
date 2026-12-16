@@ -222,12 +222,14 @@ pub(crate) async fn draft(
 /// Opens a draft of the course `id`: its next version, a copy of the
 /// newest published, its lessons linked to the features they covered
 /// there. A course with no version (its only draft [discarded](discard))
-/// opens version 1, empty: no title, no summary, no syllabus.
+/// has none to copy: [`open_first`] opens its version 1 again.
 ///
 /// # Errors
 ///
 /// [`Error::Refused`] with [`InvalidCode::DraftOpen`] at `course` when the
-/// course has a draft already; [`Error::NoCourse`]; [`Error::Database`].
+/// course has a draft already, or with [`InvalidCode::NotPublished`] at
+/// `course` when it has no version; [`Error::NoCourse`];
+/// [`Error::Database`].
 pub async fn open_draft(conn: &mut PgConnection, id: CourseId) -> Result<Version, Error> {
     let mut tx = conn.begin().await?;
     lock(&mut tx, id).await?;
@@ -249,7 +251,14 @@ pub async fn open_draft(conn: &mut PgConnection, id: CourseId) -> Result<Version
             .into());
         }
         Some((number, Json(content), false)) => (number + 1, content),
-        None => (1, Content::new("")),
+        None => {
+            return Err(Invalid::new(
+                "course",
+                InvalidCode::NotPublished,
+                "has no version to copy: open its first with its content",
+            )
+            .into());
+        }
     };
     let row: VersionRow = sqlx::query_as(
         "INSERT INTO magic_certifications.versions (course_id, number, content) \
@@ -272,6 +281,45 @@ pub async fn open_draft(conn: &mut PgConnection, id: CourseId) -> Result<Version
     .bind(number)
     .execute(&mut *tx)
     .await?;
+    tx.commit().await?;
+    Ok(version_of(row))
+}
+
+/// Opens version 1 of the course `id`, a draft, as `content`, when the
+/// course has no version: its only draft was [discarded](discard). It is
+/// linked to no feature.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when `content` does not [check](Content::check), or
+/// with [`InvalidCode::DraftOpen`] at `course` when the course has a
+/// version already (a draft is edited, a published version copied with
+/// [`open_draft`]); [`Error::NoCourse`]; [`Error::Database`].
+pub async fn open_first(
+    conn: &mut PgConnection,
+    id: CourseId,
+    content: &Content,
+) -> Result<Version, Error> {
+    content.check()?;
+    let mut tx = conn.begin().await?;
+    lock(&mut tx, id).await?;
+    let row: Option<VersionRow> = sqlx::query_as(
+        "INSERT INTO magic_certifications.versions (course_id, number, content) \
+         SELECT $1, 1, $2 WHERE NOT EXISTS \
+                (SELECT 1 FROM magic_certifications.versions WHERE course_id = $1) \
+         RETURNING course_id, number, content, created_at, published_at",
+    )
+    .bind(id.0)
+    .bind(Json(content))
+    .fetch_optional(&mut *tx)
+    .await?;
+    let row = row.ok_or_else(|| {
+        Invalid::new(
+            "course",
+            InvalidCode::DraftOpen,
+            "has a version already: edit its draft, or open a draft of it",
+        )
+    })?;
     tx.commit().await?;
     Ok(version_of(row))
 }
@@ -327,10 +375,11 @@ pub async fn save(
 
 /// Discards version `number` of the course `id`, a draft, and the features
 /// its lessons were linked to, as if it had never been opened: the next
-/// draft opened is the same number again, copied from the newest published.
-/// Answers the version as it was. A course's only version, never published,
-/// is discarded too: the course is left with no version, its title empty,
-/// until [`open_draft`] opens version 1 again. Since the number is used
+/// draft opened is the same number again, copied from the newest published
+/// when there is one. Answers the version as it was. A course's only
+/// version, never published, is discarded too: the course is left with no
+/// version, its title empty, until [`open_first`] opens version 1 again
+/// with its content. Since the number is used
 /// again, rows the application keys by version number beside the crate's
 /// (and the videos it stored for the draft's lessons) are its own to remove
 /// with it.

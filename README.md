@@ -36,7 +36,7 @@ version they started, whatever is published after it. The next version is
 opened as a draft copied from the newest published, one draft at a time,
 and a draft may be discarded instead: the next one opened takes its number
 again, and a course whose only draft was discarded opens version 1 again,
-empty.
+with its content.
 
 ```rust
 use magic_certifications::{Choice, Content, InvalidCode, Item, Lesson, Question, Quiz, Settings};

@@ -540,9 +540,21 @@ async fn a_course_s_only_draft_is_discarded_and_version_1_is_opened_again(pool: 
         Err(Error::NoVersion { number: 1, .. })
     ));
 
-    // Version 1 again, empty and linked to nothing, saved and published.
-    let again = courses::open_draft(&mut conn, id).await.unwrap();
-    assert_eq!((again.number, again.content), (1, Content::new("")));
+    // Nothing to copy: version 1 is opened again with its content, checked,
+    // and linked to nothing.
+    assert_eq!(
+        refused(courses::open_draft(&mut conn, id).await),
+        ("course".into(), InvalidCode::NotPublished)
+    );
+    assert_eq!(
+        refused(courses::open_first(&mut conn, id, &Content::new("")).await),
+        ("title".into(), InvalidCode::Empty)
+    );
+    assert!(courses::versions(&mut conn, id).await.unwrap().is_empty());
+    let again = courses::open_first(&mut conn, id, &content("Again"))
+        .await
+        .unwrap();
+    assert_eq!((again.number, again.content), (1, content("Again")));
     let links: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM magic_certifications.lesson_features WHERE course_id = $1",
     )
@@ -555,10 +567,15 @@ async fn a_course_s_only_draft_is_discarded_and_version_1_is_opened_again(pool: 
         refused(courses::open_draft(&mut conn, id).await),
         ("course".into(), InvalidCode::DraftOpen)
     );
-    courses::save(&mut conn, id, 1, &content("Again"))
-        .await
-        .unwrap();
+    assert_eq!(
+        refused(courses::open_first(&mut conn, id, &content("Third")).await),
+        ("course".into(), InvalidCode::DraftOpen)
+    );
     courses::publish(&mut conn, id, 1).await.unwrap();
+    assert_eq!(
+        refused(courses::open_first(&mut conn, id, &content("Third")).await),
+        ("course".into(), InvalidCode::DraftOpen)
+    );
     let course = courses::course(&mut conn, id).await.unwrap();
     assert_eq!(
         (course.title.as_str(), course.published, course.draft),
