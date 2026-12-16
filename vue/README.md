@@ -27,8 +27,10 @@ The core: no component and no framework.
   `InvalidCode`; and of a learner's: `Coursework` (a `Step` is a `Lesson`
   or a `QuizOutline`), `Enrollment`, `Progress`, `QuizProgress`,
   `QuizStanding`, `Status`, `Score`, `Attempt`, `AskedQuestion`,
-  `AskedChoice`, `Answer`, `Outcome` and `Marked` — generated from the
-  crate's own, so that a change on one side shows on the other.
+  `AskedChoice`, `Answer`, `Outcome` and `Marked`; and of a certificate's:
+  `Certificate`, `CertificateNumber`, `Validity`, and the public registry's
+  `Listing`, `Listed` and `Verification` — generated from the crate's own,
+  so that a change on one side shows on the other.
 - **The bounds** the crate checks a version against (`LONGEST_TITLE`,
   `MOST_QUESTIONS`, …), its `DEFAULT_SETTINGS`, and `INVALID_CODES`, every
   code a refusal has.
@@ -42,6 +44,12 @@ The core: no component and no framework.
   `reaches(grade, passing)` — unrounded — and `shownGrade(grade)`, with one
   decimal: 79.96 is shown as 80.0, and does not reach 80. `percent(score)`,
   `bestOf(scores)`, and `canStart(quiz, status)`.
+- **The certificate**, read as the crate reads it: `parseNumber(text)`, the
+  number a person typed — in any case, spaces and dashes anywhere, `I` and
+  `L` as `1`, `O` as `0` — as `7KQ-2M9-XA0`, or `null` when its check fails;
+  `validityOf(certificate, today)`, `valid` to its last day, `expired` from
+  the next, `revoked` whatever the day; and `expiryOf(issuedOn, months)`.
+  Days are `YYYY-MM-DD`.
 - `newContent(title)`, `isPublished(version)`, `lessonsOf(content)`,
   `quizzesOf(content)` and `parseMoment(text)`.
 

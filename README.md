@@ -10,11 +10,11 @@ PostgreSQL database, served from your own handlers, and read by a Vue
 package without a look of its own
 ([`magic_certifications_vue`](vue/README.md)).
 
-These releases hold the course itself, and the learners who take it:
-their enrollment, their attempts and their grade. The certificate and its
-public registry, the Vue package's composables and views, and the coverage
-of an application's features by its lessons come in the releases after
-them ([CHANGELOG](CHANGELOG.md)).
+These releases hold the course itself, the learners who take it — their
+enrollment, their attempts and their grade — and the certificate they
+claim, with its public registry. The Vue package's composables and views,
+and the coverage of an application's features by its lessons, come in the
+releases after them ([CHANGELOG](CHANGELOG.md)).
 
 ## A course, version by version
 
@@ -149,7 +149,10 @@ println!("{} of {}", graded.outcome.unwrap().score.correct, attempt.questions.le
 
 let progress = enrollments::progress(&mut conn, enrolled.id).await?;
 if progress.status == Status::Claimable {
-    enrollments::claim(&mut conn, enrolled.id).await?;
+    let today = time::OffsetDateTime::now_utc().date();
+    let certificate =
+        magic_certifications::certificates::claim(&mut conn, enrolled.id, "Ana Pérez", today, &mut random).await?;
+    println!("certificate {}", certificate.number);
 }
 # Ok(())
 # }
@@ -165,10 +168,83 @@ if progress.status == Status::Claimable {
 | start an attempt                  | `enrollments::start`            | `Attempt`, or `Invalid` (409 / 422) |
 | read an attempt, or all of them   | `enrollments::attempt`, `enrollments::attempts` | `Attempt`, `Attempt[]` |
 | submit an attempt                 | `enrollments::submit`           | `Attempt`, or `Invalid` (409 / 422) |
-| claim the certificate             | `enrollments::claim`            | `Progress`, or `Invalid` (409)      |
+| claim the certificate             | `certificates::claim` ([below](#the-certificate-and-its-public-registry)) | `Certificate`, or `Invalid` (409 / 422) |
 
 The grade is worked out with no database too, in
 [`grading`](src/grading.rs), and by the Vue package alike.
+
+## The certificate and its public registry
+
+A learner whose final grade certifies **claims** the certificate once:
+`certificates::claim` freezes the grade and issues a `Certificate` to the
+name they confirm, numbered with a number never issued before, valid from
+the day your application says it is for the version's months
+(`valid_for_months`, 36 by default) — to the same day of the month, or that
+month's last when it is shorter. It is valid on that last day, and expired
+from the next. Claimed again, it answers the same certificate. It belongs
+to its holder: nothing of the crate takes it away but a revocation.
+
+A **number** is nine of `0`–`9` and `A`–`Z` but `I`, `L`, `O` and `U`, in
+three groups of three: `7KQ-2M9-XA0`. The eight first are drawn at random —
+from your source of random numbers, as an attempt's questions are — and the
+last checks them (Luhn mod 32), so that a character typed wrong, or two next
+to each other swapped, is told apart from a number never issued.
+`CertificateNumber::parse` reads one as a person types it: in any case,
+with spaces and dashes anywhere, `I` and `L` as `1` and `O` as `0`. Write it
+after a prefix of your own if you like (`ACME-7KQ-2M9-XA0`); take the prefix
+off before you parse it.
+
+The holder is **listed** in the public registry only once they agree, and
+leaves it when they withdraw (`certificates::list`). Your staff correct the
+name (`certificates::rename`) and **revoke** a certificate with a reason
+(`certificates::revoke`): revoked, it never changes again, is never listed,
+and its number is never issued again. Who may do which is your
+application's to say.
+
+The **registry** is two reads that take no identity, for a page anyone
+opens, and neither shows a grade:
+
+- `registry::listed` — the certificates valid on the day, whose holder
+  agreed, ordered by name: a page of at most `limits::MOST_LISTED`, searched
+  by a text the holder's name holds, ignoring case and accents, or by a
+  number; and how many there are in all. An expired certificate leaves it
+  from the day after it expires.
+- `registry::verify` — what a number is: `valid`, `expired` or `revoked`,
+  the course and the days it is valid between, and the holder's name only
+  when they agreed and it is not revoked.
+
+```rust,no_run
+use magic_certifications::{certificates, registry, Search, Validity};
+use time::macros::date;
+
+# async fn run(pool: sqlx::PgPool, certificate: magic_certifications::CertificateId) -> Result<(), magic_certifications::Error> {
+let mut conn = pool.acquire().await?;
+let today = date!(2026-12-15);
+certificates::list(&mut conn, certificate, true).await?;
+
+let page = registry::listed(&mut conn, &Search::new("perez").page(0, 20), today).await?;
+for listing in &page.listings {
+    println!("{} {}", listing.number, listing.holder);
+}
+let verified = registry::verify(&mut conn, "7kq 2m9 xa0", today).await?;
+assert_eq!(verified.validity, Validity::Valid);
+# Ok(())
+# }
+```
+
+| A handler of yours                | calls                           | and answers                         |
+| --------------------------------- | ------------------------------- | ----------------------------------- |
+| claim the certificate             | `certificates::claim`           | `Certificate`, or `Invalid` (409 / 422) |
+| a learner's certificates          | `certificates::of_learner`      | `Certificate[]`                     |
+| an enrollment's certificate       | `certificates::issued`          | `Certificate`, or none              |
+| one certificate                   | `certificates::certificate`, `certificates::numbered` | `Certificate`  |
+| agree to be listed, or withdraw   | `certificates::list`            | `Certificate`, or `Invalid` (409)   |
+| correct the holder's name         | `certificates::rename`          | `Certificate`, or `Invalid` (409 / 422) |
+| revoke it                         | `certificates::revoke`          | `Certificate`, or `Invalid` (409 / 422) |
+| the public registry's page        | `registry::listed`              | `Listed`, or `Invalid` (422)        |
+| verify a number, publicly         | `registry::verify`              | `Verification`, `Invalid` (422), or none (404) |
+
+The document a holder downloads is yours to draw, from the `Certificate`.
 
 ## Videos
 

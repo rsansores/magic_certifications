@@ -22,5 +22,13 @@ export const MOST_ATTEMPTS = 10
 export const MOST_VALID_MONTHS = 120
 /** The longest identifier of a learner, in characters. */
 export const LONGEST_LEARNER = 255
+/** The longest name of a certificate's holder, in characters. */
+export const LONGEST_HOLDER = 255
+/** The longest reason a certificate is revoked for, in characters. */
+export const LONGEST_REASON = 1000
+/** The longest text the public registry is searched for, in characters. */
+export const LONGEST_SEARCH = 255
+/** The most certificates a page of the public registry lists. */
+export const MOST_LISTED = 100
 /** The settings of a version that sets none. */
 export const DEFAULT_SETTINGS = { passing_grade: 80, attempts: 3, valid_for_months: 36 } as const

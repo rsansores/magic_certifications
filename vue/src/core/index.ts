@@ -14,6 +14,10 @@ export {
   MOST_ATTEMPTS,
   MOST_VALID_MONTHS,
   LONGEST_LEARNER,
+  LONGEST_HOLDER,
+  LONGEST_REASON,
+  LONGEST_SEARCH,
+  MOST_LISTED,
   DEFAULT_SETTINGS,
 } from './contract/limits.js'
 export { INVALID_CODES } from './contract/codes.js'
@@ -30,3 +34,4 @@ export {
   statusOf,
   canStart,
 } from './grade.js'
+export { parseNumber, validityOf, expiryOf } from './certificate.js'

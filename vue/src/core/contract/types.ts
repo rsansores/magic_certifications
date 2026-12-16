@@ -327,7 +327,7 @@ reason: string, };
  * What is wrong with a part of a write, as a code a front end words in
  * its language.
  */
-export type InvalidCode = "empty" | "too_long" | "character" | "too_many" | "too_few" | "out_of_range" | "key" | "duplicate_key" | "no_correct_choice" | "single_choice" | "draws" | "no_quiz" | "published" | "draft_open" | "not_published" | "honor_code" | "attempts_spent" | "attempt_open" | "submitted" | "claimed" | "failed" | "below_passing" | "not_asked" | "no_choice";
+export type InvalidCode = "empty" | "too_long" | "character" | "too_many" | "too_few" | "out_of_range" | "key" | "duplicate_key" | "no_correct_choice" | "single_choice" | "draws" | "no_quiz" | "published" | "draft_open" | "not_published" | "honor_code" | "attempts_spent" | "attempt_open" | "submitted" | "claimed" | "failed" | "below_passing" | "not_asked" | "no_choice" | "number" | "revoked";
 
 /**
  * An enrollment, as the application names it.
@@ -665,3 +665,171 @@ description: string,
  * How many questions an attempt asks.
  */
 draws: number, };
+
+/**
+ * A certificate, as the application names it.
+ */
+export type CertificateId = number;
+
+/**
+ * The number of a certificate, unique and never issued again: nine
+ * characters of `0`–`9` and `A`–`Z` but `I`, `L`, `O` and `U`, written in
+ * three groups of three, `7KQ-2M9-XA0`. The eight first are drawn at
+ * random; the last checks them (Luhn mod 32), so that a character typed
+ * wrong, or two next to each other swapped, is told apart from a number
+ * that is not issued. An application may write it after a prefix of its
+ * own, which it takes off before it parses one.
+ *
+ * ```
+ * use magic_certifications::CertificateNumber;
+ *
+ * let number = CertificateNumber::parse("7kq 2m9 xa").unwrap_err();
+ * assert_eq!(number.part(), "number");
+ * let mut first = |_bound: usize| 0;
+ * let drawn = CertificateNumber::draw(&mut first);
+ * assert_eq!(drawn.as_str(), "000-000-000");
+ * // Read as it is typed: lowercase, spaces, and O for 0.
+ * assert_eq!(CertificateNumber::parse(" ooo 000-ooo ").unwrap(), drawn);
+ * ```
+ */
+export type CertificateNumber = string;
+
+/**
+ * A certificate: issued to the holder of an enrollment that certified,
+ * theirs whatever happens to who paid for it, valid for the course's
+ * months, and in the public registry only while its holder agrees.
+ */
+export type Certificate = { 
+/**
+ * The certificate.
+ */
+id: CertificateId, 
+/**
+ * Its number, unique and never issued again.
+ */
+number: CertificateNumber, 
+/**
+ * The enrollment that certified.
+ */
+enrollment: EnrollmentId, 
+/**
+ * Who holds it, as the application names them: the enrollment's
+ * learner.
+ */
+learner: string, 
+/**
+ * The holder's name, as it is printed.
+ */
+holder: string, 
+/**
+ * The course.
+ */
+course: CourseId, 
+/**
+ * The number of the version the enrollment took.
+ */
+version: number, 
+/**
+ * The title of the course, as that version has it.
+ */
+title: string, 
+/**
+ * The final grade it certified with, with one decimal.
+ */
+grade: number, 
+/**
+ * The day it was issued.
+ */
+issued_on: string, 
+/**
+ * The last day it is valid.
+ */
+expires_on: string, 
+/**
+ * When its holder agreed to be listed in the public registry; none
+ * while they do not.
+ */
+listed_at: string | null, 
+/**
+ * When it was revoked; none while it is not.
+ */
+revoked_at: string | null, 
+/**
+ * Why it was revoked; none while it is not.
+ */
+revocation: string | null, };
+
+/**
+ * Whether a certificate is valid, on a day.
+ */
+export type Validity = "valid" | "expired" | "revoked";
+
+/**
+ * A certificate as the public registry lists it: valid, and its holder
+ * agreed.
+ */
+export type Listing = { 
+/**
+ * Its number.
+ */
+number: CertificateNumber, 
+/**
+ * The holder's name.
+ */
+holder: string, 
+/**
+ * The title of the course.
+ */
+title: string, 
+/**
+ * The day it was issued.
+ */
+issued_on: string, 
+/**
+ * The last day it is valid.
+ */
+expires_on: string, };
+
+/**
+ * A page of the public registry, and how many it lists in all.
+ */
+export type Listed = { 
+/**
+ * The certificates of the page.
+ */
+listings: Array<Listing>, 
+/**
+ * How many match the search, on every page.
+ */
+total: number, };
+
+/**
+ * What the public registry answers for a number: whether it is valid, and
+ * its holder's name only when they agreed to be listed.
+ */
+export type Verification = { 
+/**
+ * Its number.
+ */
+number: CertificateNumber, 
+/**
+ * Whether it is valid on the day it is read.
+ */
+validity: Validity, 
+/**
+ * The title of the course.
+ */
+title: string, 
+/**
+ * The day it was issued.
+ */
+issued_on: string, 
+/**
+ * The last day it is valid.
+ */
+expires_on: string, 
+/**
+ * The holder's name, when they agreed to be listed and it is not
+ * revoked; none otherwise.
+ */
+holder: string | null, };

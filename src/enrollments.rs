@@ -320,7 +320,9 @@ pub async fn submit(
 
 /// Claims the certificate of the enrollment `id`, whose final grade
 /// certifies: from now on the grade no longer moves, and no attempt is
-/// started nor submitted.
+/// started nor submitted. It issues no certificate:
+/// [`certificates::claim`](crate::certificates::claim) claims and issues it
+/// at once, and issues it for an enrollment claimed here.
 ///
 /// # Errors
 ///
@@ -330,34 +332,26 @@ pub async fn submit(
 pub async fn claim(conn: &mut PgConnection, id: EnrollmentId) -> Result<Progress, Error> {
     let mut tx = conn.begin().await?;
     let mut state = State::read(&mut tx, id, true).await?;
-    let progress = state.progress();
-    match progress.status {
-        Status::Claimable => {}
-        Status::Claimed => return Err(claimed().into()),
-        _ => {
-            return Err(Invalid::new(
-                "enrollment",
-                InvalidCode::BelowPassing,
-                format!(
-                    "has a grade that does not reach {}, the grade that certifies",
-                    state.version.content.settings.passing_grade
-                ),
-            )
-            .into())
-        }
+    if state.enrollment.claimed_at.is_some() {
+        return Err(claimed().into());
     }
-    let row: EnrollmentRow = sqlx::query_as(
-        "UPDATE magic_certifications.enrollments SET claimed_at = now(), grade = $2 \
-          WHERE id = $1 \
-         RETURNING id, course_id, number, learner, enrolled_at, claimed_at, grade",
-    )
-    .bind(id.0)
-    .bind(progress.grade.value())
-    .fetch_one(&mut *tx)
-    .await?;
+    state.freeze(&mut tx).await?;
     tx.commit().await?;
-    state.enrollment = enrollment_of(row);
     Ok(state.progress())
+}
+
+/// The enrollment `id`, its certificate claimed now when it was not, and
+/// the version it took: in the caller's transaction, the enrollment locked
+/// until it ends.
+pub(crate) async fn claimed_in(
+    conn: &mut PgConnection,
+    id: EnrollmentId,
+) -> Result<(Enrollment, Version), Error> {
+    let mut state = State::read(conn, id, true).await?;
+    if state.enrollment.claimed_at.is_none() {
+        state.freeze(conn).await?;
+    }
+    Ok((state.enrollment, state.version))
 }
 
 fn claimed() -> Invalid {
@@ -406,6 +400,34 @@ impl State {
             version,
             attempts,
         })
+    }
+
+    /// Claims the certificate of an enrollment read locked and not claimed
+    /// yet, at its grade, which no longer moves.
+    async fn freeze(&mut self, conn: &mut PgConnection) -> Result<(), Error> {
+        let progress = self.progress();
+        if progress.status != Status::Claimable {
+            return Err(Invalid::new(
+                "enrollment",
+                InvalidCode::BelowPassing,
+                format!(
+                    "has a grade that does not reach {}, the grade that certifies",
+                    self.version.content.settings.passing_grade
+                ),
+            )
+            .into());
+        }
+        let row: EnrollmentRow = sqlx::query_as(
+            "UPDATE magic_certifications.enrollments SET claimed_at = now(), grade = $2 \
+              WHERE id = $1 \
+             RETURNING id, course_id, number, learner, enrolled_at, claimed_at, grade",
+        )
+        .bind(self.enrollment.id.0)
+        .bind(progress.grade.value())
+        .fetch_one(&mut *conn)
+        .await?;
+        self.enrollment = enrollment_of(row);
+        Ok(())
     }
 
     fn quizzes(&self) -> impl Iterator<Item = &Quiz> {

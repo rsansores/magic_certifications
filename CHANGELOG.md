@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0 — unreleased
+
+The certificate and its public registry.
+
+- **`certificates`**: `claim` an enrollment's certificate, which freezes the grade as `enrollments::claim` does and issues a **`Certificate`** — a **`CertificateNumber`** never issued before, drawn by the application's **`Random`**, the holder's name as they confirm it (at most `limits::LONGEST_HOLDER` characters), the course's title, the grade, and the day issued, which the application gives, and the last day valid, the version's `valid_for_months` later (**`expiry`**). Claimed again, it answers the same certificate; an enrollment claimed with `enrollments::claim` is issued its certificate here. `issued`, `certificate`, `numbered` and `of_learner` read them; `list` puts it in the public registry once its holder agrees, or takes it off; `rename` corrects the name; `revoke` revokes it for a reason (at most `limits::LONGEST_REASON` characters), after which it never changes again. `Certificate::validity(today)` is a **`Validity`**: `valid` to its last day, `expired` from the next, `revoked` whatever the day.
+- **`CertificateNumber`**: nine of `0`–`9` and `A`–`Z` but `I`, `L`, `O` and `U`, written `7KQ-2M9-XA0`, the last checking the eight drawn (Luhn mod 32); `parse` reads one as a person types it — any case, spaces and dashes anywhere, `I` and `L` as `1`, `O` as `0`. In JSON a string, refused when it is not one.
+- **`registry`**, two reads that take no identity and never show a grade: `listed`, a page (**`Search`**, at most `limits::MOST_LISTED`) of the certificates valid on the day whose holder agreed, searched by name ignoring case and accents (at most `limits::LONGEST_SEARCH` characters) or by number, ordered by name, as **`Listed`** — its **`Listing`**s and how many in all; and `verify`, what a number is, as a **`Verification`**: its validity, the course, its days, and the holder's name only when they agreed and it is not revoked.
+- **`InvalidCode`**: `number` and `revoked`. **`Error`**: `NoCertificate`, `NoNumber` and `NumbersSpent` (every number drawn was issued already: the application's random numbers repeat themselves).
+- **Schema version 3** (`sql/postgres/3.sql`): the table `certificates`, every column commented, its number unique; a certificate is never deleted nor truncated, and a revoked one never updated, whoever writes (SQLSTATE `MCP02`). An application whose own migrations install the schema runs `schema::migration(3)` in a new one.
+- With `utoipa`: the schemas of each new type, named `Certification…`, described and bounded; a day is a string of format `date`.
+- **`magic_certifications_vue`** 0.3.0, `/core`: the new types, the new bounds and codes, generated from the crate's; `parseNumber`, `validityOf` and `expiryOf`, which read a number, a validity and an expiry as the crate does, held to it by the crate's fixtures.
+- New dependency: `unicode-normalization` 0.1, already in the tree through `sqlx`.
+
 ## 0.2.0 — 2026-12-16
 
 Learners: an enrollment, attempts and the grade.

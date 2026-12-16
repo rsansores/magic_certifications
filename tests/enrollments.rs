@@ -119,7 +119,12 @@ async fn a_database_of_the_first_version_takes_the_second_step_alone(pool: PgPoo
         .execute(&mut *conn)
         .await
         .unwrap();
-    schema::verify(&mut conn).await.unwrap();
+    let version: i32 =
+        sqlx::query_scalar("SELECT version FROM magic_certifications.version WHERE id = 1")
+            .fetch_one(&mut *conn)
+            .await
+            .unwrap();
+    assert_eq!(version, 2);
     let id = enrollments::enroll(&mut conn, course, "ana")
         .await
         .unwrap()

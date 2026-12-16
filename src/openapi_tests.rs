@@ -35,6 +35,9 @@ fn document() -> (Map<String, Value>, BTreeSet<String>) {
     add::<Progress>(&mut schemas);
     add::<Attempt>(&mut schemas);
     add::<Coursework>(&mut schemas);
+    add::<Certificate>(&mut schemas);
+    add::<Listed>(&mut schemas);
+    add::<Verification>(&mut schemas);
     let all = schemas
         .into_iter()
         .map(|(name, schema)| (name, serde_json::to_value(schema).unwrap()))
@@ -195,6 +198,9 @@ fn every_schema_owes_a_stranger_its_contract() {
             "CertificationAskedQuestion",
             "CertificationAttempt",
             "CertificationAttemptId",
+            "CertificationCertificate",
+            "CertificationCertificateId",
+            "CertificationCertificateNumber",
             "CertificationChoice",
             "CertificationChoiceKey",
             "CertificationContent",
@@ -208,6 +214,8 @@ fn every_schema_owes_a_stranger_its_contract() {
             "CertificationItem",
             "CertificationLessonItem",
             "CertificationLessonStep",
+            "CertificationListed",
+            "CertificationListing",
             "CertificationMarked",
             "CertificationOutcome",
             "CertificationProgress",
@@ -219,6 +227,8 @@ fn every_schema_owes_a_stranger_its_contract() {
             "CertificationSettings",
             "CertificationStatus",
             "CertificationStep",
+            "CertificationValidity",
+            "CertificationVerification",
             "CertificationVersion",
             "CertificationVersionSummary",
             "CertificationVideoAddress",
@@ -385,6 +395,26 @@ fn the_schemas_bound_what_the_crate_bounds() {
     ));
     cases.extend(key("CertificationMarked.question"));
     cases.push(("CertificationMarked.choices", "maxItems", n(MOST_CHOICES)));
+    cases.extend(text("CertificationCertificate.learner", 1, LONGEST_LEARNER));
+    cases.extend(text("CertificationCertificate.holder", 1, LONGEST_HOLDER));
+    cases.push(("CertificationCertificate.version", "minimum", 1));
+    cases.extend(title("CertificationCertificate.title"));
+    cases.extend(grade("CertificationCertificate.grade"));
+    cases.extend(text(
+        "CertificationCertificate.revocation",
+        1,
+        LONGEST_REASON,
+    ));
+    cases.extend(text("CertificationListing.holder", 1, LONGEST_HOLDER));
+    cases.extend(title("CertificationListing.title"));
+    cases.push((
+        "CertificationListed.listings",
+        "maxItems",
+        MOST_LISTED.into(),
+    ));
+    cases.push(("CertificationListed.total", "minimum", 0));
+    cases.extend(title("CertificationVerification.title"));
+    cases.extend(text("CertificationVerification.holder", 1, LONGEST_HOLDER));
     let expected: BTreeMap<(String, String), u64> = cases
         .into_iter()
         .map(|(at, keyword, value)| ((at.to_owned(), keyword.to_owned()), value))
@@ -764,6 +794,23 @@ fn what_the_crate_answers_is_what_the_schemas_say() {
         answered.push((
             "CertificationAttempt",
             serde_json::to_value(attempt).unwrap(),
+        ));
+    }
+    let (certificate, listed, verifications) = crate::contract_tests::certificates();
+    let mut revoked = certificate.clone();
+    revoked.revoked_at = Some(at);
+    revoked.revocation = Some("Issued by mistake".into());
+    for certificate in [certificate, revoked] {
+        answered.push((
+            "CertificationCertificate",
+            serde_json::to_value(certificate).unwrap(),
+        ));
+    }
+    answered.push(("CertificationListed", serde_json::to_value(listed).unwrap()));
+    for verification in verifications {
+        answered.push((
+            "CertificationVerification",
+            serde_json::to_value(verification).unwrap(),
         ));
     }
     for (name, json) in answered {

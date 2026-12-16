@@ -397,8 +397,13 @@ pub struct Marked {
     pub right: bool,
 }
 
-/// Where an attempt's draw comes from: the application's source of random
-/// numbers, so that a test fixes it. A closure is one.
+/// Where an attempt's draw and a certificate's number come from: the
+/// application's source of random numbers, so that a test fixes it. A
+/// closure is one. A certificate's number is all [`registry::verify`] asks,
+/// so outside tests draw it from a cryptographically secure source, one
+/// nobody can predict.
+///
+/// [`registry::verify`]: crate::registry::verify
 ///
 /// ```
 /// use magic_certifications::Random;

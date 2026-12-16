@@ -28,6 +28,8 @@ serde = { version = "1", features = ["derive"] }
 sqlx = { version = "0.8", default-features = false, features = ["postgres", "time", "json"] }
 thiserror = "2"
 time = { version = "0.3", default-features = false, features = ["std", "serde", "formatting", "parsing"] }
+# Folds accents out of the names the public registry is searched by.
+unicode-normalization = "0.1"
 utoipa = { version = "5", optional = true, features = ["time"] }
 
 [dev-dependencies]
