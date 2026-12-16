@@ -541,3 +541,54 @@ async fn a_database_of_the_second_version_takes_the_third_step_alone(pool: PgPoo
         .unwrap();
     assert_eq!(issued.enrollment, id);
 }
+
+#[sqlx::test]
+async fn a_certificate_is_never_deleted_nor_changed_once_revoked_whoever_writes(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let course = course(&mut conn).await;
+    let kept = issue(&mut conn, course, "ana", "Ana", 1).await;
+    let revoked = issue(&mut conn, course, "ben", "Ben", 2).await;
+    certificates::revoke(&mut conn, revoked.id, "Cheated")
+        .await
+        .unwrap();
+    let code = |result: Result<sqlx::postgres::PgQueryResult, sqlx::Error>| {
+        result
+            .unwrap_err()
+            .as_database_error()
+            .unwrap()
+            .code()
+            .map(|c| c.into_owned())
+    };
+
+    for statement in [
+        "DELETE FROM magic_certifications.certificates WHERE id = $1",
+        "UPDATE magic_certifications.certificates SET listed_at = now() WHERE id = $1",
+    ] {
+        let refused = sqlx::query(statement)
+            .bind(revoked.id.0)
+            .execute(&mut *conn)
+            .await;
+        assert_eq!(code(refused).as_deref(), Some("MCP02"), "{statement}");
+    }
+    let deleted = sqlx::query("DELETE FROM magic_certifications.certificates WHERE id = $1")
+        .bind(kept.id.0)
+        .execute(&mut *conn)
+        .await;
+    assert_eq!(code(deleted).as_deref(), Some("MCP02"));
+    let truncated = sqlx::query("TRUNCATE magic_certifications.certificates CASCADE")
+        .execute(&mut *conn)
+        .await;
+    assert_eq!(code(truncated).as_deref(), Some("MCP02"));
+
+    // A number of the right form whose check character is wrong, written by
+    // anything else, is read as it is.
+    sqlx::query(
+        "UPDATE magic_certifications.certificates SET number = '000-000-001' WHERE id = $1",
+    )
+    .bind(kept.id.0)
+    .execute(&mut *conn)
+    .await
+    .unwrap();
+    let read = certificates::certificate(&mut conn, kept.id).await.unwrap();
+    assert_eq!(read.number.as_str(), "000-000-001");
+}

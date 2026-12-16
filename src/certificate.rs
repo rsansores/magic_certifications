@@ -114,6 +114,13 @@ impl CertificateNumber {
         &self.0
     }
 
+    /// The number as the database holds it, written by the crate: its form
+    /// is the table's to check, so a row written by anything else reads as
+    /// it is rather than failing the read.
+    pub(crate) fn stored(text: String) -> Self {
+        Self(text)
+    }
+
     fn of(digits: &[usize]) -> Self {
         let mut text = String::with_capacity(11);
         for (i, d) in digits.iter().enumerate() {

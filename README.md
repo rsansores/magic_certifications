@@ -242,7 +242,7 @@ assert_eq!(verified.validity, Validity::Valid);
 | correct the holder's name         | `certificates::rename`          | `Certificate`, or `Invalid` (409 / 422) |
 | revoke it                         | `certificates::revoke`          | `Certificate`, or `Invalid` (409 / 422) |
 | the public registry's page        | `registry::listed`              | `Listed`, or `Invalid` (422)        |
-| verify a number, publicly         | `registry::verify`              | `Verification`, or `Invalid` (422)  |
+| verify a number, publicly         | `registry::verify`              | `Verification`, `Invalid` (422), or none (404) |
 
 The document a holder downloads is yours to draw, from the `Certificate`.
 

@@ -72,7 +72,7 @@ fn certificate_of(
 ) -> Certificate {
     Certificate {
         id: CertificateId(id),
-        number: CertificateNumber::parse(&number).expect("a number the database checked"),
+        number: CertificateNumber::stored(number),
         enrollment: EnrollmentId(enrollment),
         learner,
         holder,

@@ -24,6 +24,13 @@ use time::{Date, OffsetDateTime};
 /// ignoring case and accents, or whose number it is; ordered by name, then
 /// number; and how many there are in all.
 ///
+/// A number is matched exactly; a name, anywhere in it, so a search reads
+/// every certificate listed once — the total and the page in one
+/// statement. A registry large enough for that to matter can add, in its
+/// own migration, a trigram index on the folded name:
+/// `CREATE INDEX ON magic_certifications.certificates USING gin (search gin_trgm_ops)`
+/// (`pg_trgm`).
+///
 /// # Errors
 ///
 /// [`Error::Refused`] at `search` when its text is longer than
@@ -54,19 +61,20 @@ pub async fn listed(
     let number = CertificateNumber::parse(&search.text)
         .ok()
         .map(String::from);
-    const MATCHES: &str = "FROM magic_certifications.certificates \
-                           WHERE listed_at IS NOT NULL AND revoked_at IS NULL \
-                             AND expires_on >= $1 AND (search LIKE $2 OR number = $3)";
-    let total: i64 = sqlx::query_scalar(&format!("SELECT count(*) {MATCHES}"))
-        .bind(today)
-        .bind(&pattern)
-        .bind(&number)
-        .fetch_one(&mut *conn)
-        .await?;
-    let rows: Vec<(String, String, String, Date, Date)> = sqlx::query_as(&format!(
-        "SELECT number, holder, title, issued_on, expires_on {MATCHES} \
-         ORDER BY search, number LIMIT $4 OFFSET $5"
-    ))
+    // One statement, one scan: the total, and the page beside it (none past
+    // the last page).
+    let rows: Vec<ListedRow> = sqlx::query_as(
+        "WITH matches AS ( \
+             SELECT number, holder, title, issued_on, expires_on, search \
+             FROM magic_certifications.certificates \
+             WHERE listed_at IS NOT NULL AND revoked_at IS NULL \
+               AND expires_on >= $1 AND (search LIKE $2 OR number = $3)) \
+         SELECT total.n, page.number, page.holder, page.title, page.issued_on, page.expires_on \
+         FROM (SELECT count(*) AS n FROM matches) total \
+         LEFT JOIN LATERAL (SELECT * FROM matches ORDER BY search, number LIMIT $4 OFFSET $5) page \
+           ON true \
+         ORDER BY page.search, page.number",
+    )
     .bind(today)
     .bind(&pattern)
     .bind(&number)
@@ -74,20 +82,34 @@ pub async fn listed(
     .bind(i64::from(search.offset))
     .fetch_all(&mut *conn)
     .await?;
+    let total = rows.first().map_or(0, |row| row.0);
     Ok(Listed {
         listings: rows
             .into_iter()
-            .map(|(number, holder, title, issued_on, expires_on)| Listing {
-                number: CertificateNumber::parse(&number).expect("a number the database checked"),
-                holder,
-                title,
-                issued_on,
-                expires_on,
+            .filter_map(|(_, number, holder, title, issued_on, expires_on)| {
+                Some(Listing {
+                    number: CertificateNumber::stored(number?),
+                    holder: holder?,
+                    title: title?,
+                    issued_on: issued_on?,
+                    expires_on: expires_on?,
+                })
             })
             .collect(),
         total: u64::try_from(total).unwrap_or_default(),
     })
 }
+
+/// How many the registry lists in all, and one of the page, if any:
+/// number, holder, title and days.
+type ListedRow = (
+    i64,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+    Option<Date>,
+    Option<Date>,
+);
 
 /// A certificate's holder, title, days, and when it was listed and revoked.
 type VerifiedRow = (

@@ -286,6 +286,8 @@ fn the_json_of_a_certificate_is_the_contract() {
         "7KQ-2M9-XAU",
         "ß7KQ-2M9-XA0",
         "７KQ-2M9-XA0",
+        "7KQ\u{85}2M9 XA0",
+        "\u{feff}7KQ-2M9-XA0",
         "",
     ];
     let numbers: Vec<_> = typed

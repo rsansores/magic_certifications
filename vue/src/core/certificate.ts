@@ -23,12 +23,12 @@ function checkDigit(digits: readonly number[]): number {
  * The number `text` is, as a person types it — in any case, with spaces and dashes
  * anywhere, I and L read as 1 and O as 0 — written as the crate writes it,
  * `7KQ-2M9-XA0`; null when it is not nine such characters whose last checks the others.
- * A prefix of the application's is taken off first.
+ * A prefix of the application's is not read: take it off first, as the crate asks.
  */
 export function parseNumber(text: string): CertificateNumber | null {
   const digits: number[] = []
   for (const typed of text) {
-    if (typed === '-' || /\s/u.test(typed)) continue
+    if (typed === '-' || /\p{White_Space}/u.test(typed)) continue
     // ASCII letters only, as the crate: no other letter is a digit, whatever its capital.
     const c = /^[a-z]$/u.test(typed) ? typed.toUpperCase() : typed
     const read = c === 'I' || c === 'L' ? '1' : c === 'O' ? '0' : c

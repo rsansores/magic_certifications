@@ -52,6 +52,14 @@ export const numbers = [
     null
   ],
   [
+    "7KQ2M9 XA0",
+    "7KQ-2M9-XA0"
+  ],
+  [
+    "﻿7KQ-2M9-XA0",
+    null
+  ],
+  [
     "",
     null
   ]
