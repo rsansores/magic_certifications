@@ -1,6 +1,6 @@
 {
   "name": "magic_certifications_vue",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Certification courses for the people who use your app, in Vue 3, without a look of its own: what magic_certifications serializes, typed, and checked as the crate checks it.",
   "type": "module",
   "license": "MIT OR Apache-2.0",
