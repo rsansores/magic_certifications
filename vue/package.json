@@ -1,6 +1,6 @@
 {
   "name": "magic_certifications_vue",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Certification courses for the people who use your app, in Vue 3, without a look of their own: the syllabus, the player, quizzes, the grade, the certificate, its public registry and the course editor, as composables and unstyled views over what magic_certifications serializes.",
   "type": "module",
   "license": "MIT OR Apache-2.0",
