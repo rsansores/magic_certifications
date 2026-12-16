@@ -4,8 +4,8 @@
 
 use magic_certifications::limits::LONGEST_ADDRESS;
 use magic_certifications::{
-    address, courses, schema, Address, Choice, Content, CourseId, Coursework, Error, InvalidCode,
-    Item, Lesson, Question, Quiz, Videos,
+    address, courses, coverage, schema, Address, Choice, Content, CourseId, Coursework, Error,
+    Feature, InvalidCode, Item, Lesson, Question, Quiz, Videos,
 };
 use sqlx::PgPool;
 use time::OffsetDateTime;
@@ -428,6 +428,74 @@ async fn the_next_version_is_a_draft_copied_from_the_newest_published(pool: PgPo
         .map(|v| (v.number, v.title.as_str(), v.published_at.is_some()))
         .collect();
     assert_eq!(listed, [(2, "Second", true), (1, "First", true)]);
+}
+
+#[sqlx::test]
+async fn a_draft_is_discarded_with_its_links_and_the_next_is_opened_again(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let id = courses::create(&mut conn, &content("First"))
+        .await
+        .unwrap()
+        .course;
+
+    // The only version is edited until it is published, never discarded.
+    assert_eq!(
+        refused(courses::discard(&mut conn, id, 1).await),
+        ("course".into(), InvalidCode::NotPublished)
+    );
+    courses::publish(&mut conn, id, 1).await.unwrap();
+    assert_eq!(
+        refused(courses::discard(&mut conn, id, 1).await),
+        ("version".into(), InvalidCode::Published)
+    );
+
+    courses::open_draft(&mut conn, id).await.unwrap();
+    courses::save(&mut conn, id, 2, &content("Second"))
+        .await
+        .unwrap();
+    coverage::link(
+        &mut conn,
+        id,
+        2,
+        "welcome",
+        &[Feature::new("orders/create", "Create an order", "f1")],
+    )
+    .await
+    .unwrap();
+
+    let discarded = courses::discard(&mut conn, id, 2).await.unwrap();
+    assert_eq!(
+        (discarded.number, discarded.content),
+        (2, content("Second"))
+    );
+    let listed: Vec<_> = courses::versions(&mut conn, id)
+        .await
+        .unwrap()
+        .iter()
+        .map(|v| v.number)
+        .collect();
+    assert_eq!(listed, [1]);
+    let course = courses::course(&mut conn, id).await.unwrap();
+    assert_eq!(
+        (course.title.as_str(), course.published, course.draft),
+        ("First", Some(1), None)
+    );
+    let links: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM magic_certifications.lesson_features WHERE course_id = $1 AND number = 2",
+    )
+    .bind(id.0)
+    .fetch_one(&mut *conn)
+    .await
+    .unwrap();
+    assert_eq!(links, 0);
+    assert!(matches!(
+        courses::discard(&mut conn, id, 2).await,
+        Err(Error::NoVersion { number: 2, .. })
+    ));
+
+    // The next draft is number 2 again, copied from the first.
+    let again = courses::open_draft(&mut conn, id).await.unwrap();
+    assert_eq!((again.number, again.content), (2, content("First")));
 }
 
 #[sqlx::test]
