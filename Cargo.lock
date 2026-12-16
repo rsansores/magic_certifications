@@ -613,6 +613,7 @@ dependencies = [
  "time",
  "tokio",
  "ts-rs",
+ "unicode-normalization",
  "utoipa",
 ]
 

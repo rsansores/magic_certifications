@@ -1,0 +1,136 @@
+//! The public registry: the two reads that take no identity, for a page
+//! anyone opens. It lists the certificates that are valid and whose holder
+//! agreed ([`listed`]), and answers for any number whether it is valid,
+//! expired or revoked ([`verify`]), naming the holder only when they agreed
+//! and it is not revoked. It never shows a grade.
+//!
+//! An expired certificate leaves the list from the day after it expires
+//! and still verifies, as expired; a revoked one is never listed. `today`
+//! is the application's, as it is when [`certificates::claim`] issues one.
+//!
+//! [`certificates::claim`]: crate::certificates::claim
+
+use crate::certificate::{
+    fold, validity, CertificateNumber, Listed, Listing, Search, Verification,
+};
+use crate::check::{text, Invalid, InvalidCode};
+use crate::limits::{LONGEST_SEARCH, MOST_LISTED};
+use crate::Error;
+use sqlx::PgConnection;
+use time::{Date, OffsetDateTime};
+
+/// A page of the certificates the registry lists on `today` — valid, not
+/// revoked, their holder agreed — whose holder's name holds `search.text`
+/// ignoring case and accents, or whose number it is; ordered by name, then
+/// number; and how many there are in all.
+///
+/// # Errors
+///
+/// [`Error::Refused`] at `search` when its text is longer than
+/// [`LONGEST_SEARCH`] characters or holds U+0000, or at `limit` with
+/// [`InvalidCode::OutOfRange`] when it is not from 1 to [`MOST_LISTED`];
+/// [`Error::Database`].
+pub async fn listed(
+    conn: &mut PgConnection,
+    search: &Search,
+    today: Date,
+) -> Result<Listed, Error> {
+    text("search", &search.text, LONGEST_SEARCH, false)?;
+    if !(1..=MOST_LISTED).contains(&search.limit) {
+        return Err(Invalid::new(
+            "limit",
+            InvalidCode::OutOfRange,
+            format!("is not from 1 to {MOST_LISTED}"),
+        )
+        .into());
+    }
+    let pattern = format!(
+        "%{}%",
+        fold(&search.text)
+            .replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_")
+    );
+    let number = CertificateNumber::parse(&search.text)
+        .ok()
+        .map(String::from);
+    const MATCHES: &str = "FROM magic_certifications.certificates \
+                           WHERE listed_at IS NOT NULL AND revoked_at IS NULL \
+                             AND expires_on >= $1 AND (search LIKE $2 OR number = $3)";
+    let total: i64 = sqlx::query_scalar(&format!("SELECT count(*) {MATCHES}"))
+        .bind(today)
+        .bind(&pattern)
+        .bind(&number)
+        .fetch_one(&mut *conn)
+        .await?;
+    let rows: Vec<(String, String, String, Date, Date)> = sqlx::query_as(&format!(
+        "SELECT number, holder, title, issued_on, expires_on {MATCHES} \
+         ORDER BY search, number LIMIT $4 OFFSET $5"
+    ))
+    .bind(today)
+    .bind(&pattern)
+    .bind(&number)
+    .bind(i64::from(search.limit))
+    .bind(i64::from(search.offset))
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(Listed {
+        listings: rows
+            .into_iter()
+            .map(|(number, holder, title, issued_on, expires_on)| Listing {
+                number: CertificateNumber::parse(&number).expect("a number the database checked"),
+                holder,
+                title,
+                issued_on,
+                expires_on,
+            })
+            .collect(),
+        total: u64::try_from(total).unwrap_or_default(),
+    })
+}
+
+/// A certificate's holder, title, days, and when it was listed and revoked.
+type VerifiedRow = (
+    String,
+    String,
+    Date,
+    Date,
+    Option<OffsetDateTime>,
+    Option<OffsetDateTime>,
+);
+
+/// The certificate numbered `number`, as anyone who holds the number reads
+/// it on `today`: valid, expired or revoked, and its holder's name only
+/// when they agreed to be listed and it is not revoked. `number` is read as
+/// a person types it ([`CertificateNumber::parse`]), with no prefix of the
+/// application's.
+///
+/// # Errors
+///
+/// [`Error::Refused`] at `number` with [`InvalidCode::Number`] when it is
+/// not a number; [`Error::NoNumber`] when none was issued; [`Error::Database`].
+pub async fn verify(
+    conn: &mut PgConnection,
+    number: &str,
+    today: Date,
+) -> Result<Verification, Error> {
+    let number = CertificateNumber::parse(number)?;
+    let row: Option<VerifiedRow> = sqlx::query_as(
+        "SELECT holder, title, issued_on, expires_on, listed_at, revoked_at \
+             FROM magic_certifications.certificates WHERE number = $1",
+    )
+    .bind(number.as_str())
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some((holder, title, issued_on, expires_on, listed_at, revoked_at)) = row else {
+        return Err(Error::NoNumber(number));
+    };
+    Ok(Verification {
+        number,
+        validity: validity(revoked_at.is_some(), expires_on, today),
+        title,
+        issued_on,
+        expires_on,
+        holder: (listed_at.is_some() && revoked_at.is_none()).then_some(holder),
+    })
+}

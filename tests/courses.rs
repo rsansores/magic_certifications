@@ -65,7 +65,14 @@ async fn the_schema_installs_every_table_commented(pool: PgPool) {
     let names: Vec<_> = tables.iter().map(|(n, _)| n.as_str()).collect();
     assert_eq!(
         names,
-        ["attempts", "courses", "enrollments", "version", "versions"]
+        [
+            "attempts",
+            "certificates",
+            "courses",
+            "enrollments",
+            "version",
+            "versions"
+        ]
     );
     for (table, comment) in &tables {
         assert!(

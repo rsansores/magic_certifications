@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import address from './contract/fixtures/address.js'
+import certificate from './contract/fixtures/certificate.js'
+import { expiries, numbers, validities } from './contract/fixtures/certificates.js'
+import listed from './contract/fixtures/listed.js'
+import verifications from './contract/fixtures/verifications.js'
 import answers from './contract/fixtures/answers.js'
 import attempt from './contract/fixtures/attempt.js'
 import claimed from './contract/fixtures/claimed.js'
@@ -14,6 +18,7 @@ import verdicts from './contract/fixtures/verdicts.js'
 import version from './contract/fixtures/version.js'
 import versions from './contract/fixtures/versions.js'
 import { INVALID_CODES } from './contract/codes.js'
+import { expiryOf, parseNumber, validityOf } from './certificate.js'
 import { checkContent, checkPublishable } from './check.js'
 import { isPublished, lessonsOf, newContent, parseMoment, quizzesOf } from './course.js'
 import {
@@ -169,5 +174,37 @@ describe('the grade', () => {
   it('is compared unrounded and shown with one decimal', () => {
     expect([shownGrade(79.96), reaches(79.96, 80)]).toEqual([80, false])
     expect(reaches(80, 80)).toBe(true)
+  })
+})
+
+describe('a certificate', () => {
+  it('reads a number as the crate reads it, as a person types it', () => {
+    for (const [typed, number] of numbers) expect(parseNumber(typed), typed).toBe(number)
+    expect(parseNumber(certificate.number)).toBe(certificate.number)
+  })
+
+  it('is valid to its last day, expired from the next, and revoked whatever the day', () => {
+    for (const { today, expires_on, revoked, validity } of validities) {
+      expect(
+        validityOf({ expires_on, revoked_at: revoked ? '2027-01-01T00:00:00Z' : null }, today),
+        today,
+      ).toBe(validity)
+    }
+    expect(validityOf(certificate, certificate.issued_on)).toBe('valid')
+  })
+
+  it('expires on the day the crate says', () => {
+    for (const [issuedOn, months, expiresOn] of expiries) expect(expiryOf(issuedOn, months)).toBe(expiresOn)
+  })
+
+  it('is listed and verified without its grade', () => {
+    expect(listed.listings[0]).not.toHaveProperty('grade')
+    for (const verification of verifications) expect(verification).not.toHaveProperty('grade')
+    expect(verifications.map((v) => [v.validity, v.holder])).toEqual([
+      ['valid', certificate.holder],
+      ['valid', null],
+      ['expired', certificate.holder],
+      ['revoked', null],
+    ])
   })
 })

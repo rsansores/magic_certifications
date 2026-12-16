@@ -52,8 +52,10 @@
 //!
 //! - `utoipa`: `utoipa::ToSchema` for what an application's HTTP API takes
 //!   and answers of the crate — [`Content`], [`Version`], [`Course`],
-//!   [`VersionSummary`], [`Address`] and [`Invalid`], and every type they
-//!   hold — each schema named `Certification…`, every text, number and
+//!   [`VersionSummary`], [`Address`], [`Invalid`], a learner's
+//!   [`Enrollment`], [`Progress`], [`Attempt`] and [`Coursework`], a
+//!   [`Certificate`] and the registry's [`Listed`] and [`Verification`],
+//!   and every type they hold — each schema named `Certification…`, every text, number and
 //!   list bounded as the crate checks it ([`limits`]).
 //!
 //! # Public dependencies
@@ -61,13 +63,16 @@
 //! - [`sqlx`] 0.8: the connection courses are read and written through, the
 //!   pool the schema is installed through, and the database error
 //!   ([`Error::Database`]).
-//! - [`time`] 0.3: every moment, an `OffsetDateTime`, in JSON as RFC 3339.
+//! - [`time`] 0.3: every moment, an `OffsetDateTime`, in JSON as RFC 3339;
+//!   every day, a `Date`, in JSON as `2026-12-15`.
 //! - [`async_trait`] 0.1: [`Videos`] is `#[async_trait]`, so that it is held
 //!   as `dyn`; an application implements it with it too.
 //! - [`utoipa`](https://docs.rs/utoipa) 5, with `utoipa`: the schemas.
 
 #![deny(missing_docs)]
 
+mod certificate;
+pub mod certificates;
 mod check;
 pub mod courses;
 pub mod enrollments;
@@ -76,6 +81,7 @@ pub mod grading;
 mod learning;
 pub mod limits;
 mod model;
+pub mod registry;
 pub mod schema;
 mod videos;
 
@@ -84,6 +90,10 @@ mod contract_tests;
 #[cfg(all(test, feature = "utoipa"))]
 mod openapi_tests;
 
+pub use certificate::{
+    expiry, Certificate, CertificateId, CertificateNumber, Listed, Listing, Search, Validity,
+    Verification,
+};
 pub use check::{Invalid, InvalidCode};
 pub use error::Error;
 pub use grading::{Grade, Score, Status};

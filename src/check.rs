@@ -107,7 +107,7 @@ impl Invalid {
     derive(utoipa::ToSchema),
     schema(
         as = CertificationInvalidCode,
-        description = "What is wrong with a part of a write of a course or of what a learner does in one: empty, too_long, character (holds the character U+0000), too_many (a list holds more than the most, or an attempt's answers more than it asked), too_few, out_of_range, key (not lowercase letters, digits, - and _), duplicate_key, no_correct_choice, single_choice (a single-choice question with more than one correct choice, or an answer choosing more than one of its choices), draws (more questions drawn than the pool holds, or none), no_quiz (a version published with no quiz), published (the version is published, and never changes), draft_open (the course has a draft already, which is edited or published first), not_published (the course has no version published), honor_code (the honor code was not accepted), attempts_spent (the quiz has no attempt left), attempt_open (the quiz has an attempt open, submitted first), submitted (the attempt was submitted already), claimed (the certificate was claimed, and the grade no longer moves), failed (the grade can no longer certify), below_passing (the grade does not certify), not_asked (an answer to a question the attempt did not ask, or a second answer to one) or no_choice (an answer choosing what its question does not offer, or one choice twice)."
+        description = "What is wrong with a part of a write of a course, of what a learner does in one or of a certificate: empty, too_long, character (holds the character U+0000), too_many (a list holds more than the most, or an attempt's answers more than it asked), too_few, out_of_range, key (not lowercase letters, digits, - and _), duplicate_key, no_correct_choice, single_choice (a single-choice question with more than one correct choice, or an answer choosing more than one of its choices), draws (more questions drawn than the pool holds, or none), no_quiz (a version published with no quiz), published (the version is published, and never changes), draft_open (the course has a draft already, which is edited or published first), not_published (the course has no version published), honor_code (the honor code was not accepted), attempts_spent (the quiz has no attempt left), attempt_open (the quiz has an attempt open, submitted first), submitted (the attempt was submitted already), claimed (the certificate was claimed, and the grade no longer moves), failed (the grade can no longer certify), below_passing (the grade does not certify), not_asked (an answer to a question the attempt did not ask, or a second answer to one), no_choice (an answer choosing what its question does not offer, or one choice twice), number (not a certificate's number: nine of 0-9 and A-Z but I, L, O and U, the last checking the others) or revoked (the certificate was revoked, and never changes again)."
     )
 )]
 #[serde(rename_all = "snake_case")]
@@ -169,12 +169,17 @@ pub enum InvalidCode {
     /// An answer chooses what its question does not offer, or the same
     /// choice twice.
     NoChoice,
+    /// A text is not a certificate's number: nine of `0`–`9` and `A`–`Z` but
+    /// `I`, `L`, `O` and `U`, the last checking the others.
+    Number,
+    /// The certificate was revoked, and never changes again.
+    Revoked,
 }
 
 impl InvalidCode {
     /// Every code.
     #[cfg(test)]
-    pub(crate) const ALL: [InvalidCode; 24] = [
+    pub(crate) const ALL: [InvalidCode; 26] = [
         InvalidCode::Empty,
         InvalidCode::TooLong,
         InvalidCode::Character,
@@ -199,6 +204,8 @@ impl InvalidCode {
         InvalidCode::BelowPassing,
         InvalidCode::NotAsked,
         InvalidCode::NoChoice,
+        InvalidCode::Number,
+        InvalidCode::Revoked,
     ];
 }
 

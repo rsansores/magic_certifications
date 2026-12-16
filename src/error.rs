@@ -1,5 +1,6 @@
 //! Why a read or a write of a course failed.
 
+use crate::certificate::{CertificateId, CertificateNumber};
 use crate::check::Invalid;
 use crate::learning::{AttemptId, EnrollmentId};
 use crate::model::CourseId;
@@ -40,6 +41,16 @@ pub enum Error {
     /// No attempt has the id.
     #[error("no attempt is {0}")]
     NoAttempt(AttemptId),
+    /// No certificate has the id.
+    #[error("no certificate is {0}")]
+    NoCertificate(CertificateId),
+    /// No certificate has the number.
+    #[error("no certificate is numbered {0}")]
+    NoNumber(CertificateNumber),
+    /// Every number drawn for a certificate was another's: the
+    /// application's random numbers repeat themselves.
+    #[error("{0} numbers drawn for a certificate were all issued already")]
+    NumbersSpent(u32),
     /// The application's storage could not give a video's address.
     #[error("video: {0}")]
     Video(Box<dyn std::error::Error + Send + Sync>),

@@ -39,3 +39,15 @@ pub const MOST_VALID_MONTHS: u16 = 120;
 
 /// The longest identifier of a learner, as the application names them.
 pub const LONGEST_LEARNER: usize = 255;
+
+/// The longest name of a certificate's holder, as it is printed.
+pub const LONGEST_HOLDER: usize = 255;
+
+/// The longest reason a certificate is revoked for.
+pub const LONGEST_REASON: usize = 1_000;
+
+/// The longest text the public registry is searched for.
+pub const LONGEST_SEARCH: usize = 255;
+
+/// The most certificates a page of the public registry lists.
+pub const MOST_LISTED: u16 = 100;
