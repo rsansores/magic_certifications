@@ -33,7 +33,9 @@ A version is a **draft** until it is **published**, and once it is, it never
 changes: not by the crate, and not by anything else that writes to the
 database, which refuses it too. A person who starts a course keeps the
 version they started, whatever is published after it. The next version is
-opened as a draft copied from the newest published, one draft at a time.
+opened as a draft copied from the newest published, one draft at a time,
+and a draft beside a published version may be discarded instead: the next
+one opened takes its number again.
 
 ```rust
 use magic_certifications::{Choice, Content, InvalidCode, Item, Lesson, Question, Quiz, Settings};
@@ -111,6 +113,7 @@ assert_eq!(course.draft, Some(1));
 | save the draft                    | `courses::save`             | `Version`, or `Invalid` (422)        |
 | publish the draft                 | `courses::publish`          | `Version`, or `Invalid` (409 / 422)  |
 | open the next draft               | `courses::open_draft`       | `Version`, or `Invalid` (409)        |
+| discard the draft                 | `courses::discard`          | `Version` (as it was), or `Invalid` (409) |
 | what a person starts now          | `courses::newest_published` | `Version`, or none                   |
 | play a lesson                     | `address`                   | `Address`, or `Invalid` (422)        |
 

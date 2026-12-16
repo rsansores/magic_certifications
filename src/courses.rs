@@ -7,7 +7,8 @@
 //! a draft is saved as often as an editor likes and published once, after
 //! which it never changes. A later version is opened as a draft copied
 //! from the newest published, one draft at a time, with the features its
-//! lessons cover ([`coverage`]).
+//! lessons cover ([`coverage`]), and may be discarded instead of
+//! published: the next draft opened then takes its number.
 //!
 //! [`coverage`]: crate::coverage
 
@@ -309,6 +310,55 @@ pub async fn save(
     .await?;
     tx.commit().await?;
     Ok(version_of(row))
+}
+
+/// Discards version `number` of the course `id`, a draft, and the features
+/// its lessons were linked to, as if it had never been opened: the next
+/// draft opened is the same number again, copied from the newest published.
+/// Answers the version as it was. A course's only version is never
+/// discarded: it is the one its title and syllabus are edited in until it
+/// is first published. Since the number is used again, rows the
+/// application keys by version number beside the crate's (and the videos
+/// it stored for the draft's lessons) are its own to remove with it.
+///
+/// # Errors
+///
+/// [`Error::Refused`] with [`InvalidCode::Published`] at `version` when the
+/// version is published, or with [`InvalidCode::NotPublished`] at `course`
+/// when the course has no version published; [`Error::NoVersion`];
+/// [`Error::Database`].
+pub async fn discard(conn: &mut PgConnection, id: CourseId, number: i32) -> Result<Version, Error> {
+    let mut tx = conn.begin().await?;
+    let draft = draft(&mut tx, id, number).await?;
+    let published: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM magic_certifications.versions \
+                         WHERE course_id = $1 AND published_at IS NOT NULL)",
+    )
+    .bind(id.0)
+    .fetch_one(&mut *tx)
+    .await?;
+    if !published {
+        return Err(Invalid::new(
+            "course",
+            InvalidCode::NotPublished,
+            "has no version published, so its draft is edited until it is, never discarded",
+        )
+        .into());
+    }
+    sqlx::query(
+        "DELETE FROM magic_certifications.lesson_features WHERE course_id = $1 AND number = $2",
+    )
+    .bind(id.0)
+    .bind(number)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query("DELETE FROM magic_certifications.versions WHERE course_id = $1 AND number = $2")
+        .bind(id.0)
+        .bind(number)
+        .execute(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(draft)
 }
 
 /// Publishes version `number` of the course `id`: from now on it never

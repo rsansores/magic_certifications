@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 — unreleased
+
+A draft is discarded.
+
+- **`courses::discard`** deletes a course's draft and the features its lessons were linked to, as if it had never been opened, and answers it as it was: the next draft opened is the same number again, copied from the newest published. A published version is refused with `published`, as every write of one is, and a course's only version with `not_published` at `course`: it is the one its title and syllabus are edited in until it is first published. No schema step: a draft was always deleted by the database, which refuses only a published version.
+- **`magic_certifications_vue`** 0.5.1: nothing changes but the version, which is the crate's.
+
 ## 0.5.0 — 2026-12-16
 
 A draft is written as it is built; a published version's lessons are linked like a draft's.
