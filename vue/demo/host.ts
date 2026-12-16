@@ -8,11 +8,14 @@ import type {
   Certificate,
   Content,
   Coursework,
+  Coverage,
+  Feature,
   Lesson,
   Listed,
   Progress,
   QuizProgress,
   Search,
+  LessonFeatures,
   Verification,
   Version,
   VersionSummary,
@@ -21,6 +24,7 @@ import {
   bestOf,
   checkContent,
   checkPublishable,
+  coverageOf,
   expiryOf,
   finalGrade,
   parseNumber,
@@ -292,4 +296,42 @@ export async function publish(version: Version): Promise<Version> {
   if (invalid) throw refused(invalid.part, invalid.code, 'is refused')
   draft.published_at = now()
   return structuredClone(draft)
+}
+
+// The coverage's side: Notes lists its features, each with a fingerprint
+// that changes whenever the feature does, and the lessons of the published
+// version cover some of them. Since they were linked, sharing changed and
+// tags were folded into writing.
+const features: Feature[] = [
+  { key: 'notes/write.feature', title: 'Write a note', fingerprint: 'w2' },
+  { key: 'notes/search.feature', title: 'Find a note', fingerprint: 's1' },
+  { key: 'notes/share.feature', title: 'Share a note', fingerprint: 'h2' },
+  { key: 'notes/export.feature', title: 'Export a note', fingerprint: 'e1' },
+]
+const lessons: LessonFeatures[] = [
+  {
+    lesson: 'writing',
+    title: 'Writing a note',
+    features: [
+      { feature: 'notes/tags.feature', fingerprint: 't1' },
+      { feature: 'notes/write.feature', fingerprint: 'w2' },
+    ],
+  },
+  {
+    lesson: 'sharing',
+    title: 'Sharing a note',
+    features: [{ feature: 'notes/share.feature', fingerprint: 'h1' }],
+  },
+]
+
+export const coverage = (): Coverage => coverageOf(lessons, features)
+
+export async function confirm(key: string): Promise<Coverage> {
+  await pause()
+  const lesson = lessons.find((l) => l.lesson === key)!
+  const listed = new Map(features.map((f) => [f.key, f.fingerprint]))
+  lesson.features = lesson.features
+    .filter((l) => listed.has(l.feature))
+    .map((l) => ({ feature: l.feature, fingerprint: listed.get(l.feature)! }))
+  return coverage()
 }

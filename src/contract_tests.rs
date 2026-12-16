@@ -349,6 +349,54 @@ fn the_json_of_a_certificate_is_the_contract() {
     matches_contract("fixtures/certificates.ts", &text);
 }
 
+/// The application's list of features, the lessons of a version and the
+/// features they cover, and the coverage of the list by them: one feature
+/// covered twice, one covered by a lesson it changed under, one no lesson
+/// covers, and one that left the list.
+pub(crate) fn coverage() -> (Vec<Feature>, Vec<LessonFeatures>, Coverage) {
+    let features = vec![
+        Feature::new("orders/create.feature", "Create an order", "c41a"),
+        Feature::new("orders/cancel.feature", "Cancel an order", "9b07"),
+        Feature::new("billing/invoice.feature", "Invoice an order", "e3d2"),
+    ];
+    let link = |feature: &str, fingerprint: &str| Link {
+        feature: feature.into(),
+        fingerprint: fingerprint.into(),
+    };
+    let lessons = vec![
+        LessonFeatures {
+            lesson: "welcome".into(),
+            title: "Welcome".into(),
+            features: vec![],
+        },
+        LessonFeatures {
+            lesson: "orders".into(),
+            title: "Orders".into(),
+            features: vec![
+                link("orders/cancel.feature", "51f0"),
+                link("orders/create.feature", "c41a"),
+                link("orders/edit.feature", "77aa"),
+            ],
+        },
+        LessonFeatures {
+            lesson: "recap".into(),
+            title: "Recap".into(),
+            features: vec![link("orders/create.feature", "c41a")],
+        },
+    ];
+    let coverage = Coverage::of(&lessons, &features);
+    (features, lessons, coverage)
+}
+
+/// What the lessons of a version and its coverage serialize as.
+#[test]
+fn the_json_of_a_coverage_is_the_contract() {
+    let (features, lessons, coverage) = coverage();
+    fixture("features", "Array<Feature>", &features);
+    fixture("lessons", "Array<LessonFeatures>", &lessons);
+    fixture("coverage", "Coverage", &coverage);
+}
+
 /// The grade of quizzes, where an enrollment on them stands, at each
 /// boundary: the package grades as the crate does.
 #[test]
@@ -640,6 +688,12 @@ fn the_package_knows_the_crates_bounds() {
          export const MOST_LISTED = {MOST_LISTED}\n\
          /** How many certificates a page of the public registry lists unless the application asks for another number. */\n\
          export const DEFAULT_LISTED = {DEFAULT_LISTED}\n\
+         /** The longest key of a feature of the application, in characters. */\n\
+         export const LONGEST_FEATURE = {LONGEST_FEATURE}\n\
+         /** The longest fingerprint of a feature of the application, in characters. */\n\
+         export const LONGEST_FINGERPRINT = {LONGEST_FINGERPRINT}\n\
+         /** The most features the application lists, and a lesson covers. */\n\
+         export const MOST_FEATURES = {MOST_FEATURES}\n\
          /** The settings of a version that sets none. */\n\
          export const DEFAULT_SETTINGS = {{ passing_grade: {}, attempts: {}, valid_for_months: {} }} as const\n",
         Settings::default().passing_grade,
@@ -740,6 +794,12 @@ fn the_packages_types_are_generated_from_these() {
         (Listing::docs(), Listing::decl(&cfg)),
         (Listed::docs(), Listed::decl(&cfg)),
         (Verification::docs(), Verification::decl(&cfg)),
+        (Feature::docs(), Feature::decl(&cfg)),
+        (Link::docs(), Link::decl(&cfg)),
+        (LessonFeatures::docs(), LessonFeatures::decl(&cfg)),
+        (Covered::docs(), Covered::decl(&cfg)),
+        (Stale::docs(), Stale::decl(&cfg)),
+        (Coverage::docs(), Coverage::decl(&cfg)),
     ];
     let mut text = "// Generated from magic_certifications by its test \
          `the_packages_types_are_generated_from_these`: UPDATE_CONTRACT=1 rewrites it.\n"

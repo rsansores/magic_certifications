@@ -1,21 +1,23 @@
 // @vitest-environment happy-dom
-import { createApp, createSSRApp, h, nextTick, type Component } from 'vue'
+import { createApp, createSSRApp, h, nextTick, ref, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import address from '../core/contract/fixtures/address.js'
 import certificate from '../core/contract/fixtures/certificate.js'
 import coursework from '../core/contract/fixtures/coursework.js'
+import coverage from '../core/contract/fixtures/coverage.js'
 import draft from '../core/contract/fixtures/draft.js'
 import listed from '../core/contract/fixtures/listed.js'
 import progress from '../core/contract/fixtures/progress.js'
 import version from '../core/contract/fixtures/version.js'
 import versions from '../core/contract/fixtures/versions.js'
-import type { Certificate, Listed, Progress, Version } from '../core/contract/types.js'
+import type { Certificate, Coverage, Listed, Progress, Version } from '../core/contract/types.js'
 import CertificateCard from './CertificateCard.vue'
 import CertificateRegistry from './CertificateRegistry.vue'
 import CourseEditor from './CourseEditor.vue'
 import CourseSyllabus from './CourseSyllabus.vue'
+import FeatureCoverage from './FeatureCoverage.vue'
 import GradeClaim from './GradeClaim.vue'
 import LessonPlayer from './LessonPlayer.vue'
 import QuizAttempt from './QuizAttempt.vue'
@@ -31,10 +33,10 @@ const text = (html: string) =>
     .replace(/\s+/g, ' ')
 const never = () => new Promise<never>(() => {})
 // Each view mounted as a browser mounts it, for the states that only an
-// answer of the application reaches.
-const mount = (view: Component, props: Record<string, unknown>) => {
+// answer of the application reaches; props given as a getter follow it.
+const mount = (view: Component, props: Record<string, unknown> | (() => Record<string, unknown>)) => {
   const root = document.createElement('div')
-  createApp({ render: () => h(view, props) }).mount(root)
+  createApp({ render: () => h(view, typeof props === 'function' ? props() : props) }).mount(root)
   return root
 }
 const settle = async () => {
@@ -54,6 +56,7 @@ const views: [string, Component, Record<string, unknown>][] = [
   ['a certificate', CertificateCard, { certificate, today: '2026-12-15', list: never }],
   ['the registry', CertificateRegistry, { search: async () => listed, verify: never }],
   ['the editor', CourseEditor, { version: draft, versions, save: never, publish: never }],
+  ['the coverage', FeatureCoverage, { coverage, confirm: never }],
 ]
 
 describe('every view', () => {
@@ -72,7 +75,7 @@ describe('every view', () => {
   it('carries no <style> block, and no style binding', () => {
     const dir = import.meta.dirname
     const files = readdirSync(dir).filter((f) => f.endsWith('.vue'))
-    expect(files.length).toBeGreaterThanOrEqual(7)
+    expect(files.length).toBeGreaterThanOrEqual(8)
     for (const file of files) {
       const source = readFileSync(`${dir}/${file}`, 'utf8')
       expect([file, /<style|:style=|\sstyle=/.test(source)]).toEqual([file, false])
@@ -214,6 +217,68 @@ describe('the states a view shows', () => {
     expect(root.querySelector('.mc-search')?.getAttribute('data-invalid')).toBe('character')
     expect(root.innerHTML).toMatch(/data-part="search" data-code="character"/)
     expect(root.querySelectorAll('.mc-listing')).toHaveLength(0)
+  })
+
+  it('the coverage: the share, the stale lessons and why, the features covered and those not', async () => {
+    const html = await render(FeatureCoverage, { coverage, confirm: never })
+    expect(text(html)).toContain('66.7% of the features covered (2 of 3)')
+    expect(html).toMatch(/class="mc-coverage" data-stale/)
+    expect(html).toMatch(/data-lesson="orders"/)
+    expect(text(html)).toContain('A feature it shows changed: Cancel an order')
+    expect(text(html)).toContain('A feature it shows no longer exists: orders/edit.feature')
+    expect(html.match(/data-covered="true"/g)).toHaveLength(2)
+    expect(html.match(/data-covered="false"/g)).toHaveLength(1)
+    expect(text(html)).toContain('in 2 lessons orders recap')
+    expect(html).toMatch(/class="mc-confirm"/)
+    // With no `confirm`, nothing to confirm; with no features, no share.
+    expect(await render(FeatureCoverage, { coverage })).not.toMatch(/mc-confirm/)
+    const none = await render(FeatureCoverage, {
+      coverage: { covered: [], uncovered: [], share: null, stale: [] },
+    })
+    expect(text(none)).toContain('The application lists no features to cover.')
+  })
+
+  it('the coverage: a feature the application draws', async () => {
+    const html = await render(FeatureCoverage, { coverage }, {
+      feature: ({ feature }: { feature: { key: string } }) =>
+        h('a', { class: 'mc-host', href: `#${feature.key}` }),
+    } as unknown as Record<string, () => unknown>)
+    // The covered, the uncovered, and the changed under a stale lesson.
+    expect(html.match(/class="mc-host"/g)).toHaveLength(4)
+  })
+
+  it('the coverage: a lesson confirmed is no longer stale, and says so', async () => {
+    const confirmed: string[] = []
+    const root = mount(FeatureCoverage, {
+      coverage,
+      confirm: async (lesson: string) => {
+        confirmed.push(lesson)
+        return { ...coverage, stale: [] } as Coverage
+      },
+    })
+    root.querySelector<HTMLButtonElement>('.mc-confirm')!.click()
+    await settle()
+    expect(confirmed).toEqual(['orders'])
+    expect(root.querySelector('.mc-stale-lesson')).toBeNull()
+    expect(root.querySelector('.mc-coverage')?.hasAttribute('data-stale')).toBe(false)
+  })
+
+  it('the coverage: a confirmation the application gives once mounted, or takes back', async () => {
+    const given = ref<((lesson: string) => Promise<Coverage>) | undefined>(undefined)
+    const root = mount(FeatureCoverage, () => ({ coverage, confirm: given.value }))
+    expect(root.querySelector('.mc-confirm')).toBeNull()
+    const confirmed: string[] = []
+    given.value = async (lesson: string) => {
+      confirmed.push(lesson)
+      return { ...coverage, stale: [] } as Coverage
+    }
+    await settle()
+    root.querySelector<HTMLButtonElement>('.mc-confirm')!.click()
+    await settle()
+    expect(confirmed).toEqual(['orders'])
+    given.value = undefined
+    await settle()
+    expect(root.querySelector('.mc-confirm')).toBeNull()
   })
 
   it('the editor: a refusal the application answered at a part it draws no field for', async () => {

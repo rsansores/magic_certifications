@@ -833,3 +833,145 @@ expires_on: string,
  * revoked; none otherwise.
  */
 holder: string | null, };
+
+/**
+ * A feature of the application, as the application lists it: a key that
+ * names it for good, a title, and a fingerprint that changes whenever
+ * what the feature does changes. What a feature is, the crate does not
+ * know: a file of the application's specification, a screen, a page of
+ * its manual.
+ *
+ * ```
+ * use magic_certifications::Feature;
+ *
+ * let feature = Feature::new("orders/create", "Create an order", "3f2a91");
+ * assert_eq!(feature.check("features[0]"), Ok(()));
+ * assert!(Feature::new("orders/create", "Create an order", " ").check("features[0]").is_err());
+ * ```
+ */
+export type Feature = { 
+/**
+ * Its key, unique in the application's list, which never changes.
+ */
+key: string, 
+/**
+ * Its title.
+ */
+title: string, 
+/**
+ * What it does, as a fingerprint: another whenever that changes.
+ */
+fingerprint: string, };
+
+/**
+ * A feature a lesson covers, with its fingerprint as it was when the
+ * lesson was linked to it, or when its video was last confirmed.
+ */
+export type Link = { 
+/**
+ * The feature's key.
+ */
+feature: string, 
+/**
+ * Its fingerprint, as it was when the lesson was linked to it or its
+ * video was last confirmed.
+ */
+fingerprint: string, };
+
+/**
+ * A lesson of a version, and the features it covers.
+ */
+export type LessonFeatures = { 
+/**
+ * The lesson's key.
+ */
+lesson: string, 
+/**
+ * The lesson's title.
+ */
+title: string, 
+/**
+ * The features it covers, ordered by key.
+ */
+features: Array<Link>, };
+
+/**
+ * A feature of the application's list that a lesson covers, at least.
+ */
+export type Covered = { 
+/**
+ * The feature's key.
+ */
+key: string, 
+/**
+ * The feature's title, as the application lists it.
+ */
+title: string, 
+/**
+ * The keys of the lessons that cover it, in the order of the
+ * syllabus.
+ */
+lessons: Array<string>, };
+
+/**
+ * A lesson whose video may no longer show what the application does: a
+ * feature it covers changed since, or left the application's list.
+ */
+export type Stale = { 
+/**
+ * The lesson's key.
+ */
+lesson: string, 
+/**
+ * The lesson's title.
+ */
+title: string, 
+/**
+ * The features it covers whose fingerprint changed, as the
+ * application lists them now, in the order of the lesson's.
+ */
+changed: Array<Feature>, 
+/**
+ * The keys of the features it covers that the application no longer
+ * lists, in the order of the lesson's.
+ */
+gone: Array<string>, };
+
+/**
+ * How much of the application's features a version's videos cover, and
+ * which of its lessons are stale.
+ *
+ * ```
+ * use magic_certifications::{Coverage, Feature, LessonFeatures};
+ *
+ * let features = [
+ *     Feature::new("orders/create", "Create an order", "a1"),
+ *     Feature::new("orders/cancel", "Cancel an order", "b1"),
+ * ];
+ * let coverage = Coverage::of(&[], &features);
+ * assert_eq!((coverage.covered.len(), coverage.uncovered.len()), (0, 2));
+ * assert_eq!(coverage.share, Some(0.0));
+ * assert_eq!(Coverage::of(&[], &[]).share, None);
+ * ```
+ */
+export type Coverage = { 
+/**
+ * The features of the application's list that a lesson covers, in the
+ * list's order.
+ */
+covered: Array<Covered>, 
+/**
+ * The features of the application's list that no lesson covers, in
+ * the list's order.
+ */
+uncovered: Array<Feature>, 
+/**
+ * The features covered over the features listed, from 0 to 100 with
+ * one decimal, halves away from zero; none when the list has none.
+ */
+share: number | null, 
+/**
+ * The lessons whose video may no longer show what the application
+ * does, in the order of the syllabus.
+ */
+stale: Array<Stale>, };

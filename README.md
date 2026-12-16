@@ -10,16 +10,17 @@ PostgreSQL database, served from your own handlers, and read by a Vue
 package without a look of its own
 ([`magic_certifications_vue`](vue/README.md)).
 
-These releases hold the course itself, the learners who take it — their
-enrollment, their attempts and their grade — the certificate they claim,
-with its public registry, and the Vue package's composables and views for
-each screen. The coverage of an application's features by its lessons comes
-in the release after them ([CHANGELOG](CHANGELOG.md)).
+It holds the course itself, the learners who take it — their enrollment,
+their attempts and their grade — the certificate they claim, with its
+public registry, how much of your application's features the videos cover,
+and the Vue package's composables and views for each screen
+([CHANGELOG](CHANGELOG.md)).
 
 **▶ [Demo](https://rsansores.github.io/magic_certifications/)** — every
 view of the Vue package, over an invented course: a learner takes it and
 claims the certificate, anyone reads the public registry, an editor writes
-the next version, all running in your browser.
+the next version and sees how much of the app its videos cover, all running
+in your browser.
 
 ## A course, version by version
 
@@ -251,6 +252,70 @@ assert_eq!(verified.validity, Validity::Valid);
 
 The document a holder downloads is yours to draw, from the `Certificate`.
 
+## What the videos cover
+
+Your application lists its **features** — a `Feature` is a key that names
+one for good, a title, and a fingerprint that changes whenever what the
+feature does changes: a file of your specification and its hash, a screen
+and its version, a page of your manual. The crate keeps nothing of the list
+but what a lesson covers; you hand it the list of now on each call, holding
+only the features a course is meant to teach, so that one you leave out
+leaves the share and the features not covered.
+
+A lesson of a draft is **linked** to the features its video shows
+(`coverage::link`), each kept with its fingerprint of that moment; the next
+draft opened copies the links, and a lesson the draft no longer has is
+unlinked when it is saved. `coverage::coverage` answers, for a version and
+your list:
+
+- the features **covered** — by at least one lesson, whose keys it names in
+  the order of the syllabus — and those **not covered**;
+- the **share**, the features covered over those listed, from 0 to 100 with
+  one decimal, and none, not 0, when your list has none;
+- the **stale** lessons: those covering a feature whose fingerprint changed
+  since, or that your list no longer holds. A feature that changed is still
+  covered; one that left counts nowhere.
+
+No feature is ever linked to a published version, nor a link moved: the
+database refuses it, and a truncate of the links, whoever writes. What
+moves is the **confirmation** (`coverage::confirm`): someone watched the
+video again and it still shows what the application does, so each
+feature the lesson covers keeps its fingerprint of now, one your list no
+longer holds is let go, and the lesson is no longer stale. A published
+version is confirmed like a draft, since a confirmation records a fact
+about the video, not a change to the course; who may confirm is your
+application's to say.
+
+```rust,no_run
+use magic_certifications::{coverage, CourseId, Feature};
+
+# async fn run(pool: sqlx::PgPool, course: CourseId) -> Result<(), magic_certifications::Error> {
+let mut conn = pool.acquire().await?;
+let features = [
+    Feature::new("orders/create.feature", "Create an order", "c41a"),
+    Feature::new("orders/cancel.feature", "Cancel an order", "9b07"),
+];
+coverage::link(&mut conn, course, 1, "welcome", &features[..1]).await?;
+
+let answer = coverage::coverage(&mut conn, course, 1, &features).await?;
+assert_eq!(answer.share, Some(50.0));
+for stale in &answer.stale {
+    // Watch it again; once it is still right:
+    coverage::confirm(&mut conn, course, 1, &stale.lesson, &features).await?;
+}
+# Ok(())
+# }
+```
+
+| A handler of yours                  | calls                | and answers                                |
+| ----------------------------------- | -------------------- | ------------------------------------------ |
+| the features of a version's lessons | `coverage::lessons`  | `LessonFeatures[]`                         |
+| link a lesson of a draft            | `coverage::link`     | `LessonFeatures`, or `Invalid` (409 / 422) |
+| a version's coverage                | `coverage::coverage` | `Coverage`                                 |
+| confirm a lesson's video            | `coverage::confirm`  | `LessonFeatures`                           |
+
+`Coverage::of(lessons, features)` is the same answer with no database.
+
 ## Videos
 
 A lesson's video is kept by your storage, and the crate keeps only the name
@@ -284,7 +349,8 @@ questions.
 look of its own: the syllabus and a learner's progress, the video player, a
 quiz attempt — the honor code, the questions, the result, the attempts
 left — the grade and the claim, the certificate and its consent to the
-registry, the registry itself, and the course editor. Each is a composable
+registry, the registry itself, the course editor, and what the videos
+cover. Each is a composable
 your components call, and a view over it — `mc-*` classes, a `data-*`
 attribute wherever a state shows, a slot wherever you draw your own — that
 your design system styles. It knows no address: you hand it what your

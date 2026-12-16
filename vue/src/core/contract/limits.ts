@@ -32,5 +32,11 @@ export const LONGEST_SEARCH = 255
 export const MOST_LISTED = 100
 /** How many certificates a page of the public registry lists unless the application asks for another number. */
 export const DEFAULT_LISTED = 20
+/** The longest key of a feature of the application, in characters. */
+export const LONGEST_FEATURE = 1024
+/** The longest fingerprint of a feature of the application, in characters. */
+export const LONGEST_FINGERPRINT = 255
+/** The most features the application lists, and a lesson covers. */
+export const MOST_FEATURES = 10000
 /** The settings of a version that sets none. */
 export const DEFAULT_SETTINGS = { passing_grade: 80, attempts: 3, valid_for_months: 36 } as const

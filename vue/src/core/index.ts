@@ -19,6 +19,9 @@ export {
   LONGEST_SEARCH,
   MOST_LISTED,
   DEFAULT_LISTED,
+  LONGEST_FEATURE,
+  LONGEST_FINGERPRINT,
+  MOST_FEATURES,
   DEFAULT_SETTINGS,
 } from './contract/limits.js'
 export { INVALID_CODES } from './contract/codes.js'
@@ -49,6 +52,7 @@ export {
 export { parseNumber, validityOf, expiryOf } from './certificate.js'
 export { blankAnswers, choose, isChosen, unansweredOf, markOf } from './attempt.js'
 export { refusalOf, isAt } from './refusal.js'
+export { coverageOf } from './coverage.js'
 export { searchOf, pagesOf, PAGE_SIZE } from './registry.js'
 export type { Search } from './registry.js'
 export { MESSAGES_EN, translator, normalizeLocale, formatGrade, formatDay } from './i18n.js'

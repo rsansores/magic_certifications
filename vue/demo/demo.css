@@ -113,7 +113,8 @@ textarea {
 .mc-grade,
 .mc-certificate,
 .mc-registry,
-.mc-editor {
+.mc-editor,
+.mc-coverage {
   margin: 0;
   padding: 20px;
   background: var(--card);
@@ -371,6 +372,47 @@ textarea {
   display: flex;
   gap: 8px;
   align-items: center;
+}
+
+/* The coverage. */
+.mc-coverage-share {
+  font-size: 1.25rem;
+  margin: 0 0 12px;
+}
+.mc-coverage-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 16px;
+  display: grid;
+  gap: 6px;
+}
+.mc-stale-lesson {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.mc-stale-lesson p {
+  margin: 4px 0;
+  color: var(--muted);
+}
+.mc-feature-key,
+.mc-lesson-key {
+  font-family: ui-monospace, monospace;
+  margin-left: 6px;
+}
+.mc-stale-feature {
+  margin-left: 6px;
+}
+.mc-feature {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mc-feature[data-covered='false'] .mc-feature-title {
+  color: var(--bad);
+}
+.mc-feature-lessons {
+  color: var(--muted);
 }
 
 .mc-refusal,
