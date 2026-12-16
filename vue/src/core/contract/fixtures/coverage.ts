@@ -32,7 +32,11 @@ export default {
       "lesson": "orders",
       "title": "Orders",
       "changed": [
-        "orders/cancel.feature"
+        {
+          "key": "orders/cancel.feature",
+          "title": "Cancel an order",
+          "fingerprint": "9b07"
+        }
       ],
       "gone": [
         "orders/edit.feature"

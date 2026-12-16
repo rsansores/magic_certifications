@@ -216,7 +216,7 @@ async fn a_lesson_is_stale_until_its_video_is_confirmed(pool: PgPool) {
         .unwrap();
     assert_eq!(answer.stale.len(), 1);
     assert_eq!(answer.stale[0].lesson, "orders");
-    assert_eq!(answer.stale[0].changed, ["a"]);
+    assert_eq!(answer.stale[0].changed, [Feature::new("a", "A", "a2")]);
     assert_eq!(answer.stale[0].gone, ["gone"]);
 
     // Confirmed on the published version: the fingerprints of now, and
@@ -270,6 +270,15 @@ async fn a_published_version_s_links_only_move_by_confirmation(pool: PgPool) {
     .unwrap();
     let lessons = coverage::lessons(&mut conn, course, 1).await.unwrap();
     assert_eq!(links(&lessons[0]), [("a", "a2")]);
+    // Nor is the table truncated from under it.
+    let truncated = sqlx::query("TRUNCATE magic_certifications.lesson_features")
+        .execute(&mut *conn)
+        .await
+        .unwrap_err();
+    assert_eq!(
+        truncated.as_database_error().unwrap().code().unwrap(),
+        "MCP01"
+    );
 }
 
 #[sqlx::test]

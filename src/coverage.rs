@@ -11,8 +11,8 @@
 //! not, the share, and the stale lessons: those covering a feature that
 //! changed since, or that the list no longer holds.
 //!
-//! The links of a published version never change, as the version never
-//! does; what moves is the confirmation ([`confirm`]): someone watched the
+//! No feature is linked to a published version, nor a link moved, as the
+//! version never changes; what moves is the confirmation ([`confirm`]): someone watched the
 //! video again and it still shows what the application does, so each
 //! feature it covers keeps its fingerprint of now, and one the list no
 //! longer holds is let go. A feature the application leaves out of its
@@ -26,6 +26,7 @@ use crate::feature::{check_list, Coverage, Feature, LessonFeatures, Link};
 use crate::model::{CourseId, Version};
 use crate::Error;
 use sqlx::{Connection, PgConnection};
+use std::collections::HashMap;
 
 /// The lessons of version `number` of the course `id`, in the order of
 /// its syllabus, each with the features it covers, ordered by key.
@@ -54,6 +55,13 @@ async fn lessons_of(
     .bind(version.number)
     .fetch_all(&mut *conn)
     .await?;
+    let mut by_lesson: HashMap<String, Vec<Link>> = HashMap::new();
+    for (lesson, feature, fingerprint) in rows {
+        by_lesson.entry(lesson).or_default().push(Link {
+            feature,
+            fingerprint,
+        });
+    }
     Ok(version
         .content
         .syllabus
@@ -62,14 +70,7 @@ async fn lessons_of(
             crate::Item::Lesson(lesson) => Some(LessonFeatures {
                 lesson: lesson.key.clone(),
                 title: lesson.title.clone(),
-                features: rows
-                    .iter()
-                    .filter(|(key, _, _)| *key == lesson.key)
-                    .map(|(_, feature, fingerprint)| Link {
-                        feature: feature.clone(),
-                        fingerprint: fingerprint.clone(),
-                    })
-                    .collect(),
+                features: by_lesson.remove(&lesson.key).unwrap_or_default(),
             }),
             crate::Item::Quiz(_) => None,
         })
@@ -82,14 +83,31 @@ async fn lesson_of(
     version: &Version,
     lesson: &str,
 ) -> Result<LessonFeatures, Error> {
-    if version.lesson(lesson).is_none() {
-        return Err(Error::NoLesson(lesson.to_owned()));
-    }
-    lessons_of(conn, version)
-        .await?
-        .into_iter()
-        .find(|l| l.lesson == lesson)
-        .ok_or_else(|| Error::NoLesson(lesson.to_owned()))
+    let title = version
+        .lesson(lesson)
+        .ok_or_else(|| Error::NoLesson(lesson.to_owned()))?
+        .title
+        .clone();
+    let features = sqlx::query_as(
+        "SELECT feature, fingerprint FROM magic_certifications.lesson_features \
+          WHERE course_id = $1 AND number = $2 AND lesson = $3 ORDER BY feature",
+    )
+    .bind(version.course.0)
+    .bind(version.number)
+    .bind(lesson)
+    .fetch_all(&mut *conn)
+    .await?
+    .into_iter()
+    .map(|(feature, fingerprint)| Link {
+        feature,
+        fingerprint,
+    })
+    .collect();
+    Ok(LessonFeatures {
+        lesson: lesson.to_owned(),
+        title,
+        features,
+    })
 }
 
 /// Links the lesson `lesson` of version `number` of the course `id`, a

@@ -1,4 +1,4 @@
-import { effectScope } from 'vue'
+import { effectScope, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 import coverage from '../core/contract/fixtures/coverage.js'
 import type { Coverage } from '../core/contract/types.js'
@@ -21,7 +21,7 @@ describe('useCoverage', () => {
     expect(state.staleOf('orders')).toEqual({
       lesson: 'orders',
       title: 'Orders',
-      changed: ['orders/cancel.feature'],
+      changed: [{ key: 'orders/cancel.feature', title: 'Cancel an order', fingerprint: '9b07' }],
       gone: ['orders/edit.feature'],
     })
     expect(state.staleOf('recap')).toBeUndefined()
@@ -50,6 +50,27 @@ describe('useCoverage', () => {
     expect(state.stale.value).toEqual([])
     // A lesson that is not stale is not confirmed.
     await state.confirm('recap')
+    expect(asked).toEqual(['orders'])
+  })
+
+  it('follows whether a lesson can be confirmed, and confirms none while it cannot', async () => {
+    const may = ref(false)
+    const asked: string[] = []
+    const state = effectScope().run(() =>
+      useCoverage(coverage, {
+        confirm: async (lesson) => {
+          asked.push(lesson)
+          return confirmed
+        },
+        canConfirm: may,
+      }),
+    )!
+    expect(state.canConfirm.value).toBe(false)
+    await state.confirm('orders')
+    expect(asked).toEqual([])
+    may.value = true
+    expect(state.canConfirm.value).toBe(true)
+    await state.confirm('orders')
     expect(asked).toEqual(['orders'])
   })
 

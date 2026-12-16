@@ -18,13 +18,13 @@ const emit = defineEmits<{ confirmed: [coverage: Coverage] }>()
 defineSlots<{ feature?: (props: { feature: Pick<Feature, 'key' | 'title'> }) => unknown }>()
 
 const state = useCoverage(() => props.coverage, {
-  confirm: props.confirm
-    ? async (lesson) => {
-        const answered = await props.confirm!(lesson)
-        emit('confirmed', answered)
-        return answered
-      }
-    : undefined,
+  confirm: async (lesson) => {
+    if (!props.confirm) throw new Error('confirm is no longer given')
+    const answered = await props.confirm(lesson)
+    emit('confirmed', answered)
+    return answered
+  },
+  canConfirm: () => props.confirm != null,
   locale: () => props.locale,
   messages: () => props.messages,
 })
@@ -64,7 +64,11 @@ const {
           <span class="mc-stale-title">{{ lesson.title }}</span>
           <p v-if="lesson.changed.length > 0" class="mc-stale-changed">
             {{ t('coverage.changed', { n: lesson.changed.length }) }}
-            <span v-for="key in lesson.changed" :key="key" class="mc-feature-key">{{ key }}</span>
+            <span v-for="feature in lesson.changed" :key="feature.key" class="mc-stale-feature">
+              <slot name="feature" :feature="feature">
+                <span class="mc-feature-title">{{ feature.title }}</span>
+              </slot>
+            </span>
           </p>
           <p v-if="lesson.gone.length > 0" class="mc-stale-gone">
             {{ t('coverage.gone', { n: lesson.gone.length }) }}
@@ -101,7 +105,10 @@ const {
           <slot name="feature" :feature="feature">
             <span class="mc-feature-title">{{ feature.title }}</span>
           </slot>
-          <span class="mc-feature-lessons">{{ t('coverage.lessons', { n: feature.lessons.length }) }}</span>
+          <span class="mc-feature-lessons">
+            {{ t('coverage.lessons', { n: feature.lessons.length }) }}
+            <span v-for="lesson in feature.lessons" :key="lesson" class="mc-lesson-key">{{ lesson }}</span>
+          </span>
         </li>
       </ul>
     </section>

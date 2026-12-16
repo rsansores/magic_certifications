@@ -13,6 +13,8 @@ import { useWork } from './work.js'
 export interface CoverageOptions extends Speech {
   /** Confirms that a lesson's video still shows what the application does: the application's handler over the crate's `coverage::confirm`, answering the version's coverage anew. */
   confirm?: (lesson: string) => Promise<Coverage>
+  /** Whether a lesson can be confirmed now, read each time: by default, whether `confirm` is given. */
+  canConfirm?: MaybeRefOrGetter<boolean>
 }
 
 export function useCoverage(
@@ -38,15 +40,17 @@ export function useCoverage(
   const listed = computed(() => covered.value.length + uncovered.value.length)
   /** The lesson being confirmed, while it is. */
   const confirming = ref<string | null>(null)
-  /** Whether a lesson can be confirmed: not with no `confirm`. */
-  const canConfirm = computed(() => options.confirm != null)
+  /** Whether a lesson can be confirmed: never with no `confirm`. */
+  const canConfirm = computed(
+    () => options.confirm != null && (options.canConfirm === undefined || toValue(options.canConfirm)),
+  )
 
   /** Why the lesson `key` is stale; undefined when it is not. */
   const staleOf = (key: string): Stale | undefined => stale.value.find((s) => s.lesson === key)
 
   /** Confirms the lesson `key`: its video still shows what the application does. */
   async function confirm(key: string): Promise<void> {
-    if (!options.confirm || !staleOf(key)) return
+    if (!options.confirm || !canConfirm.value || !staleOf(key)) return
     const call = options.confirm
     confirming.value = key
     const answered = await run(() => call(key))

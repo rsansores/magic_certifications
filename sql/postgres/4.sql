@@ -21,8 +21,10 @@ COMMENT ON COLUMN magic_certifications.lesson_features.feature IS
 COMMENT ON COLUMN magic_certifications.lesson_features.fingerprint IS
     'The feature''s fingerprint when the lesson was linked to it or its video was last confirmed: another in the application''s list means the video may no longer show what the feature does.';
 
--- A published version's links are never added to nor moved: only a
--- fingerprint changes, as a video is confirmed, whatever writes to them.
+-- A published version's links are never added to nor moved, whatever
+-- writes to them: only a fingerprint changes, as a video is confirmed, and
+-- a link the application no longer lists is let go then. Nor is the table
+-- truncated while it holds a published version's links.
 CREATE FUNCTION magic_certifications.refuse_published_link() RETURNS trigger
     LANGUAGE plpgsql AS $$
 BEGIN
@@ -47,3 +49,22 @@ COMMENT ON FUNCTION magic_certifications.refuse_published_link() IS
 CREATE TRIGGER lesson_features_published_only_confirmed
     BEFORE INSERT OR UPDATE ON magic_certifications.lesson_features
     FOR EACH ROW EXECUTE FUNCTION magic_certifications.refuse_published_link();
+
+CREATE FUNCTION magic_certifications.refuse_published_links_truncate() RETURNS trigger
+    LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (SELECT FROM magic_certifications.lesson_features l
+                 JOIN magic_certifications.versions v USING (course_id, number)
+                WHERE v.published_at IS NOT NULL) THEN
+        RAISE EXCEPTION 'a published version is linked to features, and its links are never truncated'
+            USING ERRCODE = 'MCP01';
+    END IF;
+    RETURN NULL;
+END
+$$;
+COMMENT ON FUNCTION magic_certifications.refuse_published_links_truncate() IS
+    'Refuses, with SQLSTATE MCP01, a truncate of the links while one of them is a published version''s.';
+
+CREATE TRIGGER lesson_features_published_never_truncated
+    BEFORE TRUNCATE ON magic_certifications.lesson_features
+    FOR EACH STATEMENT EXECUTE FUNCTION magic_certifications.refuse_published_links_truncate();

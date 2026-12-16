@@ -14,7 +14,7 @@ export function coverageOf(lessons: readonly LessonFeatures[], features: readonl
   const covering = new Map<string, string[]>()
   const stale: Stale[] = []
   for (const lesson of lessons) {
-    const changed: string[] = []
+    const changed: Feature[] = []
     const gone: string[] = []
     for (const link of lesson.features) {
       const feature = listed.get(link.feature)
@@ -25,7 +25,7 @@ export function coverageOf(lessons: readonly LessonFeatures[], features: readonl
       const covers = covering.get(feature.key) ?? []
       if (covers.at(-1) !== lesson.lesson) covers.push(lesson.lesson)
       covering.set(feature.key, covers)
-      if (feature.fingerprint !== link.fingerprint) changed.push(link.feature)
+      if (feature.fingerprint !== link.fingerprint) changed.push(feature)
     }
     if (changed.length > 0 || gone.length > 0)
       stale.push({ lesson: lesson.lesson, title: lesson.title, changed, gone })

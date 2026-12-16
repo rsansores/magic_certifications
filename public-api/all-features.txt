@@ -1495,7 +1495,7 @@ impl core::marker::UnsafeUnpin for magic_certifications::Settings
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::Settings
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Settings
 #[non_exhaustive] pub struct magic_certifications::Stale
-pub magic_certifications::Stale::changed: alloc::vec::Vec<alloc::string::String>
+pub magic_certifications::Stale::changed: alloc::vec::Vec<magic_certifications::Feature>
 pub magic_certifications::Stale::gone: alloc::vec::Vec<alloc::string::String>
 pub magic_certifications::Stale::lesson: alloc::string::String
 pub magic_certifications::Stale::title: alloc::string::String

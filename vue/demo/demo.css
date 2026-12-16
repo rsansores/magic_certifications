@@ -395,8 +395,12 @@ textarea {
   margin: 4px 0;
   color: var(--muted);
 }
-.mc-feature-key {
+.mc-feature-key,
+.mc-lesson-key {
   font-family: ui-monospace, monospace;
+  margin-left: 6px;
+}
+.mc-stale-feature {
   margin-left: 6px;
 }
 .mc-feature {

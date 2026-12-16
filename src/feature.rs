@@ -260,13 +260,10 @@ pub struct Stale {
     /// The lesson's title.
     #[cfg_attr(feature = "utoipa", schema(min_length = 1, max_length = 255))]
     pub title: String,
-    /// The keys of the features it covers whose fingerprint changed, in
-    /// the order of the lesson's.
-    #[cfg_attr(
-        feature = "utoipa",
-        schema(value_type = Vec<keys::FeatureKey>, max_items = 10_000)
-    )]
-    pub changed: Vec<String>,
+    /// The features it covers whose fingerprint changed, as the
+    /// application lists them now, in the order of the lesson's.
+    #[cfg_attr(feature = "utoipa", schema(max_items = 10_000))]
+    pub changed: Vec<Feature>,
     /// The keys of the features it covers that the application no longer
     /// lists, in the order of the lesson's.
     #[cfg_attr(
@@ -350,7 +347,7 @@ impl Coverage {
                             covers.push(lesson.lesson.clone());
                         }
                         if feature.fingerprint != link.fingerprint {
-                            changed.push(link.feature.clone());
+                            changed.push((*feature).clone());
                         }
                     }
                 }
@@ -391,9 +388,8 @@ fn share(covered: usize, listed: usize) -> Option<f64> {
     if listed == 0 {
         return None;
     }
-    // Lists are bounded far below 2⁵³: the counts are exact as f64.
-    #[allow(clippy::cast_precision_loss)]
-    let percent = 1000.0 * covered as f64 / listed as f64;
+    let exact = |n: usize| f64::from(u32::try_from(n).unwrap_or(u32::MAX));
+    let percent = 1000.0 * exact(covered) / exact(listed);
     Some(percent.round() / 10.0)
 }
 
@@ -487,7 +483,7 @@ mod tests {
                 Stale {
                     lesson: "changed".into(),
                     title: "CHANGED".into(),
-                    changed: vec!["b".into()],
+                    changed: vec![Feature::new("b", "B", "b1")],
                     gone: vec![],
                 },
                 Stale {

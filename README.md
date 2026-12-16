@@ -276,9 +276,10 @@ your list:
   since, or that your list no longer holds. A feature that changed is still
   covered; one that left counts nowhere.
 
-The links of a published version never change, as the version never does.
-What moves is the **confirmation** (`coverage::confirm`): someone watched
-the video again and it still shows what the application does, so each
+No feature is ever linked to a published version, nor a link moved: the
+database refuses it, and a truncate of the links, whoever writes. What
+moves is the **confirmation** (`coverage::confirm`): someone watched the
+video again and it still shows what the application does, so each
 feature the lesson covers keeps its fingerprint of now, one your list no
 longer holds is let go, and the lesson is no longer stale. A published
 version is confirmed like a draft, since a confirmation records a fact

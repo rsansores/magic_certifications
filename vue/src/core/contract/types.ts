@@ -927,10 +927,10 @@ lesson: string,
  */
 title: string, 
 /**
- * The keys of the features it covers whose fingerprint changed, in
- * the order of the lesson's.
+ * The features it covers whose fingerprint changed, as the
+ * application lists them now, in the order of the lesson's.
  */
-changed: Array<string>, 
+changed: Array<Feature>, 
 /**
  * The keys of the features it covers that the application no longer
  * lists, in the order of the lesson's.
