@@ -1,0 +1,444 @@
+//! Learners taking a course in a database of their own: enrolled in a
+//! version they keep, attempts drawn and graded, the certificate claimed
+//! and the grade frozen, and an enrollment that can no longer certify.
+
+use magic_certifications::{
+    courses, enrollments, schema, Answer, Choice, Content, CourseId, EnrollmentId, Error,
+    InvalidCode, Item, Lesson, Question, Quiz, Settings, Status,
+};
+use sqlx::pool::PoolConnection;
+use sqlx::{PgPool, Postgres};
+
+/// A question whose first choice, `yes`, is the correct one.
+fn question(key: &str) -> Question {
+    Question::new(
+        key,
+        format!("{key}?"),
+        [
+            Choice::new("yes", "Yes", true),
+            Choice::new("no", "No", false),
+        ],
+    )
+}
+
+/// A lesson, and two quizzes drawing 2 of 3 questions, 3 attempts each.
+fn content(title: &str) -> Content {
+    let quiz = |key: &str| {
+        Item::Quiz(
+            Quiz::new(key, key, 2)
+                .question(question("q1"))
+                .question(question("q2"))
+                .question(question("q3")),
+        )
+    };
+    Content::new(title)
+        .item(Item::Lesson(Lesson::new(
+            "welcome",
+            "Welcome",
+            "videos/welcome.mp4",
+        )))
+        .item(quiz("first"))
+        .item(quiz("second"))
+}
+
+/// A published course of `content`.
+async fn published(conn: &mut PoolConnection<Postgres>, content: &Content) -> CourseId {
+    let draft = courses::create(conn, content).await.unwrap();
+    courses::publish(conn, draft.course, draft.number)
+        .await
+        .unwrap();
+    draft.course
+}
+
+async fn installed(pool: &PgPool) -> PoolConnection<Postgres> {
+    schema::install(pool).await.unwrap();
+    pool.acquire().await.unwrap()
+}
+
+fn refused(result: Result<impl std::fmt::Debug, Error>) -> (String, InvalidCode) {
+    match result {
+        Err(Error::Refused(invalid)) => (invalid.part().to_owned(), invalid.code()),
+        other => panic!("not refused: {other:?}"),
+    }
+}
+
+/// The first of what is left, every time: the pool in its order.
+fn first(_: usize) -> usize {
+    0
+}
+
+/// Takes an attempt of `quiz`, answering `right` of its questions right.
+async fn take(
+    conn: &mut PoolConnection<Postgres>,
+    id: EnrollmentId,
+    quiz: &str,
+    right: usize,
+) -> magic_certifications::Attempt {
+    let attempt = enrollments::start(conn, id, quiz, true, &mut first)
+        .await
+        .unwrap();
+    let answers: Vec<Answer> = attempt
+        .questions
+        .iter()
+        .enumerate()
+        .map(|(i, q)| Answer::new(q.key.clone(), [if i < right { "yes" } else { "no" }]))
+        .collect();
+    enrollments::submit(conn, attempt.id, &answers)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test]
+async fn the_schema_installs_the_enrollments_every_column_commented(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let missing: Vec<(String, String)> = sqlx::query_as(
+        "SELECT c.relname::text, a.attname::text \
+           FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid \
+           JOIN pg_namespace n ON n.oid = c.relnamespace \
+          WHERE n.nspname = 'magic_certifications' AND c.relkind = 'r' \
+            AND c.relname IN ('enrollments', 'attempts') \
+            AND a.attnum > 0 AND NOT a.attisdropped \
+            AND coalesce(col_description(c.oid, a.attnum), '') = ''",
+    )
+    .fetch_all(&mut *conn)
+    .await
+    .unwrap();
+    assert_eq!(missing, []);
+    // A database at version 1 is brought to 2 by the second step alone.
+    let second = schema::migration(2).unwrap();
+    assert!(second.starts_with("-- magic_certifications, schema version 2"));
+}
+
+#[sqlx::test]
+async fn an_enrollment_keeps_its_version_when_a_newer_one_is_published(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let course = published(&mut conn, &content("First")).await;
+    let enrolled = enrollments::enroll(&mut conn, course, "ana@example.com")
+        .await
+        .unwrap();
+    assert_eq!(
+        (enrolled.version, enrolled.learner.as_str()),
+        (1, "ana@example.com")
+    );
+    let started = enrollments::start(&mut conn, enrolled.id, "first", true, &mut first)
+        .await
+        .unwrap();
+
+    let draft = courses::open_draft(&mut conn, course).await.unwrap();
+    let mut second = content("Second");
+    second.syllabus.truncate(2);
+    courses::save(&mut conn, course, draft.number, &second)
+        .await
+        .unwrap();
+    courses::publish(&mut conn, course, draft.number)
+        .await
+        .unwrap();
+
+    // The enrollment still takes version 1, its two quizzes and its title;
+    // a new one takes version 2.
+    let version = enrollments::version(&mut conn, enrolled.id).await.unwrap();
+    assert_eq!(
+        (version.number, version.content.title.as_str()),
+        (1, "First")
+    );
+    let progress = enrollments::progress(&mut conn, enrolled.id).await.unwrap();
+    assert_eq!(progress.quizzes.len(), 2);
+    let later = enrollments::enroll(&mut conn, course, "ana@example.com")
+        .await
+        .unwrap();
+    assert_eq!(later.version, 2);
+    let mine = enrollments::of_learner(&mut conn, "ana@example.com")
+        .await
+        .unwrap();
+    assert_eq!(mine.iter().map(|e| e.version).collect::<Vec<_>>(), [2, 1]);
+
+    // An attempt reads, later, exactly what it drew.
+    let read = enrollments::attempt(&mut conn, started.id).await.unwrap();
+    assert_eq!(read, started);
+    assert_eq!(
+        read.questions
+            .iter()
+            .map(|q| q.key.as_str())
+            .collect::<Vec<_>>(),
+        ["q1", "q2"]
+    );
+}
+
+#[sqlx::test]
+async fn no_one_is_enrolled_in_a_course_with_nothing_published(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let draft = courses::create(&mut conn, &content("Soon")).await.unwrap();
+    assert_eq!(
+        refused(enrollments::enroll(&mut conn, draft.course, "ana").await),
+        ("course".into(), InvalidCode::NotPublished)
+    );
+    assert_eq!(
+        refused(enrollments::enroll(&mut conn, draft.course, " ").await),
+        ("learner".into(), InvalidCode::Empty)
+    );
+    assert!(matches!(
+        enrollments::enroll(&mut conn, CourseId(999), "ana").await,
+        Err(Error::NoCourse(CourseId(999)))
+    ));
+}
+
+#[sqlx::test]
+async fn an_attempt_needs_the_honor_code_and_an_attempt_left(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let course = published(&mut conn, &content("Course")).await;
+    let id = enrollments::enroll(&mut conn, course, "ana")
+        .await
+        .unwrap()
+        .id;
+    assert_eq!(
+        refused(enrollments::start(&mut conn, id, "first", false, &mut first).await),
+        ("honor_code".into(), InvalidCode::HonorCode)
+    );
+    assert!(matches!(
+        enrollments::start(&mut conn, id, "third", true, &mut first).await,
+        Err(Error::NoQuiz(_))
+    ));
+
+    // An attempt left half-answered stays open, with the same questions.
+    let mut last = |bound: usize| bound - 1;
+    let open = enrollments::start(&mut conn, id, "first", true, &mut last)
+        .await
+        .unwrap();
+    assert_eq!((open.number, open.is_submitted()), (1, false));
+    assert_eq!(
+        refused(enrollments::start(&mut conn, id, "first", true, &mut first).await),
+        ("quiz".into(), InvalidCode::AttemptOpen)
+    );
+    let progress = enrollments::progress(&mut conn, id).await.unwrap();
+    assert_eq!(progress.quizzes[0].open, Some(open.id));
+    assert_eq!(progress.quizzes[0].attempts_left, 3);
+    assert_eq!(
+        enrollments::attempt(&mut conn, open.id)
+            .await
+            .unwrap()
+            .questions,
+        open.questions
+    );
+    let answers: Vec<Answer> = open
+        .questions
+        .iter()
+        .map(|q| Answer::new(q.key.clone(), ["no"]))
+        .collect();
+    let submitted = enrollments::submit(&mut conn, open.id, &answers)
+        .await
+        .unwrap();
+    assert!(submitted.is_submitted());
+    assert_eq!(
+        refused(enrollments::submit(&mut conn, open.id, &answers).await),
+        ("attempt".into(), InvalidCode::Submitted)
+    );
+
+    // The third attempt is taken; a fourth is refused.
+    take(&mut conn, id, "first", 0).await;
+    let third = take(&mut conn, id, "first", 2).await;
+    assert_eq!(third.number, 3);
+    assert_eq!(
+        refused(enrollments::start(&mut conn, id, "first", true, &mut first).await),
+        ("quiz".into(), InvalidCode::AttemptsSpent)
+    );
+    let progress = enrollments::progress(&mut conn, id).await.unwrap();
+    let quiz = &progress.quizzes[0];
+    assert_eq!((quiz.attempts, quiz.attempts_left, quiz.open), (3, 0, None));
+    // The best of 0, 0 and 2 of 2.
+    assert_eq!(quiz.best.map(|s| (s.correct, s.asked)), Some((2, 2)));
+    assert_eq!(enrollments::attempts(&mut conn, id).await.unwrap().len(), 3);
+}
+
+#[sqlx::test]
+async fn an_answer_is_to_what_the_attempt_asked(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let course = published(&mut conn, &content("Course")).await;
+    let id = enrollments::enroll(&mut conn, course, "ana")
+        .await
+        .unwrap()
+        .id;
+    // Draws q1 and q2; q3 was not asked.
+    let attempt = enrollments::start(&mut conn, id, "first", true, &mut first)
+        .await
+        .unwrap();
+    assert_eq!(
+        refused(enrollments::submit(&mut conn, attempt.id, &[Answer::new("q3", ["yes"])]).await),
+        ("answers[0].question".into(), InvalidCode::NotAsked)
+    );
+    assert_eq!(
+        refused(
+            enrollments::submit(&mut conn, attempt.id, &[Answer::new("q1", ["yes", "no"])]).await
+        ),
+        ("answers[0].choices".into(), InvalidCode::SingleChoice)
+    );
+    // Still open, answered once and graded: q2 left unanswered is wrong.
+    let submitted = enrollments::submit(&mut conn, attempt.id, &[Answer::new("q1", ["yes"])])
+        .await
+        .unwrap();
+    let outcome = submitted.outcome.unwrap();
+    assert_eq!((outcome.score.correct, outcome.score.asked), (1, 2));
+    assert_eq!(
+        outcome
+            .answers
+            .iter()
+            .map(|m| (m.question.as_str(), m.right))
+            .collect::<Vec<_>>(),
+        [("q1", true), ("q2", false)]
+    );
+}
+
+#[sqlx::test]
+async fn a_learner_with_attempts_left_is_never_given_a_correct_choice(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let course = published(&mut conn, &content("Course")).await;
+    let id = enrollments::enroll(&mut conn, course, "ana")
+        .await
+        .unwrap()
+        .id;
+    let attempt = take(&mut conn, id, "first", 1).await;
+    let progress = enrollments::progress(&mut conn, id).await.unwrap();
+    assert_eq!(progress.quizzes[0].attempts_left, 2);
+    for json in [
+        serde_json::to_value(&attempt).unwrap(),
+        serde_json::to_value(enrollments::attempts(&mut conn, id).await.unwrap()).unwrap(),
+        serde_json::to_value(&progress).unwrap(),
+    ] {
+        let text = json.to_string();
+        assert!(
+            !text.contains("correct\":true") && !text.contains("\"correct\":["),
+            "{text}"
+        );
+        // A choice is shown by its key and text, never whether it is right.
+        for question in json["questions"].as_array().into_iter().flatten() {
+            for choice in question["choices"].as_array().unwrap() {
+                assert_eq!(
+                    choice.as_object().unwrap().keys().collect::<Vec<_>>(),
+                    ["key", "text"]
+                );
+            }
+        }
+    }
+    // Which question was wrong, by its key.
+    assert_eq!(
+        attempt
+            .outcome
+            .unwrap()
+            .answers
+            .iter()
+            .map(|m| m.right)
+            .collect::<Vec<_>>(),
+        [true, false]
+    );
+}
+
+#[sqlx::test]
+async fn the_certificate_is_claimed_at_the_grade_and_the_grade_freezes(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let course = published(&mut conn, &content("Course")).await;
+    let id = enrollments::enroll(&mut conn, course, "ana")
+        .await
+        .unwrap()
+        .id;
+    // 100 and 50: 75, short of 80.
+    take(&mut conn, id, "first", 2).await;
+    take(&mut conn, id, "second", 1).await;
+    let progress = enrollments::progress(&mut conn, id).await.unwrap();
+    assert_eq!(
+        (progress.grade.shown(), progress.status),
+        (75.0, Status::InProgress)
+    );
+    assert_eq!(
+        refused(enrollments::claim(&mut conn, id).await),
+        ("enrollment".into(), InvalidCode::BelowPassing)
+    );
+    // 100 and 100: claimable, and claimed.
+    take(&mut conn, id, "second", 2).await;
+    assert_eq!(
+        enrollments::progress(&mut conn, id).await.unwrap().status,
+        Status::Claimable
+    );
+    // An attempt open as the certificate is claimed is never submitted.
+    let open = enrollments::start(&mut conn, id, "first", true, &mut first)
+        .await
+        .unwrap();
+    let claimed = enrollments::claim(&mut conn, id).await.unwrap();
+    assert_eq!(claimed.status, Status::Claimed);
+    assert_eq!(claimed.grade.shown(), 100.0);
+    assert!(claimed.enrollment.claimed_at.is_some());
+    assert_eq!(claimed.enrollment.grade.map(|g| g.shown()), Some(100.0));
+
+    assert_eq!(
+        refused(enrollments::claim(&mut conn, id).await),
+        ("enrollment".into(), InvalidCode::Claimed)
+    );
+    assert_eq!(
+        refused(enrollments::start(&mut conn, id, "second", true, &mut first).await),
+        ("enrollment".into(), InvalidCode::Claimed)
+    );
+    assert_eq!(
+        refused(enrollments::submit(&mut conn, open.id, &[]).await),
+        ("enrollment".into(), InvalidCode::Claimed)
+    );
+    let after = enrollments::progress(&mut conn, id).await.unwrap();
+    assert_eq!(
+        (after.grade, after.status),
+        (claimed.grade, Status::Claimed)
+    );
+}
+
+#[sqlx::test]
+async fn an_enrollment_fails_exactly_when_the_grade_is_out_of_reach(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    // Two quizzes of one attempt each, certifying at 75.
+    let content = content("Course").settings(Settings::default().attempts(1).passing_grade(75));
+    let course = published(&mut conn, &content).await;
+    let id = enrollments::enroll(&mut conn, course, "ana")
+        .await
+        .unwrap()
+        .id;
+    // 50 on the first: at most (50 + 100) / 2 = 75, still reachable.
+    take(&mut conn, id, "first", 1).await;
+    assert_eq!(
+        enrollments::progress(&mut conn, id).await.unwrap().status,
+        Status::InProgress
+    );
+    // 0 on the first of another: at most 50, failed.
+    let other = enrollments::enroll(&mut conn, course, "bea")
+        .await
+        .unwrap()
+        .id;
+    take(&mut conn, other, "first", 0).await;
+    let progress = enrollments::progress(&mut conn, other).await.unwrap();
+    assert_eq!(
+        (progress.status, progress.grade.shown()),
+        (Status::Failed, 0.0)
+    );
+    assert_eq!(
+        refused(enrollments::start(&mut conn, other, "second", true, &mut first).await),
+        ("enrollment".into(), InvalidCode::Failed)
+    );
+    assert_eq!(
+        refused(enrollments::claim(&mut conn, other).await),
+        ("enrollment".into(), InvalidCode::BelowPassing)
+    );
+    // Its lessons stay open.
+    let version = enrollments::version(&mut conn, other).await.unwrap();
+    assert!(version.lesson("welcome").is_some());
+}
+
+#[sqlx::test]
+async fn what_is_not_there_is_named(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    assert!(matches!(
+        enrollments::progress(&mut conn, EnrollmentId(9)).await,
+        Err(Error::NoEnrollment(EnrollmentId(9)))
+    ));
+    assert!(matches!(
+        enrollments::attempt(&mut conn, magic_certifications::AttemptId(9)).await,
+        Err(Error::NoAttempt(_))
+    ));
+    assert!(matches!(
+        enrollments::submit(&mut conn, magic_certifications::AttemptId(9), &[]).await,
+        Err(Error::NoAttempt(_))
+    ));
+}

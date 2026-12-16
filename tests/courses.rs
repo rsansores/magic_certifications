@@ -63,7 +63,10 @@ async fn the_schema_installs_every_table_commented(pool: PgPool) {
     .await
     .unwrap();
     let names: Vec<_> = tables.iter().map(|(n, _)| n.as_str()).collect();
-    assert_eq!(names, ["courses", "version", "versions"]);
+    assert_eq!(
+        names,
+        ["attempts", "courses", "enrollments", "version", "versions"]
+    );
     for (table, comment) in &tables {
         assert!(
             comment.as_deref().is_some_and(|c| !c.is_empty()),
@@ -264,9 +267,14 @@ async fn a_published_version_refuses_every_write_of_the_database(pool: PgPool) {
             ("version".into(), InvalidCode::Published)
         );
     }
-    // Nor are the versions truncated, alone or with their courses.
+    // Nor are the versions truncated, alone — which the enrollments'
+    // foreign key refuses first — or with what refers to them.
+    assert!(sqlx::query("TRUNCATE magic_certifications.versions")
+        .execute(&mut *conn)
+        .await
+        .is_err());
     for statement in [
-        "TRUNCATE magic_certifications.versions",
+        "TRUNCATE magic_certifications.versions CASCADE",
         "TRUNCATE magic_certifications.courses CASCADE",
     ] {
         let error = sqlx::query(statement)

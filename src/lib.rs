@@ -70,7 +70,10 @@
 
 mod check;
 pub mod courses;
+pub mod enrollments;
 mod error;
+pub mod grading;
+mod learning;
 pub mod limits;
 mod model;
 pub mod schema;
@@ -83,6 +86,11 @@ mod openapi_tests;
 
 pub use check::{Invalid, InvalidCode};
 pub use error::Error;
+pub use grading::{Grade, Score, Status};
+pub use learning::{
+    Answer, AskedChoice, AskedQuestion, Attempt, AttemptId, ChoiceKey, Enrollment, EnrollmentId,
+    Marked, Outcome, Progress, QuizProgress, Random,
+};
 pub use model::{
     Choice, Content, Course, CourseId, Item, Lesson, Question, Quiz, Settings, Version,
     VersionSummary,

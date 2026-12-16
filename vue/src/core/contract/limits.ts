@@ -20,5 +20,7 @@ export const MOST_CHOICES = 10
 export const MOST_ATTEMPTS = 10
 /** The most months a certificate is valid. */
 export const MOST_VALID_MONTHS = 120
+/** The longest identifier of a learner, in characters. */
+export const LONGEST_LEARNER = 255
 /** The settings of a version that sets none. */
 export const DEFAULT_SETTINGS = { passing_grade: 80, attempts: 3, valid_for_months: 36 } as const

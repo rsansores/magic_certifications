@@ -125,6 +125,192 @@ fn the_json_the_package_reads_is_the_contract() {
     );
 }
 
+/// An enrollment in the first version, an attempt of its quiz submitted
+/// and a second open, and where it stands.
+pub(crate) fn learning() -> (Progress, [Attempt; 2]) {
+    let [first, _] = versions();
+    let quiz = first.quiz("basics").unwrap();
+    let asked = |keys: [&str; 2]| -> Vec<AskedQuestion> {
+        keys.iter()
+            .map(|k| AskedQuestion::from(quiz.questions.iter().find(|q| q.key == *k).unwrap()))
+            .collect()
+    };
+    let enrollment = Enrollment {
+        id: EnrollmentId(1),
+        course: CourseId(1),
+        version: 1,
+        learner: "ana@example.com".into(),
+        enrolled_at: datetime!(2026-12-03 08:00 UTC),
+        claimed_at: None,
+        grade: None,
+    };
+    let submitted = Attempt {
+        id: AttemptId(1),
+        enrollment: enrollment.id,
+        quiz: "basics".into(),
+        number: 1,
+        honor_code_accepted_at: datetime!(2026-12-03 08:30 UTC),
+        started_at: datetime!(2026-12-03 08:30 UTC),
+        submitted_at: Some(datetime!(2026-12-03 08:41 UTC)),
+        questions: asked(["q3", "q1"]),
+        outcome: Some(Outcome {
+            score: Score::new(1, 2),
+            answers: vec![
+                Marked {
+                    question: "q3".into(),
+                    choices: vec!["yes".into()],
+                    right: true,
+                },
+                Marked {
+                    question: "q1".into(),
+                    choices: vec!["no".into()],
+                    right: false,
+                },
+            ],
+        }),
+    };
+    let open = Attempt {
+        id: AttemptId(2),
+        number: 2,
+        honor_code_accepted_at: datetime!(2026-12-04 10:00 UTC),
+        started_at: datetime!(2026-12-04 10:00 UTC),
+        submitted_at: None,
+        questions: asked(["q2", "q3"]),
+        outcome: None,
+        ..submitted.clone()
+    };
+    let progress = Progress {
+        enrollment,
+        quizzes: vec![QuizProgress {
+            quiz: "basics".into(),
+            title: quiz.title.clone(),
+            attempts: 1,
+            attempts_left: 2,
+            best: Some(Score::new(1, 2)),
+            open: Some(open.id),
+        }],
+        grade: grading::final_grade(&[Some(Score::new(1, 2))]),
+        status: Status::InProgress,
+    };
+    (progress, [submitted, open])
+}
+
+/// What an enrollment, its attempts and its progress serialize as.
+#[test]
+fn the_json_of_a_learner_is_the_contract() {
+    let (progress, [submitted, open]) = learning();
+    let mut claimed = progress.clone();
+    claimed.enrollment.claimed_at = Some(datetime!(2026-12-05 12:00 UTC));
+    claimed.enrollment.grade = Some(Grade::new(250.0 / 3.0));
+    claimed.grade = Grade::new(250.0 / 3.0);
+    claimed.status = Status::Claimed;
+    claimed.quizzes[0].open = None;
+    fixture("progress", "Progress", &progress);
+    fixture("claimed", "Progress", &claimed);
+    fixture("attempt", "Attempt", &submitted);
+    fixture("open", "Attempt", &open);
+    fixture(
+        "answers",
+        "Array<Answer>",
+        [Answer::new("q2", ["yes"]), Answer::new("q3", [])],
+    );
+}
+
+/// The grade of quizzes, where an enrollment on them stands, at each
+/// boundary: the package grades as the crate does.
+#[test]
+fn the_package_grades_as_the_crate_does() {
+    use crate::grading::QuizStanding;
+    let spent = |correct, asked| (Some(Score::new(correct, asked)), 0);
+    /// A case: its name, each quiz's best and attempts left, the grade that
+    /// certifies, and whether it was claimed.
+    type Case = (&'static str, Vec<(Option<Score>, u8)>, u8, bool);
+    let cases: Vec<Case> = vec![
+        ("nothing taken", vec![(None, 3), (None, 3)], 80, false),
+        ("no quiz", vec![], 80, false),
+        (
+            "one of ten taken",
+            {
+                let mut ten = vec![(None, 0); 10];
+                ten[0] = spent(5, 5);
+                ten
+            },
+            10,
+            false,
+        ),
+        ("exactly the grade", vec![spent(8, 10)], 80, false),
+        ("below, spent", vec![spent(79, 100)], 80, false),
+        (
+            "below, with attempts left",
+            vec![(Some(Score::new(7, 10)), 1)],
+            80,
+            false,
+        ),
+        (
+            "thirds that make 80",
+            vec![spent(2, 3), spent(3, 3), spent(11, 15)],
+            80,
+            false,
+        ),
+        ("79.96, shown 80.0", vec![spent(7996, 10000)], 80, false),
+        (
+            "thirds shown to one decimal",
+            vec![spent(1, 2), spent(1, 3), spent(1, 3)],
+            1,
+            false,
+        ),
+        ("a half shown up", vec![spent(49, 400)], 10, false),
+        (
+            "reachable at the boundary",
+            vec![spent(10, 10), spent(4, 10), (None, 3)],
+            80,
+            false,
+        ),
+        (
+            "out of reach",
+            vec![spent(10, 10), spent(3, 10), (None, 3)],
+            80,
+            false,
+        ),
+        (
+            "a quiz never taken and spent",
+            vec![spent(9, 10), (None, 0)],
+            50,
+            false,
+        ),
+        ("at 100, all right", vec![spent(1, 1)], 100, false),
+        ("claimed", vec![spent(0, 1)], 80, true),
+    ];
+    let verdicts: Vec<serde_json::Value> = cases
+        .into_iter()
+        .map(|(case, quizzes, passing, claimed)| {
+            let standings: Vec<QuizStanding> =
+                quizzes.iter().map(|(b, l)| QuizStanding::new(*b, *l)).collect();
+            let bests: Vec<Option<Score>> = quizzes.iter().map(|(b, _)| *b).collect();
+            serde_json::json!({
+                "case": case,
+                "quizzes": quizzes.iter().map(|(best, left)| serde_json::json!({"best": best, "attempts_left": left})).collect::<Vec<_>>(),
+                "passing": passing,
+                "claimed": claimed,
+                "grade": grading::final_grade(&bests),
+                "reachable": grading::reachable(&standings),
+                "status": grading::status(&standings, passing, claimed),
+            })
+        })
+        .collect();
+    let json = serde_json::to_string_pretty(&verdicts).unwrap();
+    matches_contract(
+        "fixtures/grades.ts",
+        &format!(
+            "// Generated by magic_certifications' `the_package_grades_as_the_crate_does`: \
+             UPDATE_CONTRACT=1 rewrites it.\n\
+             import type {{ Score, Status }} from '../types.js'\n\n\
+             type Standing = {{ best: Score | null; attempts_left: number }}\n\n\
+             export default {json} satisfies Array<{{ case: string; quizzes: Standing[]; passing: number; claimed: boolean; grade: number; reachable: number; status: Status }}>\n"
+        ),
+    );
+}
+
 /// What a version holds, at each bound and past it: the package refuses
 /// what the crate refuses, at the same part, with the same code.
 #[test]
@@ -308,6 +494,8 @@ fn the_package_knows_the_crates_bounds() {
          export const MOST_ATTEMPTS = {MOST_ATTEMPTS}\n\
          /** The most months a certificate is valid. */\n\
          export const MOST_VALID_MONTHS = {MOST_VALID_MONTHS}\n\
+         /** The longest identifier of a learner, in characters. */\n\
+         export const LONGEST_LEARNER = {LONGEST_LEARNER}\n\
          /** The settings of a version that sets none. */\n\
          export const DEFAULT_SETTINGS = {{ passing_grade: {}, attempts: {}, valid_for_months: {} }} as const\n",
         Settings::default().passing_grade,
@@ -380,6 +568,20 @@ fn the_packages_types_are_generated_from_these() {
         (Address::docs(), Address::decl(&cfg)),
         (Invalid::docs(), Invalid::decl(&cfg)),
         (InvalidCode::docs(), InvalidCode::decl(&cfg)),
+        (EnrollmentId::docs(), EnrollmentId::decl(&cfg)),
+        (AttemptId::docs(), AttemptId::decl(&cfg)),
+        (Enrollment::docs(), Enrollment::decl(&cfg)),
+        (Progress::docs(), Progress::decl(&cfg)),
+        (QuizProgress::docs(), QuizProgress::decl(&cfg)),
+        (Status::docs(), Status::decl(&cfg)),
+        (Score::docs(), Score::decl(&cfg)),
+        (Attempt::docs(), Attempt::decl(&cfg)),
+        (AskedQuestion::docs(), AskedQuestion::decl(&cfg)),
+        (AskedChoice::docs(), AskedChoice::decl(&cfg)),
+        (Answer::docs(), Answer::decl(&cfg)),
+        (ChoiceKey::docs(), ChoiceKey::decl(&cfg)),
+        (Outcome::docs(), Outcome::decl(&cfg)),
+        (Marked::docs(), Marked::decl(&cfg)),
     ];
     let mut text = "// Generated from magic_certifications by its test \
          `the_packages_types_are_generated_from_these`: UPDATE_CONTRACT=1 rewrites it.\n"

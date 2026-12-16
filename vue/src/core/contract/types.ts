@@ -290,7 +290,9 @@ expires_at: string, };
  *
  * A part is a path into a version's `Content` — `title`,
  * `settings.attempts`, `syllabus[2].questions[0].choices[1].text` — or
- * `version` or `course` when what is refused is the write itself.
+ * `version` or `course` when what is refused is the write itself. What a
+ * learner does is refused at `learner`, `honor_code`, `quiz`, `attempt`,
+ * `enrollment`, or an answer: `answers[1].choices`.
  *
  * ```
  * use magic_certifications::{Content, InvalidCode};
@@ -307,7 +309,9 @@ export type Invalid = {
 /**
  * The part of what was sent: a path into a version's content, such as
  * `syllabus[2].questions[0].text`, or `version` or `course` when what
- * is refused is the write itself.
+ * is refused is the write itself; for what a learner does, `learner`,
+ * `honor_code`, `quiz`, `attempt`, `enrollment` or an answer, such as
+ * `answers[1].choices`.
  */
 part: string, 
 /**
@@ -323,4 +327,267 @@ reason: string, };
  * What is wrong with a part of a write, as a code a front end words in
  * its language.
  */
-export type InvalidCode = "empty" | "too_long" | "character" | "too_many" | "too_few" | "out_of_range" | "key" | "duplicate_key" | "no_correct_choice" | "single_choice" | "draws" | "no_quiz" | "published" | "draft_open";
+export type InvalidCode = "empty" | "too_long" | "character" | "too_many" | "too_few" | "out_of_range" | "key" | "duplicate_key" | "no_correct_choice" | "single_choice" | "draws" | "no_quiz" | "published" | "draft_open" | "not_published" | "honor_code" | "attempts_spent" | "attempt_open" | "submitted" | "claimed" | "failed" | "below_passing" | "not_asked" | "no_choice";
+
+/**
+ * An enrollment, as the application names it.
+ */
+export type EnrollmentId = number;
+
+/**
+ * An attempt of a quiz, as the application names it.
+ */
+export type AttemptId = number;
+
+/**
+ * A learner enrolled in a course, in the version that was its newest
+ * published when they were: they keep it whatever is published later.
+ */
+export type Enrollment = { 
+/**
+ * The enrollment.
+ */
+id: EnrollmentId, 
+/**
+ * The course.
+ */
+course: CourseId, 
+/**
+ * The number of the version it takes.
+ */
+version: number, 
+/**
+ * Who takes it, as the application names them.
+ */
+learner: string, 
+/**
+ * When they were enrolled.
+ */
+enrolled_at: string, 
+/**
+ * When the certificate was claimed; none before.
+ */
+claimed_at: string | null, 
+/**
+ * The final grade the certificate was claimed with, which no longer
+ * moves, with one decimal; none before.
+ */
+grade: number | null, };
+
+/**
+ * Where an enrollment stands: on each quiz of its version, and as a whole.
+ */
+export type Progress = { 
+/**
+ * The enrollment.
+ */
+enrollment: Enrollment, 
+/**
+ * Each quiz of its version, in the order of the syllabus.
+ */
+quizzes: Array<QuizProgress>, 
+/**
+ * The final grade, with one decimal: the plain average of the quizzes'
+ * grades, a quiz never taken counting as 0; once claimed, the grade it
+ * was claimed with. The status says whether it certifies, compared
+ * unrounded: 79.96 is shown as 80.0 and does not certify at 80.
+ */
+grade: number, 
+/**
+ * Where it stands.
+ */
+status: Status, };
+
+/**
+ * Where an enrollment stands on one quiz.
+ */
+export type QuizProgress = { 
+/**
+ * The quiz's key.
+ */
+quiz: string, 
+/**
+ * The quiz's title.
+ */
+title: string, 
+/**
+ * The attempts submitted.
+ */
+attempts: number, 
+/**
+ * The attempts that may still be submitted, the one open among them.
+ */
+attempts_left: number, 
+/**
+ * The best of the attempts submitted, the quiz's grade; none before
+ * the first.
+ */
+best: Score | null, 
+/**
+ * The attempt started and not submitted, if one is.
+ */
+open: AttemptId | null, };
+
+/**
+ * Where an enrollment stands.
+ */
+export type Status = "in_progress" | "claimable" | "claimed" | "failed";
+
+/**
+ * What an attempt scored: the questions answered right, of those asked.
+ *
+ * ```
+ * use magic_certifications::Score;
+ *
+ * assert_eq!(Score::new(4, 5).percent(), 80.0);
+ * assert_eq!(Score::new(0, 0).percent(), 0.0);
+ * ```
+ */
+export type Score = { 
+/**
+ * The questions answered right.
+ */
+correct: number, 
+/**
+ * The questions asked.
+ */
+asked: number, };
+
+/**
+ * An attempt of a quiz: the questions it drew, in the order it asks them,
+ * and, once submitted, how it went.
+ */
+export type Attempt = { 
+/**
+ * The attempt.
+ */
+id: AttemptId, 
+/**
+ * The enrollment it is of.
+ */
+enrollment: EnrollmentId, 
+/**
+ * The quiz's key.
+ */
+quiz: string, 
+/**
+ * Which of the quiz's attempts it is, from 1.
+ */
+number: number, 
+/**
+ * When the learner accepted the honor code, as it was started.
+ */
+honor_code_accepted_at: string, 
+/**
+ * When it was started.
+ */
+started_at: string, 
+/**
+ * When it was submitted; none while it is open.
+ */
+submitted_at: string | null, 
+/**
+ * The questions it drew, in the order it asks them.
+ */
+questions: Array<AskedQuestion>, 
+/**
+ * How it went; none while it is open.
+ */
+outcome: Outcome | null, };
+
+/**
+ * A question as an attempt asks it: its choices, and not which are
+ * correct.
+ */
+export type AskedQuestion = { 
+/**
+ * Its key.
+ */
+key: string, 
+/**
+ * What it asks.
+ */
+text: string, 
+/**
+ * Whether it takes any number of choices, not only one.
+ */
+multiple: boolean, 
+/**
+ * Its choices, in the order they are shown.
+ */
+choices: Array<AskedChoice>, };
+
+/**
+ * A choice as an attempt shows it: what it says, and not whether it is
+ * correct.
+ */
+export type AskedChoice = { 
+/**
+ * Its key.
+ */
+key: string, 
+/**
+ * What it says.
+ */
+text: string, };
+
+/**
+ * A learner's answer to a question of an attempt: the choices they chose.
+ * A question left unanswered is answered wrong.
+ *
+ * ```
+ * use magic_certifications::Answer;
+ *
+ * let answer: Answer =
+ *     serde_json::from_value(serde_json::json!({"question": "q1", "choices": ["yes"]})).unwrap();
+ * assert_eq!(answer, Answer::new("q1", ["yes"]));
+ * ```
+ */
+export type Answer = { 
+/**
+ * The question's key.
+ */
+question: string, 
+/**
+ * The keys of the choices chosen: one at most for a single-choice
+ * question.
+ */
+choices: Array<ChoiceKey>, };
+
+/**
+ * The key of a choice, in a list of them.
+ */
+export type ChoiceKey = string;
+
+/**
+ * How a submitted attempt went: its score, and each question it asked,
+ * what was chosen and whether that was right — never which choices are
+ * correct.
+ */
+export type Outcome = { 
+/**
+ * The questions answered right, of those asked.
+ */
+score: Score, 
+/**
+ * Each question asked, in the order it was.
+ */
+answers: Array<Marked>, };
+
+/**
+ * A question of a submitted attempt: what was chosen, and whether it was
+ * right.
+ */
+export type Marked = { 
+/**
+ * The question's key.
+ */
+question: string, 
+/**
+ * The keys of the choices chosen; none when it was left unanswered.
+ */
+choices: Array<ChoiceKey>, 
+/**
+ * Whether exactly the correct choices were chosen.
+ */
+right: boolean, };

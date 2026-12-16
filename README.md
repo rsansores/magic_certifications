@@ -10,10 +10,11 @@ PostgreSQL database, served from your own handlers, and read by a Vue
 package without a look of its own
 ([`magic_certifications_vue`](vue/README.md)).
 
-This first release is the course itself. Enrollment, attempts and the
-grade, the certificate and its public registry, the Vue package's
-composables and views, and the coverage of an application's features by
-its lessons come in the releases after it ([CHANGELOG](CHANGELOG.md)).
+These releases hold the course itself, and the learners who take it:
+their enrollment, their attempts and their grade. The certificate and its
+public registry, the Vue package's composables and views, and the coverage
+of an application's features by its lessons come in the releases after
+them ([CHANGELOG](CHANGELOG.md)).
 
 ## A course, version by version
 
@@ -109,6 +110,64 @@ Who may do which is yours to decide, before you call.
 With the `utoipa` feature, every type a handler takes and answers is a
 `utoipa::ToSchema` named `Certification…`, described for a stranger, and
 bounded as the crate checks it.
+
+## Learners: an enrollment, attempts and the grade
+
+A learner — whoever your application says, by an identifier the crate does
+not read — is **enrolled** in a course, in its newest version published,
+and keeps that version whatever is published later. They start an
+**attempt** of a quiz once they accept the honor code: it draws the quiz's
+number of questions from its pool at random, in random order — from a
+source of random numbers you give it, so that a test fixes it — and stays
+open, with the same questions, until it is submitted. A question is right
+when exactly its correct choices were chosen; what the learner is shown
+says which were wrong, never which choices are correct.
+
+A quiz's grade is the best of its attempts; the **final grade** is the plain
+average of the version's quizzes, a quiz never taken counting as 0. At the
+grade that certifies the learner **claims** the certificate, and the grade
+no longer moves. When that grade can no longer be reached — every quiz
+with an attempt left counted at 100 — the enrollment has **failed**: its
+lessons stay open, and it takes no more attempts. The grade is compared
+unrounded and shown with one decimal: 79.96 is shown as 80.0, and does not
+certify at 80.
+
+```rust,no_run
+use magic_certifications::{enrollments, Answer, CourseId, Status};
+
+# async fn run(pool: sqlx::PgPool, course: CourseId) -> Result<(), magic_certifications::Error> {
+let mut conn = pool.acquire().await?;
+let enrolled = enrollments::enroll(&mut conn, course, "ana@example.com").await?;
+
+// Your own source of random numbers: any `FnMut(usize) -> usize`.
+let mut random = |bound: usize| bound / 2;
+let attempt = enrollments::start(&mut conn, enrolled.id, "basics", true, &mut random).await?;
+let answers: Vec<Answer> =
+    attempt.questions.iter().map(|q| Answer::new(q.key.clone(), [q.choices[0].key.as_str()])).collect();
+let graded = enrollments::submit(&mut conn, attempt.id, &answers).await?;
+println!("{} of {}", graded.outcome.unwrap().score.correct, attempt.questions.len());
+
+let progress = enrollments::progress(&mut conn, enrolled.id).await?;
+if progress.status == Status::Claimable {
+    enrollments::claim(&mut conn, enrolled.id).await?;
+}
+# Ok(())
+# }
+```
+
+| A handler of yours                | calls                           | and answers                         |
+| --------------------------------- | ------------------------------- | ----------------------------------- |
+| enroll a learner                  | `enrollments::enroll`           | `Enrollment`, or `Invalid` (409 / 422) |
+| a learner's enrollments           | `enrollments::of_learner`       | `Enrollment[]`                      |
+| where an enrollment stands        | `enrollments::progress`         | `Progress`                          |
+| the version it takes, its lessons | `enrollments::version`          | `Version`                           |
+| start an attempt                  | `enrollments::start`            | `Attempt`, or `Invalid` (409 / 422) |
+| read an attempt, or all of them   | `enrollments::attempt`, `enrollments::attempts` | `Attempt`, `Attempt[]` |
+| submit an attempt                 | `enrollments::submit`           | `Attempt`, or `Invalid` (409 / 422) |
+| claim the certificate             | `enrollments::claim`            | `Progress`, or `Invalid` (409)      |
+
+The grade is worked out with no database too, in
+[`grading`](src/grading.rs), and by the Vue package alike.
 
 ## Videos
 

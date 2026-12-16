@@ -19,13 +19,15 @@ version of the crate serializes.
 
 ## `magic_certifications_vue/core`
 
-This release is the core: no component and no framework.
+The core: no component and no framework.
 
 - **The types** of what the crate serializes — `Course`, `Version`,
   `VersionSummary`, `Content`, `Settings`, `Item` (a `Lesson` or a `Quiz`,
   told apart by `kind`), `Question`, `Choice`, `Address`, `Invalid` and
-  `InvalidCode` — generated from the crate's own, so that a change on one
-  side shows on the other.
+  `InvalidCode`; and of a learner's: `Enrollment`, `Progress`,
+  `QuizProgress`, `Status`, `Score`, `Attempt`, `AskedQuestion`,
+  `AskedChoice`, `Answer`, `Outcome` and `Marked` — generated from the
+  crate's own, so that a change on one side shows on the other.
 - **The bounds** the crate checks a version against (`LONGEST_TITLE`,
   `MOST_QUESTIONS`, …), its `DEFAULT_SETTINGS`, and `INVALID_CODES`, every
   code a refusal has.
@@ -33,6 +35,12 @@ This release is the core: no component and no framework.
   part of a version the crate would refuse to save, or to publish, and its
   code — `{ part: 'syllabus[1].draws', code: 'draws' }` — or `null`. An
   editor says it before anything is sent.
+- **The grade**, worked out as the crate works it out: `finalGrade(bests)`,
+  the plain average of the quizzes' best, a quiz never taken counting as 0;
+  `reachableGrade(quizzes)`, `statusOf(quizzes, passing, claimed)`,
+  `reaches(grade, passing)` — unrounded — and `shownGrade(grade)`, with one
+  decimal: 79.96 is shown as 80.0, and does not reach 80. `percent(score)`,
+  `bestOf(scores)`, and `canStart(quiz, status)`.
 - `newContent(title)`, `isPublished(version)`, `lessonsOf(content)`,
   `quizzesOf(content)` and `parseMoment(text)`.
 
