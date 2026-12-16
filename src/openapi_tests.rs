@@ -24,12 +24,17 @@ fn add<T: ToSchema>(schemas: &mut Vec<(String, RefOr<Schema>)>) {
 fn document() -> (Map<String, Value>, BTreeSet<String>) {
     let mut schemas = Vec::new();
     add::<Content>(&mut schemas);
+    add::<Answer>(&mut schemas);
     let sent = schemas.iter().map(|(name, _)| name.clone()).collect();
     add::<Course>(&mut schemas);
     add::<Version>(&mut schemas);
     add::<VersionSummary>(&mut schemas);
     add::<Address>(&mut schemas);
     add::<Invalid>(&mut schemas);
+    add::<Enrollment>(&mut schemas);
+    add::<Progress>(&mut schemas);
+    add::<Attempt>(&mut schemas);
+    add::<Coursework>(&mut schemas);
     let all = schemas
         .into_iter()
         .map(|(name, schema)| (name, serde_json::to_value(schema).unwrap()))
@@ -55,6 +60,20 @@ fn resolve<'a>(schemas: &'a Map<String, Value>, reference: &'a str) -> (&'a str,
         .get(name)
         .unwrap_or_else(|| panic!("{name} is not in the document"));
     (name, schema)
+}
+
+/// The description of `schema`: its own, or, for a reference that may be
+/// null, the one beside the reference, where the document says it.
+fn described(schema: &Value) -> Option<&str> {
+    schema["description"].as_str().or_else(|| {
+        let alternatives = schema["oneOf"].as_array()?;
+        match alternatives.as_slice() {
+            [null, reference] if types(null) == ["null"] && reference["$ref"].is_string() => {
+                reference["description"].as_str()
+            }
+            _ => None,
+        }
+    })
 }
 
 /// What is wrong with a description, for a reader of the document.
@@ -87,10 +106,7 @@ fn breaches(
         resolve(schemas, reference);
         return;
     }
-    if let Some(problem) = schema["description"]
-        .as_str()
-        .map_or(Some("has none"), unfit)
-    {
+    if let Some(problem) = described(schema).map_or(Some("has none"), unfit) {
         out.push(format!("{at}: its description {problem}"));
     }
     if let Some(alternatives) = schema["oneOf"].as_array() {
@@ -105,7 +121,7 @@ fn breaches(
     if let Some(properties) = schema["properties"].as_object() {
         for (name, property) in properties {
             let here = format!("{at}.{name}");
-            if property["description"].as_str().is_none() {
+            if described(property).is_none() {
                 out.push(format!("{here}: not described where it is used"));
             }
             breaches(schemas, &here, property, sent, out);
@@ -174,17 +190,35 @@ fn every_schema_owes_a_stranger_its_contract() {
     assert_eq!(
         schemas.keys().collect::<Vec<_>>(),
         [
+            "CertificationAnswer",
+            "CertificationAskedChoice",
+            "CertificationAskedQuestion",
+            "CertificationAttempt",
+            "CertificationAttemptId",
             "CertificationChoice",
+            "CertificationChoiceKey",
             "CertificationContent",
             "CertificationCourse",
             "CertificationCourseId",
+            "CertificationCoursework",
+            "CertificationEnrollment",
+            "CertificationEnrollmentId",
             "CertificationInvalid",
             "CertificationInvalidCode",
             "CertificationItem",
             "CertificationLessonItem",
+            "CertificationLessonStep",
+            "CertificationMarked",
+            "CertificationOutcome",
+            "CertificationProgress",
             "CertificationQuestion",
             "CertificationQuizItem",
+            "CertificationQuizProgress",
+            "CertificationQuizStep",
+            "CertificationScore",
             "CertificationSettings",
+            "CertificationStatus",
+            "CertificationStep",
             "CertificationVersion",
             "CertificationVersionSummary",
             "CertificationVideoAddress",
@@ -203,6 +237,8 @@ fn every_schema_owes_a_stranger_its_contract() {
         "CertificationQuizItem",
         "CertificationQuestion",
         "CertificationChoice",
+        "CertificationAnswer",
+        "CertificationChoiceKey",
     ] {
         assert!(sent.contains(name), "{name} is not among what is sent");
     }
@@ -287,6 +323,68 @@ fn the_schemas_bound_what_the_crate_bounds() {
     cases.extend(text("CertificationVideoAddress.url", 0, LONGEST_ADDRESS));
     cases.extend(text("CertificationInvalid.part", 0, 255));
     cases.extend(text("CertificationInvalid.reason", 0, 1_024));
+    let counted = |at: &'static str, most: u64| [(at, "minimum", 0), (at, "maximum", most)];
+    let grade = |at| counted(at, 100);
+    let attempts = |at| counted(at, MOST_ATTEMPTS.into());
+    cases.extend(key("CertificationAnswer.question"));
+    cases.push(("CertificationAnswer.choices", "maxItems", n(MOST_CHOICES)));
+    cases.extend(text("CertificationEnrollment.learner", 1, LONGEST_LEARNER));
+    cases.push(("CertificationEnrollment.version", "minimum", 1));
+    cases.extend(grade("CertificationEnrollment.grade"));
+    cases.extend(grade("CertificationProgress.grade"));
+    cases.push(("CertificationProgress.quizzes", "maxItems", n(MOST_ITEMS)));
+    cases.extend(key("CertificationQuizProgress.quiz"));
+    cases.extend(title("CertificationQuizProgress.title"));
+    cases.extend(attempts("CertificationQuizProgress.attempts"));
+    cases.extend(attempts("CertificationQuizProgress.attempts_left"));
+    cases.extend(title("CertificationCoursework.title"));
+    cases.extend(text("CertificationCoursework.summary", 0, LONGEST_TEXT));
+    cases.push((
+        "CertificationCoursework.syllabus",
+        "maxItems",
+        n(MOST_ITEMS),
+    ));
+    cases.push(("CertificationCoursework.version", "minimum", 1));
+    cases.extend(key("CertificationLessonStep.key"));
+    cases.extend(title("CertificationLessonStep.title"));
+    cases.extend(text("CertificationLessonStep.description", 0, LONGEST_TEXT));
+    cases.extend(text("CertificationLessonStep.video", 1, LONGEST_VIDEO));
+    cases.extend(key("CertificationQuizStep.key"));
+    cases.extend(title("CertificationQuizStep.title"));
+    cases.extend(text("CertificationQuizStep.description", 0, LONGEST_TEXT));
+    cases.extend(range("CertificationQuizStep.draws", n(MOST_QUESTIONS)));
+    cases.extend(counted("CertificationScore.correct", n(MOST_QUESTIONS)));
+    cases.extend(counted("CertificationScore.asked", n(MOST_QUESTIONS)));
+    cases.extend(key("CertificationAttempt.quiz"));
+    cases.extend(range("CertificationAttempt.number", MOST_ATTEMPTS.into()));
+    cases.push(("CertificationAttempt.questions", "minItems", 1));
+    cases.push((
+        "CertificationAttempt.questions",
+        "maxItems",
+        n(MOST_QUESTIONS),
+    ));
+    cases.extend(key("CertificationAskedQuestion.key"));
+    cases.extend(text("CertificationAskedQuestion.text", 1, LONGEST_TEXT));
+    cases.push((
+        "CertificationAskedQuestion.choices",
+        "minItems",
+        n(FEWEST_CHOICES),
+    ));
+    cases.push((
+        "CertificationAskedQuestion.choices",
+        "maxItems",
+        n(MOST_CHOICES),
+    ));
+    cases.extend(key("CertificationAskedChoice.key"));
+    cases.extend(title("CertificationAskedChoice.text"));
+    cases.push(("CertificationOutcome.answers", "minItems", 1));
+    cases.push((
+        "CertificationOutcome.answers",
+        "maxItems",
+        n(MOST_QUESTIONS),
+    ));
+    cases.extend(key("CertificationMarked.question"));
+    cases.push(("CertificationMarked.choices", "maxItems", n(MOST_CHOICES)));
     let expected: BTreeMap<(String, String), u64> = cases
         .into_iter()
         .map(|(at, keyword, value)| ((at.to_owned(), keyword.to_owned()), value))
@@ -484,6 +582,18 @@ fn what_the_crate_reads_is_what_the_schemas_say() {
             "{sent}"
         );
     }
+    for sent in [
+        json!({"question": "q1", "choices": ["yes"]}),
+        json!({"question": "q2", "choices": []}),
+    ] {
+        let read: Answer = serde_json::from_value(sent.clone()).unwrap();
+        assert_eq!(serde_json::to_value(&read).unwrap(), sent);
+        assert_eq!(
+            validator.errors("CertificationAnswer", &sent),
+            Vec::<String>::new(),
+            "{sent}"
+        );
+    }
     // Every property a schema sent declares is one the crate read.
     for name in &sent {
         for property in schemas[name]["properties"]
@@ -536,6 +646,22 @@ fn what_the_crate_refuses_to_read_the_schemas_refuse() {
         );
         assert_ne!(
             validator.errors("CertificationContent", &sent),
+            Vec::<String>::new(),
+            "{sent}"
+        );
+    }
+    // An answer with a field it does not have, or with none of its choices.
+    for sent in [
+        json!({"question": "q1", "choices": ["yes"], "misspelt": true}),
+        json!({"question": "q1"}),
+        json!({"question": "q1", "choices": "yes"}),
+    ] {
+        assert!(
+            serde_json::from_value::<Answer>(sent.clone()).is_err(),
+            "{sent}"
+        );
+        assert_ne!(
+            validator.errors("CertificationAnswer", &sent),
             Vec::<String>::new(),
             "{sent}"
         );
@@ -603,6 +729,10 @@ fn what_the_crate_answers_is_what_the_schemas_say() {
     };
     let answered = [
         (
+            "CertificationCoursework",
+            serde_json::to_value(Coursework::from(&version)).unwrap(),
+        ),
+        (
             "CertificationVersion",
             serde_json::to_value(version).unwrap(),
         ),
@@ -620,6 +750,22 @@ fn what_the_crate_answers_is_what_the_schemas_say() {
             serde_json::to_value(Invalid::published()).unwrap(),
         ),
     ];
+    let (progress, attempts) = crate::contract_tests::learning();
+    let mut answered = answered.to_vec();
+    answered.push((
+        "CertificationProgress",
+        serde_json::to_value(&progress).unwrap(),
+    ));
+    answered.push((
+        "CertificationEnrollment",
+        serde_json::to_value(&progress.enrollment).unwrap(),
+    ));
+    for attempt in attempts {
+        answered.push((
+            "CertificationAttempt",
+            serde_json::to_value(attempt).unwrap(),
+        ));
+    }
     for (name, json) in answered {
         assert_eq!(
             validator.errors(name, &json),

@@ -1,13 +1,15 @@
 //! Why a read or a write of a course failed.
 
 use crate::check::Invalid;
+use crate::learning::{AttemptId, EnrollmentId};
 use crate::model::CourseId;
 
 /// The SQLSTATE the database refuses a change of a published version with
 /// (`sql/postgres/1.sql`).
 pub(crate) const PUBLISHED_SQLSTATE: &str = "MCP01";
 
-/// Why a read or a write of a course failed.
+/// Why a read or a write of a course, or of what a learner does in one,
+/// failed.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum Error {
@@ -29,6 +31,15 @@ pub enum Error {
     /// The version has no lesson of the key.
     #[error("the version has no lesson `{0}`")]
     NoLesson(String),
+    /// The version has no quiz of the key.
+    #[error("the version has no quiz `{0}`")]
+    NoQuiz(String),
+    /// No enrollment has the id.
+    #[error("no enrollment is {0}")]
+    NoEnrollment(EnrollmentId),
+    /// No attempt has the id.
+    #[error("no attempt is {0}")]
+    NoAttempt(AttemptId),
     /// The application's storage could not give a video's address.
     #[error("video: {0}")]
     Video(Box<dyn std::error::Error + Send + Sync>),

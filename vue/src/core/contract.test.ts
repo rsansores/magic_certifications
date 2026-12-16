@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import address from './contract/fixtures/address.js'
+import answers from './contract/fixtures/answers.js'
+import attempt from './contract/fixtures/attempt.js'
+import claimed from './contract/fixtures/claimed.js'
+import grades from './contract/fixtures/grades.js'
+import open from './contract/fixtures/open.js'
+import progress from './contract/fixtures/progress.js'
 import courses from './contract/fixtures/courses.js'
+import coursework from './contract/fixtures/coursework.js'
 import draft from './contract/fixtures/draft.js'
 import invalid from './contract/fixtures/invalid.js'
 import verdicts from './contract/fixtures/verdicts.js'
@@ -9,6 +16,16 @@ import versions from './contract/fixtures/versions.js'
 import { INVALID_CODES } from './contract/codes.js'
 import { checkContent, checkPublishable } from './check.js'
 import { isPublished, lessonsOf, newContent, parseMoment, quizzesOf } from './course.js'
+import {
+  bestOf,
+  canStart,
+  finalGrade,
+  percent,
+  reachableGrade,
+  reaches,
+  shownGrade,
+  statusOf,
+} from './grade.js'
 
 // The fixtures are checked field for field against the generated types by
 // the type-check (`satisfies`); here, what a type cannot say.
@@ -23,7 +40,7 @@ function moments(value: unknown, key = ''): [string, unknown][] {
 
 describe('what the crate serializes', () => {
   it('writes every moment as RFC 3339, which the package reads', () => {
-    const all = [address, courses, draft, version, versions]
+    const all = [address, attempt, claimed, courses, coursework, draft, open, progress, version, versions]
     expect(moments(all).length).toBeGreaterThan(8)
     for (const [key, value] of moments(all))
       expect([key, parseMoment(String(value))]).not.toEqual([key, null])
@@ -87,5 +104,70 @@ describe('a moment', () => {
     expect(parseMoment('2026-12-01T09:00:00Z')).toBe(Date.UTC(2026, 11, 1, 9))
     expect(parseMoment('2026-12-01T09:00:00.5+01:00')).toBe(Date.UTC(2026, 11, 1, 8, 0, 0, 500))
     for (const no of ['', '2026-12-01', 'yesterday', null, undefined]) expect(parseMoment(no)).toBeNull()
+  })
+})
+
+describe('a learner', () => {
+  it('is shown which questions were wrong, never a correct choice', () => {
+    for (const shown of [attempt, open, progress, claimed]) {
+      expect(JSON.stringify(shown)).not.toContain('"correct":true')
+    }
+    expect(JSON.stringify(coursework)).not.toContain('"correct"')
+    expect(coursework.syllabus.map((s) => [s.kind, s.key])).toEqual([
+      ['lesson', 'welcome'],
+      ['quiz', 'basics'],
+    ])
+    for (const question of attempt.questions)
+      for (const choice of question.choices) expect(Object.keys(choice)).toEqual(['key', 'text'])
+    expect(attempt.outcome?.answers.map((m) => [m.question, m.right])).toEqual([
+      ['q3', true],
+      ['q1', false],
+    ])
+    expect(open.outcome).toBeNull()
+    expect(answers.map((a) => a.question)).toEqual(['q2', 'q3'])
+  })
+
+  it('reads where an enrollment stands', () => {
+    expect([progress.status, progress.grade, progress.enrollment.grade]).toEqual(['in_progress', 50, null])
+    expect([claimed.status, claimed.grade, claimed.enrollment.grade]).toEqual(['claimed', 83.3, 83.3])
+    const quiz = progress.quizzes[0]!
+    expect([quiz.attempts, quiz.attempts_left, quiz.open]).toEqual([1, 2, open.id])
+    expect(canStart(quiz, progress.status)).toBe(false)
+    expect(canStart({ ...quiz, open: null }, progress.status)).toBe(true)
+    expect(canStart({ ...quiz, open: null, attempts_left: 0 }, progress.status)).toBe(false)
+    expect(canStart({ ...quiz, open: null }, 'failed')).toBe(false)
+    expect(canStart({ ...quiz, open: null }, 'claimed')).toBe(false)
+  })
+})
+
+describe('the grade', () => {
+  it('is worked out as the crate works it out, at every boundary', () => {
+    expect(grades.length).toBeGreaterThan(10)
+    for (const g of grades) {
+      const bests = g.quizzes.map((q) => q.best)
+      expect([g.case, shownGrade(finalGrade(bests))]).toEqual([g.case, g.grade])
+      expect([g.case, shownGrade(reachableGrade(g.quizzes))]).toEqual([g.case, g.reachable])
+      expect([g.case, statusOf(g.quizzes, g.passing, g.claimed)]).toEqual([g.case, g.status])
+    }
+  })
+
+  it('is the best attempt of a quiz', () => {
+    expect(bestOf([])).toBeNull()
+    expect(
+      bestOf([
+        { correct: 1, asked: 4 },
+        { correct: 3, asked: 4 },
+        { correct: 3, asked: 4 },
+      ]),
+    ).toEqual({
+      correct: 3,
+      asked: 4,
+    })
+    expect(percent({ correct: 0, asked: 0 })).toBe(0)
+  })
+
+  it('is compared unrounded and shown with one decimal', () => {
+    expect([shownGrade(79.96), reaches(79.96, 80)]).toEqual([80, false])
+    expect(reaches(80, 80)).toBe(true)
   })
 })

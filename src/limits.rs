@@ -36,3 +36,6 @@ pub const MOST_ATTEMPTS: u8 = 10;
 
 /// The most months a certificate is valid.
 pub const MOST_VALID_MONTHS: u16 = 120;
+
+/// The longest identifier of a learner, as the application names them.
+pub const LONGEST_LEARNER: usize = 255;

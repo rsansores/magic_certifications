@@ -16,7 +16,9 @@ use std::collections::HashSet;
 ///
 /// A part is a path into a version's [`Content`] — `title`,
 /// `settings.attempts`, `syllabus[2].questions[0].choices[1].text` — or
-/// `version` or `course` when what is refused is the write itself.
+/// `version` or `course` when what is refused is the write itself. What a
+/// learner does is refused at `learner`, `honor_code`, `quiz`, `attempt`,
+/// `enrollment`, or an answer: `answers[1].choices`.
 ///
 /// ```
 /// use magic_certifications::{Content, InvalidCode};
@@ -35,14 +37,16 @@ use std::collections::HashSet;
     derive(utoipa::ToSchema),
     schema(
         as = CertificationInvalid,
-        description = "Why a write of a course is refused: the part of what was sent it is about, a code that stays the same whatever the reason says, and the reason in English."
+        description = "Why a write of a course, or of what a learner does in one, is refused: the part of what was sent it is about, a code that stays the same whatever the reason says, and the reason in English."
     )
 )]
 #[error("{part}: {reason}")]
 pub struct Invalid {
     /// The part of what was sent: a path into a version's content, such as
     /// `syllabus[2].questions[0].text`, or `version` or `course` when what
-    /// is refused is the write itself.
+    /// is refused is the write itself; for what a learner does, `learner`,
+    /// `honor_code`, `quiz`, `attempt`, `enrollment` or an answer, such as
+    /// `answers[1].choices`.
     #[cfg_attr(feature = "utoipa", schema(max_length = 255))]
     part: String,
     /// What is wrong there, as a code.
@@ -103,7 +107,7 @@ impl Invalid {
     derive(utoipa::ToSchema),
     schema(
         as = CertificationInvalidCode,
-        description = "What is wrong with a part of a write of a course: empty, too_long, character (holds the character U+0000), too_many, too_few, out_of_range, key (not lowercase letters, digits, - and _), duplicate_key, no_correct_choice, single_choice (a single-choice question with more than one correct choice), draws (more questions drawn than the pool holds, or none), no_quiz (a version published with no quiz), published (the version is published, and never changes) or draft_open (the course has a draft already, which is edited or published first)."
+        description = "What is wrong with a part of a write of a course or of what a learner does in one: empty, too_long, character (holds the character U+0000), too_many (a list holds more than the most, or an attempt's answers more than it asked), too_few, out_of_range, key (not lowercase letters, digits, - and _), duplicate_key, no_correct_choice, single_choice (a single-choice question with more than one correct choice, or an answer choosing more than one of its choices), draws (more questions drawn than the pool holds, or none), no_quiz (a version published with no quiz), published (the version is published, and never changes), draft_open (the course has a draft already, which is edited or published first), not_published (the course has no version published), honor_code (the honor code was not accepted), attempts_spent (the quiz has no attempt left), attempt_open (the quiz has an attempt open, submitted first), submitted (the attempt was submitted already), claimed (the certificate was claimed, and the grade no longer moves), failed (the grade can no longer certify), below_passing (the grade does not certify), not_asked (an answer to a question the attempt did not ask, or a second answer to one) or no_choice (an answer choosing what its question does not offer, or one choice twice)."
     )
 )]
 #[serde(rename_all = "snake_case")]
@@ -116,7 +120,8 @@ pub enum InvalidCode {
     /// A text holds the character U+0000, which PostgreSQL keeps in no
     /// text.
     Character,
-    /// A list holds more than the most.
+    /// A list holds more than the most, or an attempt's answers more
+    /// than it asked.
     TooMany,
     /// A list holds fewer than the fewest.
     TooFew,
@@ -129,7 +134,8 @@ pub enum InvalidCode {
     DuplicateKey,
     /// A question has no correct choice.
     NoCorrectChoice,
-    /// A single-choice question has more than one correct choice.
+    /// A single-choice question has more than one correct choice, or an
+    /// answer to one chooses more than one of its choices.
     SingleChoice,
     /// A quiz draws no question, or more than its pool holds.
     Draws,
@@ -139,12 +145,36 @@ pub enum InvalidCode {
     Published,
     /// The course has a draft already: it is edited, or published, first.
     DraftOpen,
+    /// The course has no version published, so no one can start it.
+    NotPublished,
+    /// The honor code was not accepted, and an attempt is started only once
+    /// it is.
+    HonorCode,
+    /// The quiz has no attempt left.
+    AttemptsSpent,
+    /// The quiz has an attempt open: it is submitted first.
+    AttemptOpen,
+    /// The attempt was submitted, and is never answered again.
+    Submitted,
+    /// The certificate was claimed: the grade no longer moves.
+    Claimed,
+    /// The enrollment failed: its grade can no longer certify, and it takes
+    /// no more attempts.
+    Failed,
+    /// The grade does not certify, so there is no certificate to claim.
+    BelowPassing,
+    /// An answer is to a question the attempt did not ask, or a second to
+    /// one it did.
+    NotAsked,
+    /// An answer chooses what its question does not offer, or the same
+    /// choice twice.
+    NoChoice,
 }
 
 impl InvalidCode {
     /// Every code.
     #[cfg(test)]
-    pub(crate) const ALL: [InvalidCode; 14] = [
+    pub(crate) const ALL: [InvalidCode; 24] = [
         InvalidCode::Empty,
         InvalidCode::TooLong,
         InvalidCode::Character,
@@ -159,6 +189,16 @@ impl InvalidCode {
         InvalidCode::NoQuiz,
         InvalidCode::Published,
         InvalidCode::DraftOpen,
+        InvalidCode::NotPublished,
+        InvalidCode::HonorCode,
+        InvalidCode::AttemptsSpent,
+        InvalidCode::AttemptOpen,
+        InvalidCode::Submitted,
+        InvalidCode::Claimed,
+        InvalidCode::Failed,
+        InvalidCode::BelowPassing,
+        InvalidCode::NotAsked,
+        InvalidCode::NoChoice,
     ];
 }
 
@@ -304,7 +344,7 @@ fn check_question<'a>(
 
 /// `value`, at `at`: no U+0000, `longest` characters at most, and, when
 /// `required`, not blank.
-fn text(at: &str, value: &str, longest: usize, required: bool) -> Result<(), Invalid> {
+pub(crate) fn text(at: &str, value: &str, longest: usize, required: bool) -> Result<(), Invalid> {
     if required && value.trim().is_empty() {
         return Err(Invalid::new(at, InvalidCode::Empty, "is empty"));
     }

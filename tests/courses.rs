@@ -4,8 +4,8 @@
 
 use magic_certifications::limits::LONGEST_ADDRESS;
 use magic_certifications::{
-    address, courses, schema, Address, Choice, Content, CourseId, Error, InvalidCode, Item, Lesson,
-    Question, Quiz, Videos,
+    address, courses, schema, Address, Choice, Content, CourseId, Coursework, Error, InvalidCode,
+    Item, Lesson, Question, Quiz, Videos,
 };
 use sqlx::PgPool;
 use time::OffsetDateTime;
@@ -63,7 +63,10 @@ async fn the_schema_installs_every_table_commented(pool: PgPool) {
     .await
     .unwrap();
     let names: Vec<_> = tables.iter().map(|(n, _)| n.as_str()).collect();
-    assert_eq!(names, ["courses", "version", "versions"]);
+    assert_eq!(
+        names,
+        ["attempts", "courses", "enrollments", "version", "versions"]
+    );
     for (table, comment) in &tables {
         assert!(
             comment.as_deref().is_some_and(|c| !c.is_empty()),
@@ -264,9 +267,14 @@ async fn a_published_version_refuses_every_write_of_the_database(pool: PgPool) {
             ("version".into(), InvalidCode::Published)
         );
     }
-    // Nor are the versions truncated, alone or with their courses.
+    // Nor are the versions truncated, alone — which the enrollments'
+    // foreign key refuses first — or with what refers to them.
+    assert!(sqlx::query("TRUNCATE magic_certifications.versions")
+        .execute(&mut *conn)
+        .await
+        .is_err());
     for statement in [
-        "TRUNCATE magic_certifications.versions",
+        "TRUNCATE magic_certifications.versions CASCADE",
         "TRUNCATE magic_certifications.courses CASCADE",
     ] {
         let error = sqlx::query(statement)
@@ -495,6 +503,9 @@ async fn a_lesson_s_video_is_read_where_the_storage_says(pool: PgPool) {
         at.url,
         "https://cdn.example.com/videos/welcome.mp4?signature=x"
     );
+    // A learner plays it from what they read, without the questions.
+    let coursework = Coursework::from(&version);
+    assert_eq!(address(&Storage, &coursework, "welcome").await.unwrap(), at);
 
     // A quiz has no video, and neither has a key no lesson has.
     for key in ["basics", "nothing"] {

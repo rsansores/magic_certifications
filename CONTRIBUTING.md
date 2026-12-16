@@ -9,7 +9,8 @@ databases: each test of `tests/` gets a database of its own from
 `#[sqlx::test]`, installs the schema `magic_certifications` in it
 (`schema::install`), and writes courses there. `tests/courses.rs` holds the
 writes of the crate and of the database alike to what a published version
-is: one that never changes.
+is: one that never changes; `tests/enrollments.rs`, a learner's enrollment,
+attempts, claim and failure.
 
 ```sh
 docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:18
@@ -18,7 +19,8 @@ cargo test --all-features
 ```
 
 The unit tests (`src/`) need no database: the checks of a version, at each
-of their bounds, are tested there (`src/check.rs`). With the `utoipa`
+of their bounds, are tested there (`src/check.rs`), and the grade at each
+of its boundaries (`src/grading.rs`). With the `utoipa`
 feature, `src/openapi_tests.rs` holds the schemas to the contract an API
 owes a stranger — every type and property described, every text, number
 and list bounded, no object an editor sends open to fields it does not

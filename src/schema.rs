@@ -7,11 +7,14 @@ use sqlx::{PgConnection, PgPool};
 /// The version of the crate's tables, in the schema
 /// `magic_certifications`: [`verify`] refuses a database that installed
 /// another.
-pub const SCHEMA_VERSION: i32 = 1;
+pub const SCHEMA_VERSION: i32 = 2;
 
 /// The steps, in order: the `n`th (from 1) brings the tables from version
 /// `n - 1` to `n`.
-const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [include_str!("../sql/postgres/1.sql")];
+const MIGRATIONS: [&str; SCHEMA_VERSION as usize] = [
+    include_str!("../sql/postgres/1.sql"),
+    include_str!("../sql/postgres/2.sql"),
+];
 
 /// Installs and upgrades one process at a time ("CERTINST").
 const INSTALL_LOCK: i64 = 0x4345_5254_494e_5354;

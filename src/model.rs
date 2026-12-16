@@ -364,7 +364,7 @@ impl Item {
 /// says its `kind`, which an `allOf` of a closed lesson and its tag could
 /// not be.
 #[cfg(feature = "utoipa")]
-mod item_schema {
+pub(crate) mod item_schema {
     use super::{Item, Lesson, Quiz};
     use std::borrow::Cow;
     use utoipa::openapi::schema::{Discriminator, ObjectBuilder, OneOfBuilder, Schema, Type};
@@ -386,7 +386,7 @@ mod item_schema {
     ];
 
     /// The schema of `T`, with `kind` said as `tag`.
-    fn tagged<T: PartialSchema>(tag: &str, description: &str) -> RefOr<Schema> {
+    pub(crate) fn tagged<T: PartialSchema>(tag: &str, description: &str) -> RefOr<Schema> {
         let mut schema = T::schema();
         if let RefOr::T(Schema::Object(object)) = &mut schema {
             object.description = Some(description.to_owned());
