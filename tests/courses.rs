@@ -438,11 +438,6 @@ async fn a_draft_is_discarded_with_its_links_and_the_next_is_opened_again(pool: 
         .unwrap()
         .course;
 
-    // The only version is edited until it is published, never discarded.
-    assert_eq!(
-        refused(courses::discard(&mut conn, id, 1).await),
-        ("course".into(), InvalidCode::NotPublished)
-    );
     courses::publish(&mut conn, id, 1).await.unwrap();
     assert_eq!(
         refused(courses::discard(&mut conn, id, 1).await),
@@ -509,6 +504,66 @@ async fn a_draft_is_discarded_with_its_links_and_the_next_is_opened_again(pool: 
     let again = courses::open_draft(&mut conn, id).await.unwrap();
     assert_eq!((again.number, again.content), (2, content("First")));
     assert_eq!(linked(&mut conn, id, 2).await, ["orders/cancel"]);
+}
+
+#[sqlx::test]
+async fn a_course_s_only_draft_is_discarded_and_version_1_is_opened_again(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let id = courses::create(&mut conn, &content("First"))
+        .await
+        .unwrap()
+        .course;
+    coverage::link(
+        &mut conn,
+        id,
+        1,
+        "welcome",
+        &[Feature::new("orders/create", "Create an order", "f1")],
+    )
+    .await
+    .unwrap();
+
+    let discarded = courses::discard(&mut conn, id, 1).await.unwrap();
+    assert_eq!((discarded.number, discarded.content), (1, content("First")));
+    assert!(courses::versions(&mut conn, id).await.unwrap().is_empty());
+    let course = courses::course(&mut conn, id).await.unwrap();
+    assert_eq!(
+        (course.title.as_str(), course.published, course.draft),
+        ("", None, None)
+    );
+    assert_eq!(
+        courses::newest_published(&mut conn, id).await.unwrap(),
+        None
+    );
+    assert!(matches!(
+        courses::discard(&mut conn, id, 1).await,
+        Err(Error::NoVersion { number: 1, .. })
+    ));
+
+    // Version 1 again, empty and linked to nothing, saved and published.
+    let again = courses::open_draft(&mut conn, id).await.unwrap();
+    assert_eq!((again.number, again.content), (1, Content::new("")));
+    let links: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM magic_certifications.lesson_features WHERE course_id = $1",
+    )
+    .bind(id.0)
+    .fetch_one(&mut *conn)
+    .await
+    .unwrap();
+    assert_eq!(links, 0);
+    assert_eq!(
+        refused(courses::open_draft(&mut conn, id).await),
+        ("course".into(), InvalidCode::DraftOpen)
+    );
+    courses::save(&mut conn, id, 1, &content("Again"))
+        .await
+        .unwrap();
+    courses::publish(&mut conn, id, 1).await.unwrap();
+    let course = courses::course(&mut conn, id).await.unwrap();
+    assert_eq!(
+        (course.title.as_str(), course.published, course.draft),
+        ("Again", Some(1), None)
+    );
 }
 
 /// The features the lesson `welcome` of a version is linked to.

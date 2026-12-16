@@ -21,7 +21,8 @@ export type Course = {
  */
 id: CourseId, 
 /**
- * The title of its newest version, published or not.
+ * The title of its newest version, published or not; empty when its
+ * only draft was discarded and it has none.
  */
 title: string, 
 /**

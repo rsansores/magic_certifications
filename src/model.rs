@@ -46,7 +46,8 @@ impl std::fmt::Display for CourseId {
 pub struct Course {
     /// The course.
     pub id: CourseId,
-    /// The title of its newest version, published or not.
+    /// The title of its newest version, published or not; empty when its
+    /// only draft was discarded and it has none.
     #[cfg_attr(feature = "utoipa", schema(max_length = 255))]
     pub title: String,
     /// The number of its newest version published, which a person who
