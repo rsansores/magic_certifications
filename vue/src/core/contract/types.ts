@@ -900,6 +900,19 @@ title: string,
 features: Array<Link>, };
 
 /**
+ * A version of a course and its lessons, each with the features it covers.
+ */
+export type VersionLessons = { 
+/**
+ * The version's number.
+ */
+number: number, 
+/**
+ * Its lessons, in the order of its syllabus.
+ */
+lessons: Array<LessonFeatures>, };
+
+/**
  * A feature of the application's list that a lesson covers, at least.
  */
 export type Covered = { 

@@ -24,6 +24,7 @@ pub mod magic_certifications::coverage
 pub async fn magic_certifications::coverage::confirm(&mut sqlx_postgres::connection::PgConnection, magic_certifications::CourseId, i32, &str, &[magic_certifications::Feature]) -> core::result::Result<magic_certifications::LessonFeatures, magic_certifications::Error>
 pub async fn magic_certifications::coverage::coverage(&mut sqlx_postgres::connection::PgConnection, magic_certifications::CourseId, i32, &[magic_certifications::Feature]) -> core::result::Result<magic_certifications::Coverage, magic_certifications::Error>
 pub async fn magic_certifications::coverage::lessons(&mut sqlx_postgres::connection::PgConnection, magic_certifications::CourseId, i32) -> core::result::Result<alloc::vec::Vec<magic_certifications::LessonFeatures>, magic_certifications::Error>
+pub async fn magic_certifications::coverage::lessons_of_course(&mut sqlx_postgres::connection::PgConnection, magic_certifications::CourseId) -> core::result::Result<alloc::vec::Vec<magic_certifications::VersionLessons>, magic_certifications::Error>
 pub async fn magic_certifications::coverage::link(&mut sqlx_postgres::connection::PgConnection, magic_certifications::CourseId, i32, &str, &[magic_certifications::Feature]) -> core::result::Result<magic_certifications::LessonFeatures, magic_certifications::Error>
 pub mod magic_certifications::enrollments
 pub async fn magic_certifications::enrollments::attempt(&mut sqlx_postgres::connection::PgConnection, magic_certifications::AttemptId) -> core::result::Result<magic_certifications::Attempt, magic_certifications::Error>
@@ -1589,6 +1590,31 @@ impl core::marker::Unpin for magic_certifications::Version
 impl core::marker::UnsafeUnpin for magic_certifications::Version
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::Version
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Version
+#[non_exhaustive] pub struct magic_certifications::VersionLessons
+pub magic_certifications::VersionLessons::lessons: alloc::vec::Vec<magic_certifications::LessonFeatures>
+pub magic_certifications::VersionLessons::number: i32
+impl core::clone::Clone for magic_certifications::VersionLessons
+pub fn magic_certifications::VersionLessons::clone(&self) -> Self
+impl core::cmp::Eq for magic_certifications::VersionLessons
+impl core::cmp::PartialEq for magic_certifications::VersionLessons
+pub fn magic_certifications::VersionLessons::eq(&self, &Self) -> bool
+impl core::fmt::Debug for magic_certifications::VersionLessons
+pub fn magic_certifications::VersionLessons::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for magic_certifications::VersionLessons
+impl serde_core::ser::Serialize for magic_certifications::VersionLessons
+pub fn magic_certifications::VersionLessons::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl utoipa::ToSchema for magic_certifications::VersionLessons
+pub fn magic_certifications::VersionLessons::name() -> alloc::borrow::Cow<'static, str>
+pub fn magic_certifications::VersionLessons::schemas(&mut alloc::vec::Vec<(alloc::string::String, utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>)>)
+impl utoipa::__dev::ComposeSchema for magic_certifications::VersionLessons
+pub fn magic_certifications::VersionLessons::compose(alloc::vec::Vec<utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>>) -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>
+impl core::marker::Freeze for magic_certifications::VersionLessons
+impl core::marker::Send for magic_certifications::VersionLessons
+impl core::marker::Sync for magic_certifications::VersionLessons
+impl core::marker::Unpin for magic_certifications::VersionLessons
+impl core::marker::UnsafeUnpin for magic_certifications::VersionLessons
+impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::VersionLessons
+impl core::panic::unwind_safe::UnwindSafe for magic_certifications::VersionLessons
 #[non_exhaustive] pub struct magic_certifications::VersionSummary
 pub magic_certifications::VersionSummary::created_at: time::offset_date_time::OffsetDateTime
 pub magic_certifications::VersionSummary::number: i32

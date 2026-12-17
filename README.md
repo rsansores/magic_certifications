@@ -315,12 +315,13 @@ for stale in &answer.stale {
 # }
 ```
 
-| A handler of yours                  | calls                | and answers                                |
-| ----------------------------------- | -------------------- | ------------------------------------------ |
-| the features of a version's lessons | `coverage::lessons`  | `LessonFeatures[]`                         |
-| link a lesson                       | `coverage::link`     | `LessonFeatures`, or `Invalid` (422)       |
-| a version's coverage                | `coverage::coverage` | `Coverage`                                 |
-| confirm a lesson's video            | `coverage::confirm`  | `LessonFeatures`                           |
+| A handler of yours                       | calls                         | and answers                          |
+| ---------------------------------------- | ----------------------------- | ------------------------------------ |
+| the features of a version's lessons      | `coverage::lessons`           | `LessonFeatures[]`                   |
+| the lessons of every version of a course | `coverage::lessons_of_course` | `VersionLessons[]`                   |
+| link a lesson                            | `coverage::link`              | `LessonFeatures`, or `Invalid` (422) |
+| a version's coverage                     | `coverage::coverage`          | `Coverage`                           |
+| confirm a lesson's video                 | `coverage::confirm`           | `LessonFeatures`                     |
 
 `Coverage::of(lessons, features)` is the same answer with no database.
 

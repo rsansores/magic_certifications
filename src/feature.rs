@@ -209,6 +209,27 @@ pub struct LessonFeatures {
     pub features: Vec<Link>,
 }
 
+/// A version of a course and its lessons, each with the features it covers.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "utoipa",
+    derive(utoipa::ToSchema),
+    schema(
+        as = CertificationVersionLessons,
+        description = "A version of a course by its number, and its lessons in the order of its syllabus, each with the features of the application it covers."
+    )
+)]
+#[non_exhaustive]
+pub struct VersionLessons {
+    /// The version's number.
+    #[cfg_attr(feature = "utoipa", schema(minimum = 1))]
+    pub number: i32,
+    /// Its lessons, in the order of its syllabus.
+    #[cfg_attr(feature = "utoipa", schema(max_items = 200))]
+    pub lessons: Vec<LessonFeatures>,
+}
+
 /// A feature of the application's list that a lesson covers, at least.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]

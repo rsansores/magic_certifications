@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.3 — unreleased
+
+Every version's lessons, read at once.
+
+- **`coverage::lessons_of_course`** (new): the lessons of every version of a course, a **`VersionLessons`** (new, with its `utoipa` schema `CertificationVersionLessons`) per version — its number and its lessons — the newest version first as `courses::versions` lists them, each lesson in the order of its version's syllabus with the features it covers: what `coverage::lessons` answers of each version, in one statement whatever the number of versions, so every version is read as of the same moment. No versions for a course whose only draft was discarded, and `Error::NoCourse` for no such course. No schema step.
+- **`magic_certifications_vue`** 0.5.3: the `VersionLessons` type, generated from the crate's.
+
 ## 0.5.2 — 2026-12-16
 
 A course's only draft is discarded too.

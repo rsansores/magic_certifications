@@ -88,7 +88,7 @@ no component and no framework.
   `AskedChoice`, `Answer`, `Outcome` and `Marked`; and of a certificate's:
   `Certificate`, `CertificateNumber`, `Validity`, and the public registry's
   `Listing`, `Listed` and `Verification`; and of the coverage's: `Feature`,
-  `Link`, `LessonFeatures`, `Coverage`, `Covered` and `Stale` — generated from the crate's own,
+  `Link`, `LessonFeatures`, `VersionLessons`, `Coverage`, `Covered` and `Stale` — generated from the crate's own,
   so that a change on one side shows on the other.
 - **The bounds** the crate checks a version and a feature against
   (`LONGEST_TITLE`, `MOST_QUESTIONS`, `LONGEST_FEATURE`, …), its `DEFAULT_SETTINGS`, and `INVALID_CODES`, every

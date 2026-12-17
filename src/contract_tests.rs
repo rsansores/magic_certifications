@@ -804,6 +804,7 @@ fn the_packages_types_are_generated_from_these() {
         (Feature::docs(), Feature::decl(&cfg)),
         (Link::docs(), Link::decl(&cfg)),
         (LessonFeatures::docs(), LessonFeatures::decl(&cfg)),
+        (VersionLessons::docs(), VersionLessons::decl(&cfg)),
         (Covered::docs(), Covered::decl(&cfg)),
         (Stale::docs(), Stale::decl(&cfg)),
         (Coverage::docs(), Coverage::decl(&cfg)),

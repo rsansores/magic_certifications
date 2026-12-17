@@ -23,8 +23,8 @@
 //!
 //! [`courses`]: crate::courses
 
-use crate::courses::{self, lock};
-use crate::feature::{check_list, Coverage, Feature, LessonFeatures, Link};
+use crate::courses::{self, lock, version_of};
+use crate::feature::{check_list, Coverage, Feature, LessonFeatures, Link, VersionLessons};
 use crate::model::{CourseId, Version};
 use crate::Error;
 use sqlx::{Connection, PgConnection};
@@ -57,6 +57,12 @@ async fn lessons_of(
     .bind(version.number)
     .fetch_all(&mut *conn)
     .await?;
+    Ok(syllabus_lessons(version, rows))
+}
+
+/// The lessons of `version` in the order of its syllabus, each with the
+/// links `rows` (lesson, feature, fingerprint) hold for its key.
+fn syllabus_lessons(version: &Version, rows: Vec<(String, String, String)>) -> Vec<LessonFeatures> {
     let mut by_lesson: HashMap<String, Vec<Link>> = HashMap::new();
     for (lesson, feature, fingerprint) in rows {
         by_lesson.entry(lesson).or_default().push(Link {
@@ -64,7 +70,7 @@ async fn lessons_of(
             fingerprint,
         });
     }
-    Ok(version
+    version
         .content
         .syllabus
         .iter()
@@ -76,6 +82,59 @@ async fn lessons_of(
             }),
             crate::Item::Quiz(_) => None,
         })
+        .collect()
+}
+
+/// The lessons of every version of the course `id`, the newest version
+/// first as [`courses::versions`] lists them, each lesson in the order of
+/// its version's syllabus with the features it covers, ordered by key —
+/// what [`lessons`] answers of each version, in one statement whatever the
+/// number of versions, so every version is read as of the same moment. No
+/// versions, and so no lessons, for a course whose only draft was
+/// discarded.
+///
+/// # Errors
+///
+/// [`Error::NoCourse`]; [`Error::Database`].
+pub async fn lessons_of_course(
+    conn: &mut PgConnection,
+    id: CourseId,
+) -> Result<Vec<VersionLessons>, Error> {
+    type Row = (
+        i64,
+        i32,
+        sqlx::types::Json<crate::Content>,
+        time::OffsetDateTime,
+        Option<time::OffsetDateTime>,
+        sqlx::types::Json<Vec<(String, String, String)>>,
+    );
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT v.course_id, v.number, v.content, v.created_at, v.published_at, \
+                COALESCE((SELECT jsonb_agg(jsonb_build_array(f.lesson, f.feature, f.fingerprint) \
+                                           ORDER BY f.lesson, f.feature) \
+                            FROM magic_certifications.lesson_features f \
+                           WHERE f.course_id = v.course_id AND f.number = v.number), '[]') \
+           FROM magic_certifications.versions v \
+          WHERE v.course_id = $1 ORDER BY v.number DESC",
+    )
+    .bind(id.0)
+    .fetch_all(&mut *conn)
+    .await?;
+    if rows.is_empty() {
+        // A course whose only draft was discarded has none.
+        courses::course(conn, id).await?;
+    }
+    Ok(rows
+        .into_iter()
+        .map(
+            |(course, number, content, created_at, published_at, links)| {
+                let version = version_of((course, number, content, created_at, published_at));
+                VersionLessons {
+                    number,
+                    lessons: syllabus_lessons(&version, links.0),
+                }
+            },
+        )
         .collect())
 }
 

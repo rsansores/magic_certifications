@@ -319,3 +319,85 @@ async fn the_next_draft_copies_the_links_and_a_save_lets_a_removed_lesson_s_go(p
         .collect();
     assert_eq!(read, [("orders", vec![("c", "c1")])]);
 }
+
+#[sqlx::test]
+async fn every_version_s_lessons_are_read_at_once(pool: PgPool) {
+    let (mut conn, course) = draft(&pool).await;
+    coverage::link(&mut conn, course, 1, "orders", &list(&[("a", "a1")]))
+        .await
+        .unwrap();
+    courses::publish(&mut conn, course, 1).await.unwrap();
+    let next = courses::open_draft(&mut conn, course).await.unwrap();
+    let mut fewer = next.content.clone();
+    fewer.syllabus.retain(|item| item.key() != "orders");
+    courses::save(&mut conn, course, 2, &fewer).await.unwrap();
+    coverage::link(
+        &mut conn,
+        course,
+        2,
+        "billing",
+        &list(&[("c", "c1"), ("b", "b1")]),
+    )
+    .await
+    .unwrap();
+    // Another course's links are not this one's.
+    let other = courses::create(&mut conn, &content()).await.unwrap().course;
+    coverage::link(&mut conn, other, 1, "orders", &list(&[("z", "z1")]))
+        .await
+        .unwrap();
+
+    let all = coverage::lessons_of_course(&mut conn, course)
+        .await
+        .unwrap();
+    let numbers: Vec<_> = all.iter().map(|v| v.number).collect();
+    assert_eq!(numbers, [2, 1]);
+    for version in &all {
+        assert_eq!(
+            version.lessons,
+            coverage::lessons(&mut conn, course, version.number)
+                .await
+                .unwrap()
+        );
+    }
+    let read: Vec<_> = all
+        .iter()
+        .map(|v| {
+            (
+                v.number,
+                v.lessons
+                    .iter()
+                    .map(|l| (l.lesson.as_str(), links(l)))
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        read,
+        [
+            (2, vec![("billing", vec![("b", "b1"), ("c", "c1")])]),
+            (1, vec![("orders", vec![("a", "a1")]), ("billing", vec![])]),
+        ]
+    );
+}
+
+#[sqlx::test]
+async fn a_course_with_no_version_has_no_lessons_and_none_is_no_course(pool: PgPool) {
+    let (mut conn, course) = draft(&pool).await;
+    coverage::link(&mut conn, course, 1, "orders", &list(&[("a", "a1")]))
+        .await
+        .unwrap();
+    courses::discard(&mut conn, course, 1).await.unwrap();
+    assert_eq!(
+        coverage::lessons_of_course(&mut conn, course)
+            .await
+            .unwrap()
+            .len(),
+        0
+    );
+
+    let none = CourseId(course.0 + 1000);
+    assert!(matches!(
+        coverage::lessons_of_course(&mut conn, none).await,
+        Err(Error::NoCourse(id)) if id == none
+    ));
+}
