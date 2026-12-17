@@ -23,7 +23,7 @@
 //!
 //! [`courses`]: crate::courses
 
-use crate::courses::{self, lock};
+use crate::courses::{self, lock, version_of, VersionRow, VERSION};
 use crate::feature::{check_list, Coverage, Feature, LessonFeatures, Link};
 use crate::model::{CourseId, Version};
 use crate::Error;
@@ -64,7 +64,16 @@ async fn lessons_of(
             fingerprint,
         });
     }
-    Ok(version
+    Ok(syllabus_lessons(version, by_lesson))
+}
+
+/// The lessons of `version` in the order of its syllabus, each with the
+/// links `by_lesson` holds for its key.
+fn syllabus_lessons(
+    version: &Version,
+    mut by_lesson: HashMap<String, Vec<Link>>,
+) -> Vec<LessonFeatures> {
+    version
         .content
         .syllabus
         .iter()
@@ -75,6 +84,58 @@ async fn lessons_of(
                 features: by_lesson.remove(&lesson.key).unwrap_or_default(),
             }),
             crate::Item::Quiz(_) => None,
+        })
+        .collect()
+}
+
+/// The lessons of every version of the course `id`: each version's number
+/// with its lessons, the oldest version first, each lesson in the order of
+/// its version's syllabus with the features it covers, ordered by key —
+/// what [`lessons`] answers of each version, in two queries whatever the
+/// number of versions. None for a course whose only draft was discarded.
+///
+/// # Errors
+///
+/// [`Error::NoCourse`]; [`Error::Database`].
+pub async fn lessons_of_course(
+    conn: &mut PgConnection,
+    id: CourseId,
+) -> Result<Vec<(i32, Vec<LessonFeatures>)>, Error> {
+    let versions: Vec<VersionRow> =
+        sqlx::query_as(&format!("{VERSION} WHERE course_id = $1 ORDER BY number"))
+            .bind(id.0)
+            .fetch_all(&mut *conn)
+            .await?;
+    if versions.is_empty() {
+        // A course whose only draft was discarded has none.
+        courses::course(conn, id).await?;
+        return Ok(Vec::new());
+    }
+    let rows: Vec<(i32, String, String, String)> = sqlx::query_as(
+        "SELECT number, lesson, feature, fingerprint FROM magic_certifications.lesson_features \
+          WHERE course_id = $1 ORDER BY number, lesson, feature",
+    )
+    .bind(id.0)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut by_version: HashMap<i32, HashMap<String, Vec<Link>>> = HashMap::new();
+    for (number, lesson, feature, fingerprint) in rows {
+        by_version
+            .entry(number)
+            .or_default()
+            .entry(lesson)
+            .or_default()
+            .push(Link {
+                feature,
+                fingerprint,
+            });
+    }
+    Ok(versions
+        .into_iter()
+        .map(version_of)
+        .map(|version| {
+            let by_lesson = by_version.remove(&version.number).unwrap_or_default();
+            (version.number, syllabus_lessons(&version, by_lesson))
         })
         .collect())
 }

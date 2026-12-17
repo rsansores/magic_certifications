@@ -22,7 +22,7 @@ use sqlx::{Connection, PgConnection};
 use time::OffsetDateTime;
 
 /// A row of `magic_certifications.versions`.
-type VersionRow = (
+pub(crate) type VersionRow = (
     i64,
     i32,
     Json<Content>,
@@ -30,10 +30,12 @@ type VersionRow = (
     Option<OffsetDateTime>,
 );
 
-const VERSION: &str = "SELECT course_id, number, content, created_at, published_at \
+pub(crate) const VERSION: &str = "SELECT course_id, number, content, created_at, published_at \
                        FROM magic_certifications.versions";
 
-fn version_of((course, number, Json(content), created_at, published_at): VersionRow) -> Version {
+pub(crate) fn version_of(
+    (course, number, Json(content), created_at, published_at): VersionRow,
+) -> Version {
     Version {
         course: CourseId(course),
         number,

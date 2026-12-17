@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.3 — unreleased
+
+Every version's lessons, read at once.
+
+- **`coverage::lessons_of_course`** (new): the lessons of every version of a course, each version's number with its lessons, the oldest version first, each lesson in the order of its version's syllabus with the features it covers — what `coverage::lessons` answers of each version, in two queries whatever the number of versions; none for a course whose only draft was discarded, and `Error::NoCourse` for no such course. No schema step.
+- **`magic_certifications_vue`** 0.5.3: nothing changes but the version, which is the crate's.
+
 ## 0.5.2 — 2026-12-16
 
 A course's only draft is discarded too.
