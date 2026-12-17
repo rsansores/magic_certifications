@@ -30,7 +30,7 @@ pub(crate) type VersionRow = (
     Option<OffsetDateTime>,
 );
 
-pub(crate) const VERSION: &str = "SELECT course_id, number, content, created_at, published_at \
+const VERSION: &str = "SELECT course_id, number, content, created_at, published_at \
                        FROM magic_certifications.versions";
 
 pub(crate) fn version_of(

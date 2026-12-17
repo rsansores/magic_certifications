@@ -40,6 +40,7 @@ fn document() -> (Map<String, Value>, BTreeSet<String>) {
     add::<Listed>(&mut schemas);
     add::<Verification>(&mut schemas);
     add::<LessonFeatures>(&mut schemas);
+    add::<VersionLessons>(&mut schemas);
     add::<Coverage>(&mut schemas);
     let all = schemas
         .into_iter()
@@ -241,6 +242,7 @@ fn every_schema_owes_a_stranger_its_contract() {
             "CertificationValidity",
             "CertificationVerification",
             "CertificationVersion",
+            "CertificationVersionLessons",
             "CertificationVersionSummary",
             "CertificationVideoAddress",
         ]
@@ -439,6 +441,12 @@ fn the_schemas_bound_what_the_crate_bounds() {
         "CertificationLessonFeatures.features",
         "maxItems",
         n(MOST_FEATURES),
+    ));
+    cases.push(("CertificationVersionLessons.number", "minimum", 1));
+    cases.push((
+        "CertificationVersionLessons.lessons",
+        "maxItems",
+        n(MOST_ITEMS),
     ));
     cases.extend(feature("CertificationCovered.key"));
     cases.extend(title("CertificationCovered.title"));
@@ -885,6 +893,23 @@ fn what_the_crate_answers_is_what_the_schemas_say() {
         ));
     }
     let (_, lessons, coverage) = crate::contract_tests::coverage();
+    // The second version with the lessons, the first with none.
+    let versions = [
+        VersionLessons {
+            number: 2,
+            lessons: lessons.clone(),
+        },
+        VersionLessons {
+            number: 1,
+            lessons: vec![],
+        },
+    ];
+    for version in versions {
+        answered.push((
+            "CertificationVersionLessons",
+            serde_json::to_value(version).unwrap(),
+        ));
+    }
     for lesson in lessons {
         answered.push((
             "CertificationLessonFeatures",

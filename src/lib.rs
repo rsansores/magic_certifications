@@ -60,8 +60,8 @@
 //!   [`VersionSummary`], [`Address`], [`Invalid`], a learner's
 //!   [`Enrollment`], [`Progress`], [`Attempt`] and [`Coursework`], a
 //!   [`Certificate`] and the registry's [`Listed`] and [`Verification`],
-//!   a [`Feature`], a lesson's [`LessonFeatures`] and a version's
-//!   [`Coverage`], and every type they hold — each schema named `Certification…`, every text, number and
+//!   a [`Feature`], a lesson's [`LessonFeatures`], a version's
+//!   [`VersionLessons`] and its [`Coverage`], and every type they hold — each schema named `Certification…`, every text, number and
 //!   list bounded as the crate checks it ([`limits`]).
 //!
 //! # Public dependencies
@@ -104,7 +104,7 @@ pub use certificate::{
 };
 pub use check::{Invalid, InvalidCode};
 pub use error::Error;
-pub use feature::{Coverage, Covered, Feature, LessonFeatures, Link, Stale};
+pub use feature::{Coverage, Covered, Feature, LessonFeatures, Link, Stale, VersionLessons};
 pub use grading::{Grade, Score, Status};
 pub use learning::{
     Answer, AskedChoice, AskedQuestion, Attempt, AttemptId, ChoiceKey, Coursework, Enrollment,

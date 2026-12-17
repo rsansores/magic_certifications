@@ -349,19 +349,22 @@ async fn every_version_s_lessons_are_read_at_once(pool: PgPool) {
     let all = coverage::lessons_of_course(&mut conn, course)
         .await
         .unwrap();
-    assert_eq!(
-        all,
-        [
-            (1, coverage::lessons(&mut conn, course, 1).await.unwrap()),
-            (2, coverage::lessons(&mut conn, course, 2).await.unwrap()),
-        ]
-    );
+    let numbers: Vec<_> = all.iter().map(|v| v.number).collect();
+    assert_eq!(numbers, [2, 1]);
+    for version in &all {
+        assert_eq!(
+            version.lessons,
+            coverage::lessons(&mut conn, course, version.number)
+                .await
+                .unwrap()
+        );
+    }
     let read: Vec<_> = all
         .iter()
-        .map(|(number, lessons)| {
+        .map(|v| {
             (
-                *number,
-                lessons
+                v.number,
+                v.lessons
                     .iter()
                     .map(|l| (l.lesson.as_str(), links(l)))
                     .collect::<Vec<_>>(),
@@ -371,8 +374,8 @@ async fn every_version_s_lessons_are_read_at_once(pool: PgPool) {
     assert_eq!(
         read,
         [
-            (1, vec![("orders", vec![("a", "a1")]), ("billing", vec![])]),
             (2, vec![("billing", vec![("b", "b1"), ("c", "c1")])]),
+            (1, vec![("orders", vec![("a", "a1")]), ("billing", vec![])]),
         ]
     );
 }
@@ -387,8 +390,9 @@ async fn a_course_with_no_version_has_no_lessons_and_none_is_no_course(pool: PgP
     assert_eq!(
         coverage::lessons_of_course(&mut conn, course)
             .await
-            .unwrap(),
-        []
+            .unwrap()
+            .len(),
+        0
     );
 
     let none = CourseId(course.0 + 1000);
