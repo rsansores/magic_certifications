@@ -16,17 +16,17 @@ use crate::certificate::{
 use crate::check::{text, Invalid, InvalidCode};
 use crate::limits::{LONGEST_SEARCH, MOST_LISTED};
 use crate::Error;
-use sqlx::PgConnection;
+use sqlx::{PgConnection, Postgres, QueryBuilder};
 use time::{Date, OffsetDateTime};
 
 /// A page of the certificates the registry lists on `today` — valid, not
-/// revoked, their holder agreed — whose holder's name holds `search.text`
-/// ignoring case and accents, or whose number it is; ordered by name, then
-/// number; and how many there are in all.
+/// revoked, their holder agreed — whose holder's name holds every word of
+/// `search.text`, in any order, ignoring case and accents, or whose number
+/// it is; ordered by name, then number; and how many there are in all.
 ///
-/// A number is matched exactly; a name, anywhere in it, so a search reads
-/// every certificate listed once — the total and the page in one
-/// statement. A registry large enough for that to matter can add, in its
+/// A number is matched exactly; a name's words, anywhere in it, so a
+/// search reads every certificate listed once — the total and the page in
+/// one statement. A registry large enough for that to matter can add, in its
 /// own migration, a trigram index on the folded name:
 /// `CREATE INDEX ON magic_certifications.certificates USING gin (search gin_trgm_ops)`
 /// (`pg_trgm`).
@@ -51,37 +51,47 @@ pub async fn listed(
         )
         .into());
     }
-    let pattern = format!(
-        "%{}%",
-        fold(&search.text)
-            .replace('\\', "\\\\")
-            .replace('%', "\\%")
-            .replace('_', "\\_")
-    );
+    let patterns: Vec<String> = fold(&search.text)
+        .split_whitespace()
+        .map(|word| {
+            format!(
+                "%{}%",
+                word.replace('\\', "\\\\")
+                    .replace('%', "\\%")
+                    .replace('_', "\\_")
+            )
+        })
+        .collect();
     let number = CertificateNumber::parse(&search.text)
         .ok()
         .map(String::from);
     // One statement, one scan: the total, and the page beside it (none past
-    // the last page).
-    let rows: Vec<ListedRow> = sqlx::query_as(
+    // the last page). One `LIKE` per word, so a trigram index serves each.
+    let mut query = QueryBuilder::<Postgres>::new(
         "WITH matches AS ( \
              SELECT number, holder, title, issued_on, expires_on, search \
              FROM magic_certifications.certificates \
              WHERE listed_at IS NOT NULL AND revoked_at IS NULL \
-               AND expires_on >= $1 AND (search LIKE $2 OR number = $3)) \
+               AND expires_on >= ",
+    );
+    query.push_bind(today).push(" AND ((true");
+    for pattern in patterns {
+        query.push(" AND search LIKE ").push_bind(pattern);
+    }
+    query
+        .push(") OR number = ")
+        .push_bind(number)
+        .push(
+            ")) \
          SELECT total.n, page.number, page.holder, page.title, page.issued_on, page.expires_on \
          FROM (SELECT count(*) AS n FROM matches) total \
-         LEFT JOIN LATERAL (SELECT * FROM matches ORDER BY search, number LIMIT $4 OFFSET $5) page \
-           ON true \
-         ORDER BY page.search, page.number",
-    )
-    .bind(today)
-    .bind(&pattern)
-    .bind(&number)
-    .bind(i64::from(search.limit))
-    .bind(i64::from(search.offset))
-    .fetch_all(&mut *conn)
-    .await?;
+         LEFT JOIN LATERAL (SELECT * FROM matches ORDER BY search, number LIMIT ",
+        )
+        .push_bind(i64::from(search.limit))
+        .push(" OFFSET ")
+        .push_bind(i64::from(search.offset))
+        .push(") page ON true ORDER BY page.search, page.number");
+    let rows: Vec<ListedRow> = query.build_query_as().fetch_all(&mut *conn).await?;
     let total = rows.first().map_or(0, |row| row.0);
     Ok(Listed {
         listings: rows
