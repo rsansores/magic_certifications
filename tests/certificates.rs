@@ -492,6 +492,14 @@ async fn the_registry_is_paged_bounded_and_searched_ignoring_case_and_accents(po
         .await
         .unwrap();
     assert_eq!(holders(&found), ["Zoë Núñez"]);
+    let found = registry::listed(&mut conn, &Search::new("ruiz  PÉREZ"), TODAY)
+        .await
+        .unwrap();
+    assert_eq!(holders(&found), ["PEREZ Ruiz"]);
+    let found = registry::listed(&mut conn, &Search::new("pérez ana"), TODAY)
+        .await
+        .unwrap();
+    assert_eq!(found.total, 0);
     let found = registry::listed(&mut conn, &Search::new("%"), TODAY)
         .await
         .unwrap();

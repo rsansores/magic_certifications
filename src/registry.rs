@@ -20,11 +20,11 @@ use sqlx::PgConnection;
 use time::{Date, OffsetDateTime};
 
 /// A page of the certificates the registry lists on `today` — valid, not
-/// revoked, their holder agreed — whose holder's name holds `search.text`
-/// ignoring case and accents, or whose number it is; ordered by name, then
-/// number; and how many there are in all.
+/// revoked, their holder agreed — whose holder's name holds every word of
+/// `search.text`, in any order, ignoring case and accents, or whose number
+/// it is; ordered by name, then number; and how many there are in all.
 ///
-/// A number is matched exactly; a name, anywhere in it, so a search reads
+/// A number is matched exactly; a name's words, anywhere in it, so a search reads
 /// every certificate listed once — the total and the page in one
 /// statement. A registry large enough for that to matter can add, in its
 /// own migration, a trigram index on the folded name:
@@ -51,13 +51,17 @@ pub async fn listed(
         )
         .into());
     }
-    let pattern = format!(
-        "%{}%",
-        fold(&search.text)
-            .replace('\\', "\\\\")
-            .replace('%', "\\%")
-            .replace('_', "\\_")
-    );
+    let patterns: Vec<String> = fold(&search.text)
+        .split_whitespace()
+        .map(|word| {
+            format!(
+                "%{}%",
+                word.replace('\\', "\\\\")
+                    .replace('%', "\\%")
+                    .replace('_', "\\_")
+            )
+        })
+        .collect();
     let number = CertificateNumber::parse(&search.text)
         .ok()
         .map(String::from);
@@ -68,7 +72,7 @@ pub async fn listed(
              SELECT number, holder, title, issued_on, expires_on, search \
              FROM magic_certifications.certificates \
              WHERE listed_at IS NOT NULL AND revoked_at IS NULL \
-               AND expires_on >= $1 AND (search LIKE $2 OR number = $3)) \
+               AND expires_on >= $1 AND (search LIKE ALL($2::text[]) OR number = $3)) \
          SELECT total.n, page.number, page.holder, page.title, page.issued_on, page.expires_on \
          FROM (SELECT count(*) AS n FROM matches) total \
          LEFT JOIN LATERAL (SELECT * FROM matches ORDER BY search, number LIMIT $4 OFFSET $5) page \
@@ -76,7 +80,7 @@ pub async fn listed(
          ORDER BY page.search, page.number",
     )
     .bind(today)
-    .bind(&pattern)
+    .bind(&patterns)
     .bind(&number)
     .bind(i64::from(search.limit))
     .bind(i64::from(search.offset))
