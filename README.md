@@ -221,8 +221,8 @@ opens, and neither shows a grade:
 - `registry::listed` — the certificates valid on the day, whose holder
   agreed, ordered by name: a page of at most `limits::MOST_LISTED`, searched
   by words the holder's name holds, in any order, ignoring case and
-  accents, or by a number; and how many there are in all. An expired certificate leaves it
-  from the day after it expires.
+  accents, or by a number; and how many there are in all. An expired
+  certificate leaves it from the day after it expires.
 - `registry::verify` — what a number is: `valid`, `expired` or `revoked`,
   the course and the days it is valid between, and the holder's name only
   when they agreed and it is not revoked.

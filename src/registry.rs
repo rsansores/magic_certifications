@@ -16,7 +16,7 @@ use crate::certificate::{
 use crate::check::{text, Invalid, InvalidCode};
 use crate::limits::{LONGEST_SEARCH, MOST_LISTED};
 use crate::Error;
-use sqlx::PgConnection;
+use sqlx::{PgConnection, Postgres, QueryBuilder};
 use time::{Date, OffsetDateTime};
 
 /// A page of the certificates the registry lists on `today` — valid, not
@@ -66,26 +66,32 @@ pub async fn listed(
         .ok()
         .map(String::from);
     // One statement, one scan: the total, and the page beside it (none past
-    // the last page).
-    let rows: Vec<ListedRow> = sqlx::query_as(
+    // the last page). One `LIKE` per word, so a trigram index serves each.
+    let mut query = QueryBuilder::<Postgres>::new(
         "WITH matches AS ( \
              SELECT number, holder, title, issued_on, expires_on, search \
              FROM magic_certifications.certificates \
              WHERE listed_at IS NOT NULL AND revoked_at IS NULL \
-               AND expires_on >= $1 AND (search LIKE ALL($2::text[]) OR number = $3)) \
+               AND expires_on >= ",
+    );
+    query.push_bind(today).push(" AND ((true");
+    for pattern in patterns {
+        query.push(" AND search LIKE ").push_bind(pattern);
+    }
+    query
+        .push(") OR number = ")
+        .push_bind(number)
+        .push(
+            ")) \
          SELECT total.n, page.number, page.holder, page.title, page.issued_on, page.expires_on \
          FROM (SELECT count(*) AS n FROM matches) total \
-         LEFT JOIN LATERAL (SELECT * FROM matches ORDER BY search, number LIMIT $4 OFFSET $5) page \
-           ON true \
-         ORDER BY page.search, page.number",
-    )
-    .bind(today)
-    .bind(&patterns)
-    .bind(&number)
-    .bind(i64::from(search.limit))
-    .bind(i64::from(search.offset))
-    .fetch_all(&mut *conn)
-    .await?;
+         LEFT JOIN LATERAL (SELECT * FROM matches ORDER BY search, number LIMIT ",
+        )
+        .push_bind(i64::from(search.limit))
+        .push(" OFFSET ")
+        .push_bind(i64::from(search.offset))
+        .push(") page ON true ORDER BY page.search, page.number");
+    let rows: Vec<ListedRow> = query.build_query_as().fetch_all(&mut *conn).await?;
     let total = rows.first().map_or(0, |row| row.0);
     Ok(Listed {
         listings: rows

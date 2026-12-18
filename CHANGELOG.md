@@ -4,7 +4,7 @@
 
 The registry is searched by words.
 
-- **`registry::listed`** finds a holder whose name holds every word of the search, in any order, ignoring case and accents: «ruiz pérez» finds «Pérez Ruiz», as a search of a person's name reads everywhere else. A number is matched exactly, as before. No change to the API, no schema step.
+- **`registry::listed`** finds a holder whose name holds every word of the search, in any order, ignoring case and accents: «ruiz pérez» finds «Pérez Ruiz». Each word is a `LIKE` of its own, so a trigram index on `search` serves every search. A number is matched exactly, as before. No change to the API, no schema step.
 - **`magic_certifications_vue`** 0.5.4: nothing changes but the version, which is the crate's.
 
 ## 0.5.3 — 2026-12-17
