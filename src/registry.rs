@@ -24,9 +24,9 @@ use time::{Date, OffsetDateTime};
 /// `search.text`, in any order, ignoring case and accents, or whose number
 /// it is; ordered by name, then number; and how many there are in all.
 ///
-/// A number is matched exactly; a name's words, anywhere in it, so a search reads
-/// every certificate listed once — the total and the page in one
-/// statement. A registry large enough for that to matter can add, in its
+/// A number is matched exactly; a name's words, anywhere in it, so a
+/// search reads every certificate listed once — the total and the page in
+/// one statement. A registry large enough for that to matter can add, in its
 /// own migration, a trigram index on the folded name:
 /// `CREATE INDEX ON magic_certifications.certificates USING gin (search gin_trgm_ops)`
 /// (`pg_trgm`).
