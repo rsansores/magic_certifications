@@ -77,7 +77,11 @@ shows its own words for the code beside the part. A draft is written as it
 is built — a lesson without its video yet, a quiz with fewer questions than
 it draws — and a version is published only with at least one quiz, every
 lesson with its video and every quiz with at least as many questions as it
-draws (`Content::check_publishable`).
+draws (`Content::check_publishable`). `Content::publish_faults` lists every
+one of those at once, each at its part, for an editor that shows what is
+left before the draft can be published; `Invalid::within` reads a part
+under a prefix (`syllabus[2].title` under `syllabus[2]` is `title`), and
+`InvalidCode::as_str` is the code as its JSON spells it.
 
 The settings — the grade that certifies (80), the attempts a quiz allows
 (3, the best counts), and the months a certificate is valid (36) — are the
@@ -110,12 +114,45 @@ assert_eq!(course.draft, Some(1));
 # }
 ```
 
+A draft is saved whole (`courses::save`), or **part by part**
+(`courses::edit`): a lesson added, a quiz's settings changed, a question
+moved, each named by its key, which never changes, and applied to the
+draft as it is stored, so that two edits of different parts never
+overwrite each other and none depends on a position that moved meanwhile.
+`Content` makes each change — `add`, `set`, `remove`, `move_item`,
+`move_section`, `add_question`, `set_question`, `move_question`,
+`remove_question` — and keeps it only if the whole still checks: an
+application gives each the handler it likes, and decides before it who may
+make it.
+
+Every write of a draft counts its **revision** (`Version::revision`, from
+1). An editor that sends the revision it read is refused with `stale` at
+`revision` when the draft was written since, rather than writing over what
+it has not seen; one that sends none writes over it, as `courses::save`
+does.
+
+```rust,no_run
+use magic_certifications::{courses, CourseId, Error, Item, Lesson};
+
+# async fn run(pool: sqlx::PgPool, course: CourseId, revision: i32) -> Result<(), Error> {
+let mut conn = pool.acquire().await?;
+let (draft, ()) = courses::edit(&mut conn, course, 1, Some(revision), |content| {
+    content.add(Item::Lesson(Lesson::new("orders", "Orders", "")))?;
+    content.move_item("orders", 0, None)
+})
+.await?;
+assert_eq!(draft.revision, revision + 1);
+# Ok(())
+# }
+```
+
 | A handler of yours                | calls                       | and answers                          |
 | --------------------------------- | --------------------------- | ------------------------------------ |
 | list the courses                  | `courses::courses`          | `Course[]`                           |
 | create a course                   | `courses::create`           | `Version` (its draft, 1)             |
 | read a course, its versions, one  | `courses::course`, `courses::versions`, `courses::version` | `Course`, `VersionSummary[]`, `Version` |
 | save the draft                    | `courses::save`             | `Version`, or `Invalid` (422)        |
+| change a part of the draft        | `courses::edit`, with `Content::add`, `set`, `move_item`… | `Version`, or `Invalid` (409 `stale` / 422) |
 | publish the draft                 | `courses::publish`          | `Version`, or `Invalid` (409 / 422)  |
 | open the next draft               | `courses::open_draft`       | `Version`, or `Invalid` (409)        |
 | discard the draft                 | `courses::discard`          | `Version` (as it was), or `Invalid` (409) |
@@ -127,7 +164,25 @@ Who may do which is yours to decide, before you call.
 
 With the `utoipa` feature, every type a handler takes and answers is a
 `utoipa::ToSchema` named `Certification…`, described for a stranger, and
-bounded as the crate checks it.
+bounded as the crate checks it. With the `validator` feature, what a
+handler is sent — a `Content`, an `Item`, a `Lesson`, a `Quiz`, a
+`Section`, a `Question`, an `Answer`, a `Feature`, a `Search` — is a
+`validator::Validate`, validated by the very check the crate makes: an
+extractor that validates refuses what the crate would, with the refusal's
+code and, as the parameter `part`, its part.
+
+A course editor **previews** its draft as a learner would take it, and
+nothing is recorded: `Coursework::from(&version)` is what a learner reads
+of it, `Quiz::draw` draws an attempt's questions from your source of
+random numbers and `Quiz::grade` grades the answers to them, as
+`enrollments::start` and `enrollments::submit` do, with no enrollment and
+no database. The Vue package does the same from the draft it holds.
+
+The crate takes and answers the days and moments of `time`. Their JSON —
+`2026-12-15`, and RFC 3339 — is what `chrono` writes and reads too, so an
+application on another crate serves these types as they are, and converts
+a day of its own by the calendar where it calls:
+`time::Date::from_ordinal_date(day.year(), day.ordinal())`.
 
 ## Learners: an enrollment, attempts and the grade
 
@@ -183,20 +238,37 @@ if progress.status == Status::Claimable {
 | where an enrollment stands        | `enrollments::progress`         | `Progress`                          |
 | a lesson was opened               | `enrollments::see`              | nothing, or `Error::NoLesson`       |
 | move those in progress to the newest version | `enrollments::advance` | `Enrollment[]`, those moved         |
+| whom publishing a version would move | `enrollments::would_advance` | `Enrollment[]`, none moved         |
 | the version it takes, its lessons | `enrollments::version`          | `Coursework`: no question, no answer |
 | play one of its lessons          | `address`, given the `Coursework` | `Address`                          |
 | start an attempt                  | `enrollments::start`            | `Attempt`, or `Invalid` (409 / 422) |
 | read an attempt, or all of them   | `enrollments::attempt`, `enrollments::attempts` | `Attempt`, `Attempt[]` |
+| keep the answers chosen so far    | `enrollments::save`             | `Attempt`, or `Invalid` (409 / 422) |
 | submit an attempt                 | `enrollments::submit`           | `Attempt`, or `Invalid` (409 / 422) |
 | claim the certificate             | `certificates::claim` ([below](#the-certificate-and-its-public-registry)) | `Certificate`, or `Invalid` (409 / 422) |
 
 The grade is worked out with no database too, in
 [`grading`](src/grading.rs), and by the Vue package alike.
 
+An open attempt keeps the answers chosen so far when you save them
+(`enrollments::save`): `Attempt::saved`, for a learner who closes the page
+and comes back to the choices they had made. They are checked as a
+submission's are, but need not answer every question; nothing is graded
+until the attempt is submitted, which may send other answers.
+`Attempt::check` is that check with no database, for an application that
+checks before it writes.
+
 A lesson a learner opened is **seen** (`enrollments::see`), once and for
 good: `Progress::seen` lists them in the order of the syllabus, for a
 syllabus that ticks them and offers the next. It is no part of the grade,
 and no lesson has to be seen before a quiz is taken.
+
+How far along a learner is — `Progress::done` of `Progress::steps`, and
+`Progress::percent`, rounded down — counts the lessons seen and the quizzes
+with an attempt submitted, over the lessons and quizzes of the version:
+what a list of courses shows beside each. It is not the grade, and grades
+nothing: every step done does not certify, and a learner certifies without
+having seen a lesson.
 
 An enrollment keeps the version it was enrolled in until you move it. When
 you publish a version and want those still taking the course to take it,
@@ -216,6 +288,11 @@ println!("{} enrollments now take the newest version", moved.len());
 # Ok(())
 # }
 ```
+
+Before publishing, `enrollments::would_advance(conn, course, draft)` reads
+who that would be — the enrollments in progress on a version older than
+the one named — and moves no one, for a confirmation that says how many
+learners a publication reaches.
 
 Every enrollment that has not claimed its certificate nor failed moves to
 the newest published version. What it did comes along, by key: the best of
@@ -260,6 +337,12 @@ name (`certificates::rename`) and **revoke** a certificate with a reason
 and its number is never issued again. Who may do which is your
 application's to say.
 
+Your staff find a certificate among all of them (`certificates::search`):
+a page of every certificate issued — listed or not, valid, expired or
+revoked — whose holder's name holds the words of a `Search`, or whose
+number it is, ordered by name, with how many there are in all. It shows
+what the registry never does, so who may call it is yours to say.
+
 The **registry** is two reads that take no identity, for a page anyone
 opens, and neither shows a grade:
 
@@ -300,6 +383,7 @@ assert_eq!(verified.validity, Validity::Valid);
 | agree to be listed, or withdraw   | `certificates::list`            | `Certificate`, or `Invalid` (409)   |
 | correct the holder's name         | `certificates::rename`          | `Certificate`, or `Invalid` (409 / 422) |
 | revoke it                         | `certificates::revoke`          | `Certificate`, or `Invalid` (409 / 422) |
+| find one among all, for staff     | `certificates::search`          | `CertificatePage`, or `Invalid` (422) |
 | the public registry's page        | `registry::listed`              | `Listed`, or `Invalid` (422)        |
 | verify a number, publicly         | `registry::verify`              | `Verification`, `Invalid` (422), or none (404) |
 
@@ -320,7 +404,10 @@ features its video shows (`coverage::link`), each kept with its fingerprint
 of that moment; the next draft opened copies the links, and a lesson the draft no longer has is
 unlinked when it is saved. Each version keeps its own links: linking a
 published version's lesson once a draft is open leaves the draft's as they
-are, so link the draft's lesson too when it should cover the same. `coverage::coverage` answers, for a version and
+are, so link the draft's lesson too when it should cover the same.
+`coverage::link` replaces what a lesson covers; `coverage::link_feature`
+and `coverage::unlink_feature` add and take away one feature, so that two
+people linking the same lesson do not undo each other. `coverage::coverage` answers, for a version and
 your list:
 
 - the features **covered** — by at least one lesson, whose keys it names in
@@ -336,8 +423,14 @@ a published version never changes, and its links do. So does the
 **confirmation** (`coverage::confirm`): someone watched the
 video again and it still shows what the application does, so each
 feature the lesson covers keeps its fingerprint of now, one your list no
-longer holds is let go, and the lesson is no longer stale. Who may link and
-confirm is your application's to say.
+longer holds is let go, and the lesson is no longer stale.
+`coverage::confirm_feature` confirms one feature of a lesson and leaves the
+others as they are. Who may link and confirm is your application's to say.
+
+A link keeps the feature's title of the moment too, so that a feature your
+list no longer holds can still be named: `LessonFeatures::situations`
+answers each feature a lesson covers with its title and its `Situation`
+against your list — `unchanged`, `changed` or `gone`.
 
 ```rust,no_run
 use magic_certifications::{coverage, CourseId, Feature};
@@ -365,8 +458,10 @@ for stale in &answer.stale {
 | the features of a version's lessons      | `coverage::lessons`           | `LessonFeatures[]`                   |
 | the lessons of every version of a course | `coverage::lessons_of_course` | `VersionLessons[]`                   |
 | link a lesson                            | `coverage::link`              | `LessonFeatures`, or `Invalid` (422) |
+| link, or unlink, one feature             | `coverage::link_feature`, `coverage::unlink_feature` | `LessonFeatures`, or `Invalid` (422) |
 | a version's coverage                     | `coverage::coverage`          | `Coverage`                           |
 | confirm a lesson's video                 | `coverage::confirm`           | `LessonFeatures`                     |
+| confirm one feature of a lesson          | `coverage::confirm_feature`   | `LessonFeatures`, or `Invalid` (422) |
 
 `Coverage::of(lessons, features)` is the same answer with no database.
 
@@ -398,6 +493,19 @@ serves as well as the `Version`, so playing a lesson never reads the
 questions. A draft's lesson without its video yet has none: `Invalid` with
 `no_video`.
 
+## In your tests
+
+With the `testkit` feature, as a dev-dependency, the crate makes what your
+tests start from — a course published (`testkit::published`), a learner
+enrolled (`enrolled`), a quiz taken (`attempted`, `passed`), a certificate
+claimed (`certified`) — through its own functions, so that no test of yours
+writes to its tables, and none breaks when a schema step changes them.
+
+```toml
+[dev-dependencies]
+magic_certifications = { version = "0.7", features = ["testkit"] }
+```
+
 ## In Vue
 
 [`magic_certifications_vue`](vue/README.md) draws every screen without a
@@ -409,7 +517,9 @@ cover. Each is a composable
 your components call, and a view over it — `mc-*` classes, a `data-*`
 attribute wherever a state shows, a slot wherever you draw your own — that
 your design system styles. It knows no address: you hand it what your
-handlers answer, or the functions that call them.
+handlers answer, or the functions that call them: it keeps none of their
+answers, so the cache of your application — whatever it is — stays the
+only copy.
 
 ## Requirements
 
