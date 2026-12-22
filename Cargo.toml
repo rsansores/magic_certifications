@@ -21,6 +21,16 @@ exclude = [".github/", "scripts/", "deny.toml", "vue/"]
 # application's OpenAPI document, every text, number and list bounded as the
 # crate checks it.
 utoipa = ["dep:utoipa"]
+# `validator::Validate` for what an application's HTTP API is sent of the
+# crate's — a `Content`, a `Lesson`, a `Quiz`, a `Question`, an `Answer`, a
+# `Feature`… — refused as the crate refuses it, at the same part with the
+# same code.
+validator = ["dep:validator"]
+# Fixtures for an application's own tests (`magic_certifications::testkit`):
+# a course published, a learner enrolled, an attempt taken, a certificate
+# claimed, through the crate's functions, so that no test writes to the
+# crate's tables. Not for production code.
+testkit = []
 
 [dependencies]
 async-trait = "0.1"
@@ -31,6 +41,7 @@ time = { version = "0.3", default-features = false, features = ["std", "serde", 
 # Folds accents out of the names the public registry is searched by.
 unicode-normalization = "0.1"
 utoipa = { version = "5", optional = true, features = ["time"] }
+validator = { version = "0.20", optional = true, default-features = false }
 
 [dev-dependencies]
 # The key patterns of the OpenAPI schemas, matched by their test.

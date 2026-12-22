@@ -777,3 +777,319 @@ async fn a_lesson_s_video_is_read_where_the_storage_says(pool: PgPool) {
         }
     }
 }
+
+#[sqlx::test]
+async fn a_version_counts_the_times_it_was_written(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let draft = courses::create(&mut conn, &content("First")).await.unwrap();
+    let (id, number) = (draft.course, draft.number);
+    assert_eq!(draft.revision, 1);
+    let saved = courses::save(&mut conn, id, number, &content("Second"))
+        .await
+        .unwrap();
+    assert_eq!(saved.revision, 2);
+    // What is refused is not written, and counts for nothing.
+    courses::save(&mut conn, id, number, &content(" "))
+        .await
+        .unwrap_err();
+    let (edited, ()) = courses::edit(&mut conn, id, number, Some(2), |content| {
+        content.title = "Third".into();
+        Ok::<_, Error>(())
+    })
+    .await
+    .unwrap();
+    assert_eq!(
+        (edited.revision, edited.content.title.as_str()),
+        (3, "Third")
+    );
+    // Published, it keeps the revision it was published at; the next draft
+    // starts at 1.
+    let published = courses::publish(&mut conn, id, number).await.unwrap();
+    assert_eq!(published.revision, 3);
+    assert_eq!(
+        courses::version(&mut conn, id, number).await.unwrap(),
+        published
+    );
+    assert_eq!(
+        courses::open_draft(&mut conn, id).await.unwrap().revision,
+        1
+    );
+}
+
+#[sqlx::test]
+async fn a_draft_is_edited_part_by_part_in_one_step(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let draft = courses::create(&mut conn, &content("Course"))
+        .await
+        .unwrap();
+    let (id, number) = (draft.course, draft.number);
+    coverage::link(
+        &mut conn,
+        id,
+        number,
+        "welcome",
+        &[Feature::new("orders", "Orders", "a1")],
+    )
+    .await
+    .unwrap();
+
+    // Several parts at once, and what the edit answers with them.
+    let (edited, at) = courses::edit(&mut conn, id, number, None, |content| {
+        content.add(Item::Lesson(Lesson::new("next", "Next", "")))?;
+        content.move_item("next", 0, None)?;
+        let mut reworded = Question::new(
+            "q1",
+            "Reworded?",
+            [
+                Choice::new("yes", "Yes", true),
+                Choice::new("no", "No", false),
+            ],
+        );
+        reworded.multiple = true;
+        content.set_question("basics", reworded)?;
+        Ok::<_, Error>(content.part_of("basics"))
+    })
+    .await
+    .unwrap();
+    assert_eq!(at.as_deref(), Some("syllabus[2]"));
+    assert_eq!(edited.revision, 2);
+    let keys: Vec<&str> = edited.content.syllabus.iter().map(Item::key).collect();
+    assert_eq!(keys, ["next", "welcome", "basics"]);
+    assert_eq!(
+        courses::version(&mut conn, id, number).await.unwrap(),
+        edited
+    );
+
+    // An edit a part refuses writes nothing, whatever it did before.
+    let refusal = courses::edit(&mut conn, id, number, None, |content| {
+        content.remove("next")?;
+        content.add(Item::Lesson(Lesson::new("welcome", "Again", "")))?;
+        Ok::<_, Error>(())
+    })
+    .await;
+    assert_eq!(
+        refused(refusal),
+        ("syllabus[2].key".into(), InvalidCode::DuplicateKey)
+    );
+    // So does what the edit leaves, when it wrote to the content itself.
+    let refusal = courses::edit(&mut conn, id, number, None, |content| {
+        content.title = String::new();
+        Ok::<_, Error>(())
+    })
+    .await;
+    assert_eq!(refused(refusal), ("title".into(), InvalidCode::Empty));
+    assert_eq!(
+        courses::version(&mut conn, id, number).await.unwrap(),
+        edited
+    );
+
+    // The edit fails with the application's own error, and nothing is
+    // written; the crate's refusals reach it as that error too.
+    #[derive(Debug)]
+    enum Mine {
+        NotAllowed,
+        Engine(Error),
+    }
+    impl From<Error> for Mine {
+        fn from(error: Error) -> Self {
+            Mine::Engine(error)
+        }
+    }
+    let mine = courses::edit(&mut conn, id, number, None, |content| {
+        content.title = "Never".into();
+        Err::<(), _>(Mine::NotAllowed)
+    })
+    .await;
+    assert!(matches!(mine, Err(Mine::NotAllowed)));
+    let mine = courses::edit(&mut conn, id, 9, None, |_| Ok::<_, Mine>(())).await;
+    assert!(matches!(
+        mine,
+        Err(Mine::Engine(Error::NoVersion { number: 9, .. }))
+    ));
+    assert_eq!(
+        courses::version(&mut conn, id, number).await.unwrap(),
+        edited
+    );
+
+    // A lesson an edit removes is unlinked, as a save unlinks it.
+    courses::edit(&mut conn, id, number, None, |content| {
+        content.remove("next")?;
+        content.remove("welcome").map(|_| ())
+    })
+    .await
+    .unwrap();
+    let links: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM magic_certifications.lesson_features")
+            .fetch_one(&mut *conn)
+            .await
+            .unwrap();
+    assert_eq!(links, 0);
+
+    // A published version is edited no more.
+    courses::publish(&mut conn, id, number).await.unwrap();
+    let refusal = courses::edit(&mut conn, id, number, None, |_| Ok::<_, Error>(())).await;
+    assert_eq!(refused(refusal), ("version".into(), InvalidCode::Published));
+}
+
+#[sqlx::test]
+async fn an_edit_decided_on_a_draft_saved_since_is_refused(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let draft = courses::create(&mut conn, &content("Course"))
+        .await
+        .unwrap();
+    let (id, number) = (draft.course, draft.number);
+    let read = draft.revision;
+    courses::save(&mut conn, id, number, &content("Saved since"))
+        .await
+        .unwrap();
+
+    let mut ran = false;
+    let stale = courses::edit(&mut conn, id, number, Some(read), |content| {
+        ran = true;
+        content.title = "Written over".into();
+        Ok::<_, Error>(())
+    })
+    .await;
+    assert_eq!(refused(stale), ("revision".into(), InvalidCode::Stale));
+    assert!(!ran);
+    let held = courses::version(&mut conn, id, number).await.unwrap();
+    assert_eq!(
+        (held.revision, held.content.title.as_str()),
+        (2, "Saved since")
+    );
+
+    // Read again, it is written; and without a revision, whatever it is.
+    courses::edit(&mut conn, id, number, Some(held.revision), |content| {
+        content.title = "Read again".into();
+        Ok::<_, Error>(())
+    })
+    .await
+    .unwrap();
+    let (written, ()) = courses::edit(&mut conn, id, number, None, |content| {
+        content.summary = "As it is".into();
+        Ok::<_, Error>(())
+    })
+    .await
+    .unwrap();
+    assert_eq!(written.revision, 4);
+    assert_eq!(written.content.title, "Read again");
+}
+
+#[sqlx::test]
+async fn of_two_editors_of_one_reading_one_writes_and_the_other_is_told(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let draft = courses::create(&mut conn, &content("Course"))
+        .await
+        .unwrap();
+    let (id, number, read) = (draft.course, draft.number, draft.revision);
+
+    // The first edits in a transaction of the application's, not committed
+    // yet: the course is locked.
+    let mut first = pool.begin().await.unwrap();
+    courses::edit(&mut first, id, number, Some(read), |content| {
+        content.add(Item::Lesson(Lesson::new("first", "The first's", "")))
+    })
+    .await
+    .unwrap();
+
+    // The second, who read the same draft, waits for it; and so does one
+    // that names its part by key and sends no revision.
+    let editing = |revision: Option<i32>, key: &'static str| {
+        let pool = pool.clone();
+        tokio::spawn(async move {
+            let mut conn = pool.acquire().await.unwrap();
+            courses::edit(&mut conn, id, number, revision, |content| {
+                content.add(Item::Lesson(Lesson::new(key, "Another's", "")))
+            })
+            .await
+        })
+    };
+    let second = editing(Some(read), "second");
+    let third = editing(None, "third");
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(!second.is_finished());
+    assert!(!third.is_finished());
+    first.commit().await.unwrap();
+
+    // The second is told its reading is stale, and wrote nothing; the third
+    // is written on top of the first's.
+    assert_eq!(
+        refused(second.await.unwrap()),
+        ("revision".into(), InvalidCode::Stale)
+    );
+    third.await.unwrap().unwrap();
+    let held = courses::version(&mut conn, id, number).await.unwrap();
+    let keys: Vec<&str> = held.content.syllabus.iter().map(Item::key).collect();
+    assert_eq!(keys, ["welcome", "basics", "first", "third"]);
+    assert_eq!(held.revision, 3);
+}
+
+#[sqlx::test]
+async fn a_database_of_the_sixth_version_takes_the_seventh_step_alone(pool: PgPool) {
+    let mut conn = pool.acquire().await.unwrap();
+    for step in 1..=6 {
+        sqlx::raw_sql(&schema::migration(step).unwrap())
+            .execute(&mut *conn)
+            .await
+            .unwrap();
+    }
+    // What the sixth version kept, written as it wrote it: a course whose
+    // version 1 is published, a lesson linked, an enrollment with an attempt
+    // open, and a certificate.
+    sqlx::query(
+        "WITH course AS ( \
+           INSERT INTO magic_certifications.courses DEFAULT VALUES RETURNING id), \
+         version AS ( \
+           INSERT INTO magic_certifications.versions (course_id, number, content, published_at) \
+           SELECT id, 1, $1, now() FROM course RETURNING course_id), \
+         link AS ( \
+           INSERT INTO magic_certifications.lesson_features \
+                  (course_id, number, lesson, feature, fingerprint) \
+           SELECT course_id, 1, 'welcome', 'orders', 'a1' FROM version), \
+         enrollment AS ( \
+           INSERT INTO magic_certifications.enrollments (course_id, number, learner) \
+           SELECT course_id, 1, 'ana' FROM version RETURNING id) \
+         INSERT INTO magic_certifications.attempts \
+                (enrollment_id, quiz, version, number, questions, honor_code_accepted_at) \
+         SELECT id, 'basics', 1, 1, '[\"q2\"]', now() FROM enrollment",
+    )
+    .bind(sqlx::types::Json(content("Kept")))
+    .execute(&mut *conn)
+    .await
+    .unwrap();
+
+    sqlx::raw_sql(&schema::migration(7).unwrap())
+        .execute(&mut *conn)
+        .await
+        .unwrap();
+    schema::verify(&mut conn).await.unwrap();
+
+    // The published version was written once, and is still as it was.
+    let id = courses::courses(&mut conn).await.unwrap()[0].id;
+    let version = courses::version(&mut conn, id, 1).await.unwrap();
+    assert!(version.is_published());
+    assert_eq!((version.revision, version.content), (1, content("Kept")));
+    // Its link kept no title, until its video is confirmed.
+    let now = [Feature::new("orders", "Orders", "a1")];
+    let lessons = coverage::lessons(&mut conn, id, 1).await.unwrap();
+    assert_eq!(lessons[0].features[0].title, "");
+    let confirmed = coverage::confirm(&mut conn, id, 1, "welcome", &now)
+        .await
+        .unwrap();
+    assert_eq!(confirmed.features[0].title, "Orders");
+    // Its open attempt has nothing saved, and takes what is saved now.
+    let enrollment = magic_certifications::enrollments::of_learner(&mut conn, "ana")
+        .await
+        .unwrap()[0]
+        .id;
+    let open = magic_certifications::enrollments::attempts(&mut conn, enrollment)
+        .await
+        .unwrap()
+        .remove(0);
+    assert_eq!(open.saved, []);
+    let answers = [magic_certifications::Answer::new("q2", ["yes"])];
+    let saved = magic_certifications::enrollments::save(&mut conn, open.id, &answers)
+        .await
+        .unwrap();
+    assert_eq!(saved.saved, answers);
+}

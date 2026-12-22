@@ -132,6 +132,36 @@ impl Grade {
     }
 }
 
+/// The schema of a grade: the number its JSON is, which a derived schema
+/// of a newtype cannot bound.
+#[cfg(feature = "utoipa")]
+mod grade_schema {
+    use super::Grade;
+    use std::borrow::Cow;
+    use utoipa::openapi::schema::{ObjectBuilder, Schema, Type};
+    use utoipa::openapi::RefOr;
+    use utoipa::{PartialSchema, ToSchema};
+
+    impl PartialSchema for Grade {
+        fn schema() -> RefOr<Schema> {
+            ObjectBuilder::new()
+                .schema_type(Type::Number)
+                .description(Some(
+                    "A final grade, from 0 to 100, with one decimal. Whether it certifies is compared unrounded: 79.96 reads 80.0 and does not certify at 80.",
+                ))
+                .minimum(Some(0.0))
+                .maximum(Some(100.0))
+                .into()
+        }
+    }
+
+    impl ToSchema for Grade {
+        fn name() -> Cow<'static, str> {
+            "CertificationGrade".into()
+        }
+    }
+}
+
 impl std::fmt::Display for Grade {
     /// The grade as it is shown, with its one decimal: `80.0`.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -168,11 +198,20 @@ pub fn final_grade(quizzes: &[Option<Score>]) -> Grade {
 /// open counts among those.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "utoipa",
+    derive(utoipa::ToSchema),
+    schema(
+        as = CertificationQuizStanding,
+        description = "Where an enrollment stands on one quiz, as its grade is worked out: the best of the attempts it submitted, and how many it may still submit."
+    )
+)]
 #[non_exhaustive]
 pub struct QuizStanding {
     /// The best of its submitted attempts; none before the first.
     pub best: Option<Score>,
     /// How many attempts it may still submit.
+    #[cfg_attr(feature = "utoipa", schema(minimum = 0, maximum = 10))]
     pub attempts_left: u8,
 }
 

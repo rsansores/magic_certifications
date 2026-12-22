@@ -5,7 +5,7 @@ use crate::limits::{
     FEWEST_CHOICES, LONGEST_DURATION, LONGEST_KEY, LONGEST_TEXT, LONGEST_TITLE, LONGEST_VIDEO,
     MOST_ATTEMPTS, MOST_CHOICES, MOST_ITEMS, MOST_QUESTIONS, MOST_VALID_MONTHS,
 };
-use crate::model::{Content, Item, Question, Quiz};
+use crate::model::{Content, Item, Lesson, Question, Quiz, Section};
 use serde::Serialize;
 use std::collections::HashSet;
 
@@ -96,6 +96,34 @@ impl Invalid {
     pub fn reason(&self) -> &str {
         &self.reason
     }
+
+    /// The part as the part `prefix` names it: `title` for a refusal at
+    /// `syllabus[3].title` within `syllabus[3]`, and empty for one at
+    /// `syllabus[3]` itself; none when the refusal is not within `prefix`.
+    /// What a form of one lesson, one quiz or one question shows a refusal
+    /// of the whole content beside ([`Content::part_of`],
+    /// [`Content::question_part`]).
+    ///
+    /// ```
+    /// use magic_certifications::{Content, Item, Lesson};
+    ///
+    /// let mut content = Content::new("Using the app");
+    /// let refused = content.add(Item::Lesson(Lesson::new("welcome", " ", ""))).unwrap_err();
+    /// let magic_certifications::Error::Refused(refused) = refused else { unreachable!() };
+    /// assert_eq!(refused.part(), "syllabus[0].title");
+    /// assert_eq!(refused.within("syllabus[0]"), Some("title"));
+    /// assert_eq!(refused.within("syllabus[1]"), None);
+    /// ```
+    #[must_use]
+    pub fn within(&self, prefix: &str) -> Option<&str> {
+        let rest = self.part.strip_prefix(prefix)?;
+        if rest.is_empty() {
+            return Some(rest);
+        }
+        // `syllabus[1]` is not within `syllabus[10]`, nor `title` within `titles`.
+        rest.strip_prefix('.')
+            .or_else(|| rest.starts_with('[').then_some(rest))
+    }
 }
 
 /// What is wrong with a part of a write, as a code a front end words in
@@ -107,7 +135,7 @@ impl Invalid {
     derive(utoipa::ToSchema),
     schema(
         as = CertificationInvalidCode,
-        description = "What is wrong with a part of a write of a course, of what a learner does in one or of a certificate: empty, too_long, character (holds the character U+0000), too_many (a list holds more than the most, or an attempt's answers more than it asked), too_few, out_of_range, key (not lowercase letters, digits, - and _), duplicate_key, no_correct_choice, single_choice (a single-choice question with more than one correct choice, or an answer choosing more than one of its choices), draws (no question drawn, or, publishing, more than the pool holds), no_quiz (a version published with no quiz), no_video (a version published with a lesson that has no video), published (the version is published, and never changes), draft_open (the course has a draft already, which is edited or published first), not_published (the course has no version published), honor_code (the honor code was not accepted), attempts_spent (the quiz has no attempt left), attempt_open (the quiz has an attempt open, submitted first), submitted (the attempt was submitted already), claimed (the certificate was claimed, and the grade no longer moves), failed (the grade can no longer certify), below_passing (the grade does not certify), not_asked (an answer to a question the attempt did not ask, or a second answer to one), no_choice (an answer choosing what its question does not offer, or one choice twice), number (not a certificate's number: nine of 0-9 and A-Z but I, L, O and U, the last checking the others) or revoked (the certificate was revoked, and never changes again)."
+        description = "What is wrong with a part of a write of a course, of what a learner does in one or of a certificate: empty, too_long, character (holds the character U+0000), too_many (a list holds more than the most, or an attempt's answers more than it asked), too_few, out_of_range, key (not lowercase letters, digits, - and _), duplicate_key, no_correct_choice, single_choice (a single-choice question with more than one correct choice, or an answer choosing more than one of its choices), draws (no question drawn, or, publishing, more than the pool holds), no_quiz (a version published with no quiz), no_video (a version published with a lesson that has no video), published (the version is published, and never changes), draft_open (the course has a draft already, which is edited or published first), not_published (the course has no version published), honor_code (the honor code was not accepted), attempts_spent (the quiz has no attempt left), attempt_open (the quiz has an attempt open, submitted first), submitted (the attempt was submitted already), claimed (the certificate was claimed, and the grade no longer moves), failed (the grade can no longer certify), below_passing (the grade does not certify), not_asked (an answer to a question the attempt did not ask, or a second answer to one), no_choice (an answer choosing what its question does not offer, or one choice twice), number (not a certificate's number: nine of 0-9 and A-Z but I, L, O and U, the last checking the others), revoked (the certificate was revoked, and never changes again) or stale (the draft was saved since it was read)."
     )
 )]
 #[serde(rename_all = "snake_case")]
@@ -177,12 +205,15 @@ pub enum InvalidCode {
     Number,
     /// The certificate was revoked, and never changes again.
     Revoked,
+    /// The draft was saved since it was read: the revision sent back is no
+    /// longer its revision.
+    Stale,
 }
 
 impl InvalidCode {
     /// Every code.
     #[cfg(test)]
-    pub(crate) const ALL: [InvalidCode; 27] = [
+    pub(crate) const ALL: [InvalidCode; 28] = [
         InvalidCode::Empty,
         InvalidCode::TooLong,
         InvalidCode::Character,
@@ -210,7 +241,56 @@ impl InvalidCode {
         InvalidCode::NoChoice,
         InvalidCode::Number,
         InvalidCode::Revoked,
+        InvalidCode::Stale,
     ];
+
+    /// The code as it is serialized: `too_long`, `no_correct_choice`. What
+    /// an application names it by where a `&'static str` is asked for.
+    ///
+    /// ```
+    /// use magic_certifications::InvalidCode;
+    ///
+    /// assert_eq!(InvalidCode::DuplicateKey.as_str(), "duplicate_key");
+    /// ```
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            InvalidCode::Empty => "empty",
+            InvalidCode::TooLong => "too_long",
+            InvalidCode::Character => "character",
+            InvalidCode::TooMany => "too_many",
+            InvalidCode::TooFew => "too_few",
+            InvalidCode::OutOfRange => "out_of_range",
+            InvalidCode::Key => "key",
+            InvalidCode::DuplicateKey => "duplicate_key",
+            InvalidCode::NoCorrectChoice => "no_correct_choice",
+            InvalidCode::SingleChoice => "single_choice",
+            InvalidCode::Draws => "draws",
+            InvalidCode::NoQuiz => "no_quiz",
+            InvalidCode::NoVideo => "no_video",
+            InvalidCode::Published => "published",
+            InvalidCode::DraftOpen => "draft_open",
+            InvalidCode::NotPublished => "not_published",
+            InvalidCode::HonorCode => "honor_code",
+            InvalidCode::AttemptsSpent => "attempts_spent",
+            InvalidCode::AttemptOpen => "attempt_open",
+            InvalidCode::Submitted => "submitted",
+            InvalidCode::Claimed => "claimed",
+            InvalidCode::Failed => "failed",
+            InvalidCode::BelowPassing => "below_passing",
+            InvalidCode::NotAsked => "not_asked",
+            InvalidCode::NoChoice => "no_choice",
+            InvalidCode::Number => "number",
+            InvalidCode::Revoked => "revoked",
+            InvalidCode::Stale => "stale",
+        }
+    }
+}
+
+impl std::fmt::Display for InvalidCode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
 }
 
 impl Content {
@@ -252,42 +332,37 @@ impl Content {
         for (i, item) in self.syllabus.iter().enumerate() {
             let at = format!("syllabus[{i}]");
             key(&at, item.key(), &mut keys)?;
-            text(&format!("{at}.title"), item.title(), LONGEST_TITLE, true)?;
-            match item {
-                Item::Lesson(lesson) => {
-                    text(
-                        &format!("{at}.description"),
-                        &lesson.description,
-                        LONGEST_TEXT,
-                        false,
-                    )?;
-                    text(&format!("{at}.video"), &lesson.video, LONGEST_VIDEO, false)?;
-                    range(
-                        &format!("{at}.duration"),
-                        lesson.duration,
-                        0,
-                        LONGEST_DURATION,
-                    )?;
-                }
-                Item::Quiz(quiz) => check_quiz(&at, quiz)?,
-                Item::Section(_) => {}
-            }
+            check_item(&at, item)?;
         }
         Ok(())
     }
 
-    /// Whether this can be published: [`Content::check`]; at least one
-    /// quiz, since a version with none could grade no one; then, in the
-    /// order of the syllabus, every lesson with its video and every quiz
-    /// with at least as many questions as it draws.
+    /// Every reason this cannot be published, in the order of the content,
+    /// for an editor that lists them all; none when it can. What
+    /// [`Content::check`] refuses is one fault, and the only one: a content
+    /// that cannot be saved is read no further. Otherwise: a syllabus with
+    /// no quiz, at `syllabus`; then each lesson without its video, at
+    /// `syllabus[i].video`, and each quiz drawing more questions than its
+    /// pool holds, at `syllabus[i].draws`.
     ///
-    /// # Errors
+    /// ```
+    /// use magic_certifications::{Content, InvalidCode, Item, Lesson};
     ///
-    /// The first part of it that cannot be published, and why.
-    pub fn check_publishable(&self) -> Result<(), Invalid> {
-        self.check()?;
+    /// let draft = Content::new("Using the app").item(Item::Lesson(Lesson::new("welcome", "Welcome", "")));
+    /// let faults: Vec<_> = draft.publish_faults().iter().map(|f| (f.part().to_owned(), f.code())).collect();
+    /// assert_eq!(
+    ///     faults,
+    ///     [("syllabus".to_owned(), InvalidCode::NoQuiz), ("syllabus[0].video".to_owned(), InvalidCode::NoVideo)],
+    /// );
+    /// ```
+    #[must_use]
+    pub fn publish_faults(&self) -> Vec<Invalid> {
+        if let Err(invalid) = self.check() {
+            return vec![invalid];
+        }
+        let mut faults = Vec::new();
         if !self.syllabus.iter().any(|i| matches!(i, Item::Quiz(_))) {
-            return Err(Invalid::new(
+            faults.push(Invalid::new(
                 "syllabus",
                 InvalidCode::NoQuiz,
                 "has no quiz, and a version with none grades no one",
@@ -296,14 +371,14 @@ impl Content {
         for (i, item) in self.syllabus.iter().enumerate() {
             match item {
                 Item::Lesson(lesson) if lesson.video.trim().is_empty() => {
-                    return Err(Invalid::new(
+                    faults.push(Invalid::new(
                         format!("syllabus[{i}].video"),
                         InvalidCode::NoVideo,
                         "is missing, and a lesson is published with its video",
                     ));
                 }
                 Item::Quiz(quiz) if usize::from(quiz.draws) > quiz.questions.len() => {
-                    return Err(Invalid::new(
+                    faults.push(Invalid::new(
                         format!("syllabus[{i}].draws"),
                         InvalidCode::Draws,
                         format!(
@@ -316,29 +391,138 @@ impl Content {
                 _ => {}
             }
         }
-        Ok(())
+        faults
+    }
+
+    /// Whether this can be published: [`Content::check`]; at least one
+    /// quiz, since a version with none could grade no one; then, in the
+    /// order of the syllabus, every lesson with its video and every quiz
+    /// with at least as many questions as it draws.
+    ///
+    /// # Errors
+    ///
+    /// The first part of it that cannot be published, and why.
+    pub fn check_publishable(&self) -> Result<(), Invalid> {
+        self.publish_faults().into_iter().next().map_or(Ok(()), Err)
     }
 }
 
-fn check_quiz(at: &str, quiz: &Quiz) -> Result<(), Invalid> {
+impl Lesson {
+    /// Whether this lesson can be written, as [`Content::check`] checks it
+    /// in a syllabus, read alone: a refusal is at `title`, `video`, `key`.
+    ///
+    /// # Errors
+    ///
+    /// The first part of it that cannot be written, and why.
+    pub fn check(&self) -> Result<(), Invalid> {
+        key("", &self.key, &mut HashSet::new())?;
+        check_lesson("", self)
+    }
+}
+
+impl Section {
+    /// Whether this section can be written, as [`Content::check`] checks
+    /// it in a syllabus, read alone: a refusal is at `title` or `key`.
+    ///
+    /// # Errors
+    ///
+    /// The first part of it that cannot be written, and why.
+    pub fn check(&self) -> Result<(), Invalid> {
+        key("", &self.key, &mut HashSet::new())?;
+        text("title", &self.title, LONGEST_TITLE, true)
+    }
+}
+
+impl Quiz {
+    /// Whether this quiz can be written, as [`Content::check`] checks it in
+    /// a syllabus, read alone: a refusal is at `title`, `draws`,
+    /// `questions[0].choices[1].text`.
+    ///
+    /// # Errors
+    ///
+    /// The first part of it that cannot be written, and why.
+    pub fn check(&self) -> Result<(), Invalid> {
+        key("", &self.key, &mut HashSet::new())?;
+        check_quiz("", self)
+    }
+}
+
+impl Question {
+    /// Whether this question can be written, as [`Content::check`] checks
+    /// it in a quiz, read alone: a refusal is at `text`, `choices`,
+    /// `choices[1].text`.
+    ///
+    /// # Errors
+    ///
+    /// The first part of it that cannot be written, and why.
+    pub fn check(&self) -> Result<(), Invalid> {
+        check_question("", self, &mut HashSet::new())
+    }
+}
+
+impl Item {
+    /// Whether this step can be written, as [`Content::check`] checks it
+    /// in a syllabus, read alone ([`Lesson::check`], [`Quiz::check`],
+    /// [`Section::check`]).
+    ///
+    /// # Errors
+    ///
+    /// The first part of it that cannot be written, and why.
+    pub fn check(&self) -> Result<(), Invalid> {
+        key("", self.key(), &mut HashSet::new())?;
+        check_item("", self)
+    }
+}
+
+/// `field` of the part at `at`; `field` itself of a part checked alone.
+pub(crate) fn under(at: &str, field: &str) -> String {
+    if at.is_empty() {
+        field.to_owned()
+    } else {
+        format!("{at}.{field}")
+    }
+}
+
+fn check_item(at: &str, item: &Item) -> Result<(), Invalid> {
+    match item {
+        Item::Lesson(lesson) => check_lesson(at, lesson),
+        Item::Quiz(quiz) => check_quiz(at, quiz),
+        Item::Section(section) => text(&under(at, "title"), &section.title, LONGEST_TITLE, true),
+    }
+}
+
+fn check_lesson(at: &str, lesson: &Lesson) -> Result<(), Invalid> {
+    text(&under(at, "title"), &lesson.title, LONGEST_TITLE, true)?;
     text(
-        &format!("{at}.description"),
+        &under(at, "description"),
+        &lesson.description,
+        LONGEST_TEXT,
+        false,
+    )?;
+    text(&under(at, "video"), &lesson.video, LONGEST_VIDEO, false)?;
+    range(&under(at, "duration"), lesson.duration, 0, LONGEST_DURATION)
+}
+
+fn check_quiz(at: &str, quiz: &Quiz) -> Result<(), Invalid> {
+    text(&under(at, "title"), &quiz.title, LONGEST_TITLE, true)?;
+    text(
+        &under(at, "description"),
         &quiz.description,
         LONGEST_TEXT,
         false,
     )?;
-    let questions = format!("{at}.questions");
+    let questions = under(at, "questions");
     most(&questions, quiz.questions.len(), MOST_QUESTIONS)?;
     if quiz.draws == 0 {
         return Err(Invalid::new(
-            format!("{at}.draws"),
+            under(at, "draws"),
             InvalidCode::Draws,
             "draws no question, and an attempt asks at least one",
         ));
     }
     if usize::from(quiz.draws) > MOST_QUESTIONS {
         return Err(Invalid::new(
-            format!("{at}.draws"),
+            under(at, "draws"),
             InvalidCode::OutOfRange,
             format!(
                 "is {}, and a quiz draws {MOST_QUESTIONS} at most",
@@ -359,8 +543,8 @@ fn check_question<'a>(
     keys: &mut HashSet<&'a str>,
 ) -> Result<(), Invalid> {
     key(at, &question.key, keys)?;
-    text(&format!("{at}.text"), &question.text, LONGEST_TEXT, true)?;
-    let choices = format!("{at}.choices");
+    text(&under(at, "text"), &question.text, LONGEST_TEXT, true)?;
+    let choices = under(at, "choices");
     most(&choices, question.choices.len(), MOST_CHOICES)?;
     if question.choices.len() < FEWEST_CHOICES {
         return Err(Invalid::new(
@@ -441,8 +625,12 @@ fn most(at: &str, len: usize, most: usize) -> Result<(), Invalid> {
 
 /// The key of the part at `at`, well formed and not among `keys`, which it
 /// joins: refused at `{at}.key`.
-fn key<'a>(at: &str, value: &'a str, keys: &mut HashSet<&'a str>) -> Result<(), Invalid> {
-    let at = format!("{at}.key");
+pub(crate) fn key<'a>(
+    at: &str,
+    value: &'a str,
+    keys: &mut HashSet<&'a str>,
+) -> Result<(), Invalid> {
+    let at = under(at, "key");
     if value.is_empty() {
         return Err(Invalid::new(at, InvalidCode::Empty, "is empty"));
     }

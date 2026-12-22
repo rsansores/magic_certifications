@@ -85,6 +85,7 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [],
     "published": null,
     "saved": null
   },
@@ -169,6 +170,12 @@ export default [
       ],
       "title": "  "
     },
+    "faults": [
+      {
+        "code": "empty",
+        "part": "title"
+      }
+    ],
     "published": {
       "code": "empty",
       "part": "title"
@@ -259,6 +266,7 @@ export default [
       ],
       "title": "ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
     },
+    "faults": [],
     "published": null,
     "saved": null
   },
@@ -343,6 +351,12 @@ export default [
       ],
       "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
     },
+    "faults": [
+      {
+        "code": "too_long",
+        "part": "title"
+      }
+    ],
     "published": {
       "code": "too_long",
       "part": "title"
@@ -433,6 +447,7 @@ export default [
       ],
       "title": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé"
     },
+    "faults": [],
     "published": null,
     "saved": null
   },
@@ -517,6 +532,7 @@ export default [
       ],
       "title": "𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞𝄞"
     },
+    "faults": [],
     "published": null,
     "saved": null
   },
@@ -601,6 +617,12 @@ export default [
       ],
       "title": " \n"
     },
+    "faults": [
+      {
+        "code": "empty",
+        "part": "title"
+      }
+    ],
     "published": {
       "code": "empty",
       "part": "title"
@@ -691,6 +713,7 @@ export default [
       ],
       "title": "﻿"
     },
+    "faults": [],
     "published": null,
     "saved": null
   },
@@ -775,6 +798,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "character",
+        "part": "summary"
+      }
+    ],
     "published": {
       "code": "character",
       "part": "summary"
@@ -865,6 +894,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "too_long",
+        "part": "summary"
+      }
+    ],
     "published": {
       "code": "too_long",
       "part": "summary"
@@ -955,6 +990,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "out_of_range",
+        "part": "settings.passing_grade"
+      }
+    ],
     "published": {
       "code": "out_of_range",
       "part": "settings.passing_grade"
@@ -1045,6 +1086,7 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [],
     "published": null,
     "saved": null
   },
@@ -1129,6 +1171,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "out_of_range",
+        "part": "settings.passing_grade"
+      }
+    ],
     "published": {
       "code": "out_of_range",
       "part": "settings.passing_grade"
@@ -1219,6 +1267,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "out_of_range",
+        "part": "settings.attempts"
+      }
+    ],
     "published": {
       "code": "out_of_range",
       "part": "settings.attempts"
@@ -1309,6 +1363,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "out_of_range",
+        "part": "settings.attempts"
+      }
+    ],
     "published": {
       "code": "out_of_range",
       "part": "settings.attempts"
@@ -1399,6 +1459,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "out_of_range",
+        "part": "settings.valid_for_months"
+      }
+    ],
     "published": {
       "code": "out_of_range",
       "part": "settings.valid_for_months"
@@ -1489,6 +1555,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "out_of_range",
+        "part": "settings.valid_for_months"
+      }
+    ],
     "published": {
       "code": "out_of_range",
       "part": "settings.valid_for_months"
@@ -3119,6 +3191,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "too_many",
+        "part": "syllabus"
+      }
+    ],
     "published": {
       "code": "too_many",
       "part": "syllabus"
@@ -3209,6 +3287,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "empty",
+        "part": "syllabus[0].key"
+      }
+    ],
     "published": {
       "code": "empty",
       "part": "syllabus[0].key"
@@ -3299,6 +3383,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "key",
+        "part": "syllabus[0].key"
+      }
+    ],
     "published": {
       "code": "key",
       "part": "syllabus[0].key"
@@ -3389,6 +3479,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "key",
+        "part": "syllabus[0].key"
+      }
+    ],
     "published": {
       "code": "key",
       "part": "syllabus[0].key"
@@ -3479,6 +3575,7 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [],
     "published": null,
     "saved": null
   },
@@ -3563,6 +3660,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "too_long",
+        "part": "syllabus[0].key"
+      }
+    ],
     "published": {
       "code": "too_long",
       "part": "syllabus[0].key"
@@ -3653,6 +3756,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "key",
+        "part": "syllabus[0].key"
+      }
+    ],
     "published": {
       "code": "key",
       "part": "syllabus[0].key"
@@ -3743,6 +3852,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "duplicate_key",
+        "part": "syllabus[1].key"
+      }
+    ],
     "published": {
       "code": "duplicate_key",
       "part": "syllabus[1].key"
@@ -3833,6 +3948,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "empty",
+        "part": "syllabus[0].title"
+      }
+    ],
     "published": {
       "code": "empty",
       "part": "syllabus[0].title"
@@ -3923,6 +4044,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "no_video",
+        "part": "syllabus[0].video"
+      }
+    ],
     "published": {
       "code": "no_video",
       "part": "syllabus[0].video"
@@ -4010,6 +4137,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "too_long",
+        "part": "syllabus[0].video"
+      }
+    ],
     "published": {
       "code": "too_long",
       "part": "syllabus[0].video"
@@ -4100,6 +4233,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "too_long",
+        "part": "syllabus[0].description"
+      }
+    ],
     "published": {
       "code": "too_long",
       "part": "syllabus[0].description"
@@ -4190,6 +4329,7 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [],
     "published": null,
     "saved": null
   },
@@ -4274,6 +4414,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "out_of_range",
+        "part": "syllabus[0].duration"
+      }
+    ],
     "published": {
       "code": "out_of_range",
       "part": "syllabus[0].duration"
@@ -4374,6 +4520,7 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [],
     "published": null,
     "saved": null
   },
@@ -4463,6 +4610,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "empty",
+        "part": "syllabus[0].title"
+      }
+    ],
     "published": {
       "code": "empty",
       "part": "syllabus[0].title"
@@ -4558,6 +4711,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "duplicate_key",
+        "part": "syllabus[2].key"
+      }
+    ],
     "published": {
       "code": "duplicate_key",
       "part": "syllabus[2].key"
@@ -4593,6 +4752,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "no_quiz",
+        "part": "syllabus"
+      }
+    ],
     "published": {
       "code": "no_quiz",
       "part": "syllabus"
@@ -4680,6 +4845,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "draws",
+        "part": "syllabus[1].draws"
+      }
+    ],
     "published": {
       "code": "draws",
       "part": "syllabus[1].draws"
@@ -4770,6 +4941,7 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [],
     "published": null,
     "saved": null
   },
@@ -4854,6 +5026,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "draws",
+        "part": "syllabus[1].draws"
+      }
+    ],
     "published": {
       "code": "draws",
       "part": "syllabus[1].draws"
@@ -4941,6 +5119,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "out_of_range",
+        "part": "syllabus[1].draws"
+      }
+    ],
     "published": {
       "code": "out_of_range",
       "part": "syllabus[1].draws"
@@ -4979,6 +5163,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "draws",
+        "part": "syllabus[1].draws"
+      }
+    ],
     "published": {
       "code": "draws",
       "part": "syllabus[1].draws"
@@ -5066,6 +5256,16 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "no_video",
+        "part": "syllabus[0].video"
+      },
+      {
+        "code": "draws",
+        "part": "syllabus[1].draws"
+      }
+    ],
     "published": {
       "code": "no_video",
       "part": "syllabus[0].video"
@@ -13619,6 +13819,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "too_many",
+        "part": "syllabus[1].questions"
+      }
+    ],
     "published": {
       "code": "too_many",
       "part": "syllabus[1].questions"
@@ -13709,6 +13915,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "duplicate_key",
+        "part": "syllabus[1].questions[2].key"
+      }
+    ],
     "published": {
       "code": "duplicate_key",
       "part": "syllabus[1].questions[2].key"
@@ -13799,6 +14011,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "empty",
+        "part": "syllabus[1].questions[0].text"
+      }
+    ],
     "published": {
       "code": "empty",
       "part": "syllabus[1].questions[0].text"
@@ -13884,6 +14102,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "too_few",
+        "part": "syllabus[1].questions[0].choices"
+      }
+    ],
     "published": {
       "code": "too_few",
       "part": "syllabus[1].questions[0].choices"
@@ -14019,6 +14243,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "too_many",
+        "part": "syllabus[1].questions[0].choices"
+      }
+    ],
     "published": {
       "code": "too_many",
       "part": "syllabus[1].questions[0].choices"
@@ -14109,6 +14339,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "no_correct_choice",
+        "part": "syllabus[1].questions[1].choices"
+      }
+    ],
     "published": {
       "code": "no_correct_choice",
       "part": "syllabus[1].questions[1].choices"
@@ -14199,6 +14435,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "single_choice",
+        "part": "syllabus[1].questions[1].choices"
+      }
+    ],
     "published": {
       "code": "single_choice",
       "part": "syllabus[1].questions[1].choices"
@@ -14289,6 +14531,7 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [],
     "published": null,
     "saved": null
   },
@@ -14373,6 +14616,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "no_correct_choice",
+        "part": "syllabus[1].questions[1].choices"
+      }
+    ],
     "published": {
       "code": "no_correct_choice",
       "part": "syllabus[1].questions[1].choices"
@@ -14463,6 +14712,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "duplicate_key",
+        "part": "syllabus[1].questions[0].choices[1].key"
+      }
+    ],
     "published": {
       "code": "duplicate_key",
       "part": "syllabus[1].questions[0].choices[1].key"
@@ -14553,6 +14808,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "too_long",
+        "part": "syllabus[1].questions[0].choices[0].text"
+      }
+    ],
     "published": {
       "code": "too_long",
       "part": "syllabus[1].questions[0].choices[0].text"
@@ -14583,6 +14844,12 @@ export default [
       ],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "no_quiz",
+        "part": "syllabus"
+      }
+    ],
     "published": {
       "code": "no_quiz",
       "part": "syllabus"
@@ -14601,10 +14868,16 @@ export default [
       "syllabus": [],
       "title": "Using the app"
     },
+    "faults": [
+      {
+        "code": "no_quiz",
+        "part": "syllabus"
+      }
+    ],
     "published": {
       "code": "no_quiz",
       "part": "syllabus"
     },
     "saved": null
   }
-] satisfies Array<{ case: string; content: Content; saved: Verdict; published: Verdict }>
+] satisfies Array<{ case: string; content: Content; saved: Verdict; published: Verdict; faults: Array<NonNullable<Verdict>> }>

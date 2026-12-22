@@ -13,15 +13,18 @@ export default [
     "features": [
       {
         "feature": "orders/cancel.feature",
-        "fingerprint": "51f0"
+        "fingerprint": "51f0",
+        "title": "Cancel an order"
       },
       {
         "feature": "orders/create.feature",
-        "fingerprint": "c41a"
+        "fingerprint": "c41a",
+        "title": "Create an order"
       },
       {
         "feature": "orders/edit.feature",
-        "fingerprint": "77aa"
+        "fingerprint": "77aa",
+        "title": "Edit an order"
       }
     ]
   },
@@ -31,7 +34,8 @@ export default [
     "features": [
       {
         "feature": "orders/create.feature",
-        "fingerprint": "c41a"
+        "fingerprint": "c41a",
+        "title": ""
       }
     ]
   }

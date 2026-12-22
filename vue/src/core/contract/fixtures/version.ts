@@ -6,6 +6,7 @@ export default {
   "number": 1,
   "created_at": "2026-12-01T09:00:00Z",
   "published_at": "2026-12-02T10:30:00Z",
+  "revision": 4,
   "content": {
     "title": "Using the app",
     "summary": "What everyone who uses the app knows.",

@@ -412,6 +412,29 @@ pub struct Listed {
     pub total: u64,
 }
 
+/// A page of certificates, as the application's staff search them, and how
+/// many there are in all.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "utoipa",
+    derive(utoipa::ToSchema),
+    schema(
+        as = CertificationCertificatePage,
+        description = "A page of certificates, whatever their validity and whether their holder agreed to be listed or not, ordered by holder's name, and how many match the search in all."
+    )
+)]
+#[non_exhaustive]
+pub struct CertificatePage {
+    /// The certificates of the page.
+    #[cfg_attr(feature = "utoipa", schema(max_items = 100))]
+    pub certificates: Vec<Certificate>,
+    /// How many match the search, on every page.
+    #[cfg_attr(test, ts(type = "number"))]
+    #[cfg_attr(feature = "utoipa", schema(minimum = 0))]
+    pub total: u64,
+}
+
 /// What the public registry answers for a number: whether it is valid, and
 /// its holder's name only when they agreed to be listed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -449,8 +472,10 @@ pub struct Verification {
     pub holder: Option<String>,
 }
 
-/// What a page of the public registry asks for: a text its holders' names
-/// hold, or a number, and which page.
+/// What a page of certificates asks for — the public registry's
+/// ([`registry::listed`](crate::registry::listed)) or the staff's
+/// ([`certificates::search`](crate::certificates::search)): a text its
+/// holders' names hold, or a number, and which page.
 ///
 /// ```
 /// use magic_certifications::Search;
@@ -458,17 +483,51 @@ pub struct Verification {
 /// let search = Search::new("pérez").page(20, 10);
 /// assert_eq!((search.offset, search.limit), (20, 10));
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq)]
+///
+/// It is read from a query as it is, each part optional:
+/// `?text=perez&offset=20&limit=10`.
+///
+/// ```
+/// use magic_certifications::Search;
+///
+/// let search: Search = serde_json::from_value(serde_json::json!({"text": "perez"})).unwrap();
+/// assert_eq!(search, Search::new("perez"));
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[cfg_attr(
+    feature = "utoipa",
+    derive(utoipa::ToSchema, utoipa::IntoParams),
+    schema(
+        as = CertificationSearch,
+        description = "What a page of certificates asks for: a text its holders' names hold, or a number, and which page."
+    ),
+    into_params(parameter_in = Query)
+)]
+#[serde(default)]
 #[non_exhaustive]
 pub struct Search {
-    /// What a holder's name holds, ignoring case and accents, or a number;
-    /// empty for every certificate listed.
+    /// What a holder's name holds, each word anywhere in it and in any
+    /// order, ignoring case and accents, or a certificate's number; empty
+    /// for every certificate.
+    #[cfg_attr(feature = "utoipa", schema(max_length = 255), param(max_length = 255))]
     pub text: String,
-    /// How many listed certificates the page skips.
+    /// How many certificates the page skips.
+    #[cfg_attr(feature = "utoipa", schema(minimum = 0), param(minimum = 0))]
     pub offset: u32,
-    /// How many it lists: from 1 to
-    /// [`MOST_LISTED`](crate::limits::MOST_LISTED).
+    /// How many it lists: from 1 to 100, 20 when it is not said.
+    #[cfg_attr(
+        feature = "utoipa",
+        schema(minimum = 1, maximum = 100),
+        param(minimum = 1, maximum = 100)
+    )]
     pub limit: u16,
+}
+
+impl Default for Search {
+    /// The first page of every certificate.
+    fn default() -> Self {
+        Self::new("")
+    }
 }
 
 impl Search {
@@ -488,6 +547,47 @@ impl Search {
         self.offset = offset;
         self.limit = limit;
         self
+    }
+}
+
+impl Search {
+    /// Whether it can be asked.
+    ///
+    /// # Errors
+    ///
+    /// At `search` when its text is longer than
+    /// [`LONGEST_SEARCH`](crate::limits::LONGEST_SEARCH) characters or holds
+    /// U+0000, or at `limit` with [`InvalidCode::OutOfRange`] when it is not
+    /// from 1 to [`MOST_LISTED`](crate::limits::MOST_LISTED).
+    pub fn check(&self) -> Result<(), Invalid> {
+        use crate::limits::{LONGEST_SEARCH, MOST_LISTED};
+        crate::check::text("search", &self.text, LONGEST_SEARCH, false)?;
+        if !(1..=MOST_LISTED).contains(&self.limit) {
+            return Err(Invalid::new(
+                "limit",
+                InvalidCode::OutOfRange,
+                format!("is not from 1 to {MOST_LISTED}"),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Each word of its text as a `LIKE` pattern over a folded name, and
+    /// its text as a number when it is one.
+    pub(crate) fn terms(&self) -> (Vec<String>, Option<String>) {
+        let patterns = fold(&self.text)
+            .split_whitespace()
+            .map(|word| {
+                format!(
+                    "%{}%",
+                    word.replace('\\', "\\\\")
+                        .replace('%', "\\%")
+                        .replace('_', "\\_")
+                )
+            })
+            .collect();
+        let number = CertificateNumber::parse(&self.text).ok().map(String::from);
+        (patterns, number)
     }
 }
 

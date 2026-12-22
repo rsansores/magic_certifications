@@ -10,11 +10,7 @@
 //!
 //! [`certificates::claim`]: crate::certificates::claim
 
-use crate::certificate::{
-    fold, validity, CertificateNumber, Listed, Listing, Search, Verification,
-};
-use crate::check::{text, Invalid, InvalidCode};
-use crate::limits::{LONGEST_SEARCH, MOST_LISTED};
+use crate::certificate::{validity, CertificateNumber, Listed, Listing, Search, Verification};
 use crate::Error;
 use sqlx::{PgConnection, Postgres, QueryBuilder};
 use time::{Date, OffsetDateTime};
@@ -34,37 +30,18 @@ use time::{Date, OffsetDateTime};
 /// # Errors
 ///
 /// [`Error::Refused`] at `search` when its text is longer than
-/// [`LONGEST_SEARCH`] characters or holds U+0000, or at `limit` with
-/// [`InvalidCode::OutOfRange`] when it is not from 1 to [`MOST_LISTED`];
+/// [`LONGEST_SEARCH`](crate::limits::LONGEST_SEARCH) characters or holds
+/// U+0000, or at `limit` with
+/// [`InvalidCode::OutOfRange`](crate::InvalidCode::OutOfRange) when it is
+/// not from 1 to [`MOST_LISTED`](crate::limits::MOST_LISTED);
 /// [`Error::Database`].
 pub async fn listed(
     conn: &mut PgConnection,
     search: &Search,
     today: Date,
 ) -> Result<Listed, Error> {
-    text("search", &search.text, LONGEST_SEARCH, false)?;
-    if !(1..=MOST_LISTED).contains(&search.limit) {
-        return Err(Invalid::new(
-            "limit",
-            InvalidCode::OutOfRange,
-            format!("is not from 1 to {MOST_LISTED}"),
-        )
-        .into());
-    }
-    let patterns: Vec<String> = fold(&search.text)
-        .split_whitespace()
-        .map(|word| {
-            format!(
-                "%{}%",
-                word.replace('\\', "\\\\")
-                    .replace('%', "\\%")
-                    .replace('_', "\\_")
-            )
-        })
-        .collect();
-    let number = CertificateNumber::parse(&search.text)
-        .ok()
-        .map(String::from);
+    search.check()?;
+    let (patterns, number) = search.terms();
     // One statement, one scan: the total, and the page beside it (none past
     // the last page). One `LIKE` per word, so a trigram index serves each.
     let mut query = QueryBuilder::<Postgres>::new(
@@ -139,7 +116,8 @@ type VerifiedRow = (
 ///
 /// # Errors
 ///
-/// [`Error::Refused`] at `number` with [`InvalidCode::Number`] when it is
+/// [`Error::Refused`] at `number` with
+/// [`InvalidCode::Number`](crate::InvalidCode::Number) when it is
 /// not a number; [`Error::NoNumber`] when none was issued; [`Error::Database`].
 pub async fn verify(
     conn: &mut PgConnection,

@@ -40,6 +40,11 @@ fn document() -> (Map<String, Value>, BTreeSet<String>) {
     add::<Listed>(&mut schemas);
     add::<Verification>(&mut schemas);
     add::<LessonFeatures>(&mut schemas);
+    add::<LinkedFeature>(&mut schemas);
+    add::<CertificatePage>(&mut schemas);
+    add::<Search>(&mut schemas);
+    add::<Grade>(&mut schemas);
+    add::<grading::QuizStanding>(&mut schemas);
     add::<VersionLessons>(&mut schemas);
     add::<Coverage>(&mut schemas);
     let all = schemas
@@ -205,6 +210,7 @@ fn every_schema_owes_a_stranger_its_contract() {
             "CertificationCertificate",
             "CertificationCertificateId",
             "CertificationCertificateNumber",
+            "CertificationCertificatePage",
             "CertificationChoice",
             "CertificationChoiceKey",
             "CertificationContent",
@@ -217,6 +223,7 @@ fn every_schema_owes_a_stranger_its_contract() {
             "CertificationEnrollmentId",
             "CertificationFeature",
             "CertificationFeatureKey",
+            "CertificationGrade",
             "CertificationInvalid",
             "CertificationInvalidCode",
             "CertificationItem",
@@ -225,6 +232,7 @@ fn every_schema_owes_a_stranger_its_contract() {
             "CertificationLessonKey",
             "CertificationLessonStep",
             "CertificationLink",
+            "CertificationLinkedFeature",
             "CertificationListed",
             "CertificationListing",
             "CertificationMarked",
@@ -233,11 +241,14 @@ fn every_schema_owes_a_stranger_its_contract() {
             "CertificationQuestion",
             "CertificationQuizItem",
             "CertificationQuizProgress",
+            "CertificationQuizStanding",
             "CertificationQuizStep",
             "CertificationScore",
+            "CertificationSearch",
             "CertificationSectionItem",
             "CertificationSectionStep",
             "CertificationSettings",
+            "CertificationSituation",
             "CertificationStale",
             "CertificationStatus",
             "CertificationStep",
@@ -352,6 +363,7 @@ fn the_schemas_bound_what_the_crate_bounds() {
     cases.push(("CertificationCourse.published", "minimum", 1));
     cases.push(("CertificationCourse.draft", "minimum", 1));
     cases.push(("CertificationVersion.number", "minimum", 1));
+    cases.push(("CertificationVersion.revision", "minimum", 1));
     cases.push(("CertificationVersionSummary.number", "minimum", 1));
     cases.extend(text("CertificationVersionSummary.title", 0, LONGEST_TITLE));
     cases.extend(text("CertificationVideoAddress.url", 0, LONGEST_ADDRESS));
@@ -368,6 +380,17 @@ fn the_schemas_bound_what_the_crate_bounds() {
     cases.extend(grade("CertificationProgress.grade"));
     cases.push(("CertificationProgress.quizzes", "maxItems", n(MOST_ITEMS)));
     cases.push(("CertificationProgress.seen", "maxItems", n(MOST_ITEMS)));
+    for at in ["CertificationProgress.done", "CertificationProgress.steps"] {
+        cases.push((at, "minimum", 0));
+        cases.push((at, "maximum", n(MOST_ITEMS)));
+    }
+    cases.push(("CertificationAttempt.saved", "maxItems", n(MOST_QUESTIONS)));
+    cases.push(("CertificationQuizStanding.attempts_left", "minimum", 0));
+    cases.push((
+        "CertificationQuizStanding.attempts_left",
+        "maximum",
+        MOST_ATTEMPTS.into(),
+    ));
     cases.extend(key("CertificationQuizProgress.quiz"));
     cases.extend(title("CertificationQuizProgress.title"));
     cases.extend(attempts("CertificationQuizProgress.attempts"));
@@ -445,6 +468,15 @@ fn the_schemas_bound_what_the_crate_bounds() {
         MOST_LISTED.into(),
     ));
     cases.push(("CertificationListed.total", "minimum", 0));
+    cases.push((
+        "CertificationCertificatePage.certificates",
+        "maxItems",
+        MOST_LISTED.into(),
+    ));
+    cases.push(("CertificationCertificatePage.total", "minimum", 0));
+    cases.extend(text("CertificationSearch.text", 0, LONGEST_SEARCH));
+    cases.push(("CertificationSearch.offset", "minimum", 0));
+    cases.extend(range("CertificationSearch.limit", MOST_LISTED.into()));
     cases.extend(title("CertificationVerification.title"));
     cases.extend(text("CertificationVerification.holder", 1, LONGEST_HOLDER));
     let feature = |at| text(at, 1, LONGEST_FEATURE);
@@ -454,6 +486,13 @@ fn the_schemas_bound_what_the_crate_bounds() {
     cases.extend(fingerprint("CertificationFeature.fingerprint"));
     cases.extend(feature("CertificationLink.feature"));
     cases.extend(fingerprint("CertificationLink.fingerprint"));
+    cases.extend(text("CertificationLink.title", 0, LONGEST_TITLE));
+    cases.extend(text(
+        "CertificationLinkedFeature.feature",
+        1,
+        LONGEST_FEATURE,
+    ));
+    cases.extend(text("CertificationLinkedFeature.title", 0, LONGEST_TITLE));
     cases.extend(key("CertificationLessonFeatures.lesson"));
     cases.extend(title("CertificationLessonFeatures.title"));
     cases.push((
@@ -841,6 +880,7 @@ fn what_the_crate_answers_is_what_the_schemas_say() {
         number: 1,
         created_at: at,
         published_at: Some(at),
+        revision: 1,
         content: content(),
     };
     let course = Course {

@@ -14,7 +14,9 @@
 //! [`enrollments`]: crate::enrollments
 //! [`registry`]: crate::registry
 
-use crate::certificate::{expiry, fold, Certificate, CertificateId, CertificateNumber};
+use crate::certificate::{
+    expiry, fold, Certificate, CertificateId, CertificateNumber, CertificatePage, Search,
+};
 use crate::check::{text, Invalid, InvalidCode};
 use crate::enrollments;
 use crate::grading::Grade;
@@ -22,7 +24,7 @@ use crate::learning::{EnrollmentId, Random};
 use crate::limits::{LONGEST_HOLDER, LONGEST_REASON};
 use crate::model::CourseId;
 use crate::Error;
-use sqlx::{Connection, PgConnection};
+use sqlx::{Connection, PgConnection, Postgres, QueryBuilder, Row};
 use time::{Date, OffsetDateTime};
 
 /// How many numbers [`claim`] draws before it gives up: with numbers of
@@ -220,6 +222,86 @@ pub async fn of_learner(conn: &mut PgConnection, learner: &str) -> Result<Vec<Ce
     .fetch_all(&mut *conn)
     .await?;
     Ok(rows.into_iter().map(certificate_of).collect())
+}
+
+/// A page of every certificate there is, as the application's staff
+/// search them — valid, expired or revoked, their holder listed or not,
+/// which the public registry ([`registry::listed`](crate::registry::listed))
+/// never shows: those whose holder's name holds every word of
+/// `search.text`, in any order, ignoring case and accents, or whose number
+/// it is; ordered by name, then number; and how many there are in all. An
+/// empty text finds every one. Who may read it is the application's to
+/// say: each certificate comes whole, with its learner and its grade.
+///
+/// A number is matched exactly; a name's words, anywhere in it, each a
+/// `LIKE` of its own, so the trigram index
+/// [`registry::listed`](crate::registry::listed) names serves this search
+/// too.
+///
+/// # Errors
+///
+/// [`Error::Refused`] as [`Search::check`] refuses it; [`Error::Database`].
+pub async fn search(conn: &mut PgConnection, search: &Search) -> Result<CertificatePage, Error> {
+    search.check()?;
+    let (patterns, number) = search.terms();
+    // One statement: the total, and the page beside it (none past the last
+    // page), as the registry reads its own.
+    let mut query = QueryBuilder::<Postgres>::new(
+        "WITH matches AS ( \
+             SELECT c.id, c.number, c.enrollment_id, e.learner, e.course_id, \
+                    e.number AS version, c.title, c.holder, e.grade, c.issued_on, c.expires_on, \
+                    c.listed_at, c.revoked_at, c.revocation, c.search \
+             FROM magic_certifications.certificates c \
+             JOIN magic_certifications.enrollments e ON e.id = c.enrollment_id \
+             WHERE (true",
+    );
+    for pattern in patterns {
+        query.push(" AND c.search LIKE ").push_bind(pattern);
+    }
+    query
+        .push(") OR c.number = ")
+        .push_bind(number)
+        .push(
+            ") \
+         SELECT total.n, page.id, page.number, page.enrollment_id, page.learner, \
+                page.course_id, page.version, page.title, page.holder, page.grade, \
+                page.issued_on, page.expires_on, page.listed_at, page.revoked_at, page.revocation \
+         FROM (SELECT count(*) AS n FROM matches) total \
+         LEFT JOIN LATERAL (SELECT * FROM matches ORDER BY search, number LIMIT ",
+        )
+        .push_bind(i64::from(search.limit))
+        .push(" OFFSET ")
+        .push_bind(i64::from(search.offset))
+        .push(") page ON true ORDER BY page.search, page.number");
+    let rows = query.build().fetch_all(&mut *conn).await?;
+    let total: i64 = rows.first().map_or(Ok(0), |row| row.try_get(0))?;
+    let mut certificates = Vec::with_capacity(rows.len());
+    for row in &rows {
+        // The row of a page with none holds the total alone.
+        let Some(id) = row.try_get::<Option<i64>, _>(1)? else {
+            continue;
+        };
+        certificates.push(certificate_of((
+            id,
+            row.try_get(2)?,
+            row.try_get(3)?,
+            row.try_get(4)?,
+            row.try_get(5)?,
+            row.try_get(6)?,
+            row.try_get(7)?,
+            row.try_get(8)?,
+            row.try_get(9)?,
+            row.try_get(10)?,
+            row.try_get(11)?,
+            row.try_get(12)?,
+            row.try_get(13)?,
+            row.try_get(14)?,
+        )));
+    }
+    Ok(CertificatePage {
+        certificates,
+        total: u64::try_from(total).unwrap_or_default(),
+    })
 }
 
 /// Lists the certificate `id` in the public registry when `listed` — its

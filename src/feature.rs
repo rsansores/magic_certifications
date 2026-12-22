@@ -2,7 +2,7 @@
 //! lists of itself, what a lesson keeps of each it covers, and how much of
 //! the list a version's videos cover — worked out with no database.
 
-use crate::check::{text, Invalid, InvalidCode};
+use crate::check::{text, under, Invalid, InvalidCode};
 use crate::limits::{LONGEST_FEATURE, LONGEST_FINGERPRINT, LONGEST_TITLE, MOST_FEATURES};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -65,12 +65,13 @@ impl Feature {
     /// # Errors
     ///
     /// The first of its parts that cannot, at `{at}.key`, `{at}.title` or
-    /// `{at}.fingerprint`, and why.
+    /// `{at}.fingerprint` — `key`, `title` or `fingerprint` when `at` is
+    /// empty — and why.
     pub fn check(&self, at: &str) -> Result<(), Invalid> {
-        text(&format!("{at}.key"), &self.key, LONGEST_FEATURE, true)?;
-        text(&format!("{at}.title"), &self.title, LONGEST_TITLE, true)?;
+        text(&under(at, "key"), &self.key, LONGEST_FEATURE, true)?;
+        text(&under(at, "title"), &self.title, LONGEST_TITLE, true)?;
         text(
-            &format!("{at}.fingerprint"),
+            &under(at, "fingerprint"),
             &self.fingerprint,
             LONGEST_FINGERPRINT,
             true,
@@ -168,7 +169,7 @@ pub(crate) mod keys {
     derive(utoipa::ToSchema),
     schema(
         as = CertificationLink,
-        description = "A feature a lesson covers: its key, and its fingerprint as it was when the lesson was linked to it or its video was last confirmed."
+        description = "A feature a lesson covers: its key, and its fingerprint and its title as they were when the lesson was linked to it or its video was last confirmed."
     )
 )]
 #[non_exhaustive]
@@ -180,6 +181,60 @@ pub struct Link {
     /// video was last confirmed.
     #[cfg_attr(feature = "utoipa", schema(min_length = 1, max_length = 255))]
     pub fingerprint: String,
+    /// Its title, as it was then: what it is still called once the
+    /// application no longer lists it. Empty for a link made before titles
+    /// were kept, until the lesson is linked or confirmed again.
+    #[cfg_attr(feature = "utoipa", schema(max_length = 255))]
+    pub title: String,
+}
+
+/// Whether a feature a lesson covers is still what its video shows, by
+/// the application's list of now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "utoipa",
+    derive(utoipa::ToSchema),
+    schema(
+        as = CertificationSituation,
+        description = "Whether a feature a lesson covers is still what its video shows: unchanged (the application lists it with the fingerprint the lesson keeps), changed (it lists it with another) or gone (it no longer lists it)."
+    )
+)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum Situation {
+    /// The application lists it with the fingerprint the lesson keeps.
+    Unchanged,
+    /// The application lists it with another fingerprint: what it does
+    /// changed since the lesson was linked to it or its video confirmed.
+    Changed,
+    /// The application no longer lists it.
+    Gone,
+}
+
+/// A feature a lesson covers, as it is now: its title, and whether it is
+/// still what the lesson's video shows.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "utoipa",
+    derive(utoipa::ToSchema),
+    schema(
+        as = CertificationLinkedFeature,
+        description = "A feature a lesson covers, as it is now: its key, its title, and whether it is unchanged, changed or gone from the application's list."
+    )
+)]
+#[non_exhaustive]
+pub struct LinkedFeature {
+    /// The feature's key.
+    #[cfg_attr(feature = "utoipa", schema(min_length = 1, max_length = 1_024))]
+    pub feature: String,
+    /// Its title: as the application lists it now, or, once it no longer
+    /// does, as the link kept it — empty when the link kept none.
+    #[cfg_attr(feature = "utoipa", schema(max_length = 255))]
+    pub title: String,
+    /// Whether it is still what the lesson's video shows.
+    pub situation: Situation,
 }
 
 /// A lesson of a version, and the features it covers.
@@ -207,6 +262,51 @@ pub struct LessonFeatures {
     /// The features it covers, ordered by key.
     #[cfg_attr(feature = "utoipa", schema(max_items = 10_000))]
     pub features: Vec<Link>,
+}
+
+impl LessonFeatures {
+    /// Each feature the lesson covers as it is by `features`, the
+    /// application's list of now, in the lesson's order: unchanged ones
+    /// too, which [`Coverage::stale`] leaves out, and one that left the
+    /// list under the title its link kept. A key the list holds twice is
+    /// read as it is first.
+    ///
+    /// ```
+    /// use magic_certifications::{Feature, LessonFeatures, Situation};
+    ///
+    /// # fn read(lesson: LessonFeatures) {
+    /// let now = [Feature::new("orders/create", "Create an order", "c41a")];
+    /// for linked in lesson.situations(&now) {
+    ///     if linked.situation != Situation::Unchanged {
+    ///         println!("{} may no longer be what the video shows", linked.title);
+    ///     }
+    /// }
+    /// # }
+    /// ```
+    #[must_use]
+    pub fn situations(&self, features: &[Feature]) -> Vec<LinkedFeature> {
+        let mut listed: HashMap<&str, &Feature> = HashMap::new();
+        for feature in features {
+            listed.entry(&feature.key).or_insert(feature);
+        }
+        self.features
+            .iter()
+            .map(|link| {
+                let (title, situation) = match listed.get(link.feature.as_str()) {
+                    None => (&link.title, Situation::Gone),
+                    Some(now) if now.fingerprint == link.fingerprint => {
+                        (&now.title, Situation::Unchanged)
+                    }
+                    Some(now) => (&now.title, Situation::Changed),
+                };
+                LinkedFeature {
+                    feature: link.feature.clone(),
+                    title: title.clone(),
+                    situation,
+                }
+            })
+            .collect()
+    }
 }
 
 /// A version of a course and its lessons, each with the features it covers.
@@ -422,6 +522,7 @@ mod tests {
         Link {
             feature: feature.into(),
             fingerprint: fingerprint.into(),
+            title: format!("{feature}, as linked"),
         }
     }
 
