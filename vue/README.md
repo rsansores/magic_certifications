@@ -91,15 +91,23 @@ with what the crate needs of it — its title, a question's text and choices
 title, summary and settings are no item of the syllabus: `setDetails`
 sends them through `details`. A draft saved by someone else since it was
 read is refused with `stale` at `revision`: the application reads it again,
-and the refusal goes with the draft it was about. `publish(revision)` is
+and `stale` still says so then — the fields hold someone else's values, and
+it is why — until the next change is made, or `dismiss()` is called. Any
+other refusal goes with the draft it was about. `publish(revision)` is
 held to the same: its handler gives the revision to the crate's
 `courses::publish`, which publishes the draft only as it was read.
 
 A move leaves with the place the crate would put it at — a whole number
 from 0, whatever was asked (`placedEdit`, in `/core`) — and an edit that
 leaves the draft as it is, the first moved up or a field set to what it
-holds, is not sent. The `CourseEditor` view disables Up on the first and
-Down on the last.
+holds — the title, the summary and the settings too — is not sent. The `CourseEditor` view disables Up on the first and
+Down on the last. What is typed in one of its fields stays there while its
+change is under way and when it is refused, the refusal beside it; the
+fields are not disabled meanwhile (`aria-busy` says a change is under way),
+and a change made then is sent after the one before it, worked out on the
+draft that one left. `QuizAttempt` says it is submitting while a submission
+waits for the save under way, and waits two seconds at most: a submission
+carries the answers itself.
 
 `LessonPlayer` never draws a lesson's title over another lesson's video:
 `usePlayer` keeps the address it has (`src`) and says whose it is

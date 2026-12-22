@@ -133,7 +133,11 @@ at `revision` when the draft was written since, rather than writing over
 what it has not seen; one that sends none writes over it, as
 `courses::save` does. `courses::publish` takes the revision too: a version
 never changes once published, so what is published is the draft its
-publisher read, or nothing.
+publisher read, or nothing. Counting a write updates the course's row, so
+every write of a draft does: an application that runs these calls under
+repeatable read or serializable sees a serialization failure, to retry,
+where two writers of a course used to wait for each other; the crate's
+functions are written for read committed.
 
 ```rust,no_run
 use magic_certifications::{courses, CourseId, Error, Item, Lesson};

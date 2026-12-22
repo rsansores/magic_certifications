@@ -29,7 +29,7 @@ use time::{Date, OffsetDateTime};
 ///
 /// # Errors
 ///
-/// [`Error::Refused`] at `search` when its text is longer than
+/// [`Error::Refused`], as [`Search::check`] refuses it: at `text` when its text is longer than
 /// [`LONGEST_SEARCH`](crate::limits::LONGEST_SEARCH) characters or holds
 /// U+0000, or at `limit` with
 /// [`InvalidCode::OutOfRange`](crate::InvalidCode::OutOfRange) when it is

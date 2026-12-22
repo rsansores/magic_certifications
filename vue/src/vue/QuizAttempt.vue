@@ -5,10 +5,12 @@
 // never shows the correct choices. `attempt` is the attempt the application
 // read — the open one to continue, or a submitted one — which it gives again
 // once `start` or `submit` is answered. With `save`, each choice is saved as
-// it is made. Says `resume` with the attempt left open, for the application
+// it is made; a submission waits for the save under way, saying it is
+// submitting, and no longer than two seconds. Says `resume` with the attempt left open, for the application
 // to read it.
 import type { Answer, Attempt, AttemptId, QuizProgress } from '../core/contract/types.js'
 import type { Messages } from '../core/i18n.js'
+import { ref } from 'vue'
 import { useQuizAttempt } from './useQuizAttempt.js'
 
 const props = defineProps<{
@@ -64,15 +66,27 @@ function onChoose(question: string, choice: string) {
     }
   })
 }
-/** Submits once the save under way has landed, so that none lands on an attempt already submitted. */
+/** How long, in milliseconds, a submission waits for the save under way: it carries the answers itself, so a save that does not answer does not hold it. */
+const SAVE_WAIT = 2000
+/** Whether a submission is waiting for the save under way, or is under way itself. */
+const submitting = ref(false)
+/** Submits once the save under way has answered, so that none lands on an attempt already submitted — or after `SAVE_WAIT`, whatever became of it. */
 async function onSubmit() {
-  await saved
-  await quizAttempt.submit()
+  if (submitting.value || !canSubmit.value) return
+  submitting.value = true
+  let waited: ReturnType<typeof setTimeout> | undefined
+  try {
+    await Promise.race([saved, new Promise((resolve) => (waited = setTimeout(resolve, SAVE_WAIT)))])
+    await quizAttempt.submit()
+  } finally {
+    clearTimeout(waited)
+    submitting.value = false
+  }
 }
 </script>
 
 <template>
-  <section class="mc-quiz" :data-phase="phase" :data-busy="busy || undefined">
+  <section class="mc-quiz" :data-phase="phase" :data-busy="busy || submitting || undefined">
     <h2 class="mc-quiz-title">{{ quiz.title }}</h2>
     <p class="mc-attempts-left" :data-left="attemptsLeft">
       {{ t('quiz.attempts_left', { n: attemptsLeft }) }}
@@ -114,7 +128,7 @@ async function onSubmit() {
         :data-right="
           quizAttempt.mark(question.key) ? String(quizAttempt.mark(question.key)!.right) : undefined
         "
-        :disabled="phase === 'result' || !canSubmit"
+        :disabled="phase === 'result' || !canSubmit || submitting"
       >
         <legend class="mc-question-text">
           <span class="mc-question-number">{{
@@ -147,8 +161,8 @@ async function onSubmit() {
         <p v-if="unanswered > 0" class="mc-unanswered" :data-unanswered="unanswered">
           {{ t('quiz.unanswered', { n: unanswered }) }}
         </p>
-        <button type="submit" class="mc-submit" :disabled="!canSubmit">
-          {{ busy ? t('quiz.submitting') : t('quiz.submit') }}
+        <button type="submit" class="mc-submit" :disabled="!canSubmit || submitting">
+          {{ busy || submitting ? t('quiz.submitting') : t('quiz.submit') }}
         </button>
       </template>
       <div v-else-if="shown.outcome" class="mc-result">

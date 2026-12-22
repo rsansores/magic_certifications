@@ -171,9 +171,8 @@ describe('useCourseEditor', () => {
     expect(editor.busy.value).toBe(false)
     current.value = drafted(edits.content, 7)
     await nextTick()
-    // Read again, it is another state of the draft: nothing is stale about it.
-    expect(editor.stale.value).toBe(false)
-    expect(editor.refusal.value).toBeNull()
+    // Read again, it still says why the change is gone, until the next change is made.
+    expect(editor.stale.value).toBe(true)
     await editor.remove('orders')
     expect(sent.edits.map(([, revision]) => revision)).toEqual([3, 7])
   })
@@ -260,10 +259,56 @@ describe('useCourseEditor', () => {
     expect(sent.published).toEqual([9])
     expect(editor.stale.value).toBe(true)
     expect(editor.readOnly.value).toBe(false)
-    // Read again, it is the draft someone else left: nothing is stale about it, and it is theirs to read.
+    // Read again, it is the draft someone else left, and the notice says so until it is dismissed.
     current.value = drafted(verdicts[0]!.content, 10)
     await nextTick()
+    expect(editor.stale.value).toBe(true)
+    editor.dismiss()
     expect(editor.stale.value).toBe(false)
+    expect(editor.refusal.value).toBeNull()
+  })
+
+  it('keeps the stale notice whichever comes first, the refusal or the reading, and forgets any other refusal once read again', async () => {
+    const stale = { part: 'revision', code: 'stale', reason: 'was saved since it was read' }
+    const other = { part: 'syllabus[2].title', code: 'too_long', reason: 'is too long' }
+    for (const [refusal, kept] of [
+      [stale, true],
+      [other, false],
+    ] as const) {
+      // The application reads again first, then rejects.
+      const scope = effectScope()
+      const current = ref(drafted(edits.content))
+      const editor = scope.run(() =>
+        useCourseEditor(current, {
+          edit: async () => {
+            current.value = drafted(edits.content, 8)
+            await nextTick()
+            throw refusal
+          },
+          publish: async () => undefined,
+        }),
+      )!
+      expect(await editor.remove('orders')).toBe(false)
+      expect(editor.refusal.value != null).toBe(true)
+      // And reads again after it rejected.
+      current.value = drafted(edits.content, 9)
+      await nextTick()
+      expect(editor.stale.value).toBe(kept)
+      expect(editor.refusal.value != null).toBe(kept)
+      scope.stop()
+    }
+  })
+
+  it('sends no title, summary nor settings that are what the draft holds', async () => {
+    const { editor, sent, current } = editorOf(drafted(edits.content))
+    const { title, summary, settings } = edits.content
+    expect(await editor.setDetails({ title })).toBe(true)
+    expect(await editor.setDetails({ summary, settings: { ...settings } })).toBe(true)
+    expect(await editor.setDetails({})).toBe(true)
+    expect(sent.details).toEqual([])
+    expect(current.value!.revision).toBe(3)
+    expect(await editor.setDetails({ settings: { ...settings, attempts: settings.attempts + 1 } })).toBe(true)
+    expect(sent.details.length).toBe(1)
   })
 
   it('makes one change at a time', async () => {

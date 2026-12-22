@@ -1,5 +1,6 @@
--- magic_certifications, schema version 7: a version counts the times it
--- was written, so that an editor does not write over what another saved;
+-- magic_certifications, schema version 7: a course counts the writes of
+-- its drafts, and a version keeps the count of the write that left it as it
+-- is, so that an editor does not write over, nor publish, what another saved;
 -- an open attempt keeps the answers saved on it, so that it is continued
 -- where it was left; and a link keeps the title of its feature, so that it
 -- still has one when the application no longer lists the feature.

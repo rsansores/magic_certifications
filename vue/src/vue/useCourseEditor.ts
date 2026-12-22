@@ -99,16 +99,30 @@ export function useCourseEditor(
   const refusal = ref<Refusal | Invalid | null>(null)
   /** Whether the last change failed for anything but a refusal — the application did, or it named what the draft no longer has. */
   const failed = ref(false)
-  /** Whether the draft was saved since it was read: the application reads it again, and the change is made anew. */
+  /**
+   * Whether the last change was refused because the draft was saved since
+   * it was read: the application reads it again, and the change is made
+   * anew. It still says so once the draft is read again — that is when the
+   * fields hold someone else's values, and the notice is why — until the
+   * next change is made, or `dismiss` is called.
+   */
   const stale = computed(() => refusal.value?.code === 'stale')
 
-  // Another version is another draft, and so is this one read again after
-  // a write: what the last change was refused for is not about it.
+  /** Forgets what the last change was refused for, and that it failed: a notice read, and closed. */
+  function dismiss(): void {
+    refusal.value = null
+    failed.value = false
+  }
+
+  // Another version is another draft: what the last change was refused for is not about it.
+  watch(() => `${current.value?.course}/${current.value?.number}`, dismiss)
+  // The same draft read again is another state of it: a refusal at one of
+  // its parts is no longer about it. That it was stale is: the reading is
+  // what follows it, whichever of the refusal and the reading comes first.
   watch(
-    () => `${current.value?.course}/${current.value?.number}/${current.value?.revision}`,
+    () => current.value?.revision,
     () => {
-      refusal.value = null
-      failed.value = false
+      if (!stale.value) dismiss()
     },
   )
 
@@ -216,8 +230,9 @@ export function useCourseEditor(
   /**
    * Writes the title, the summary or the settings — those given, the rest
    * as the draft has them — through `details`; refused here, the
-   * application not asked, at what the crate would refuse. Whether the
-   * application wrote them.
+   * application not asked, at what the crate would refuse, and not sent
+   * when they are what the draft holds: there is nothing to write. Whether
+   * the draft holds them.
    */
   async function setDetails(change: Partial<CourseDetails>): Promise<boolean> {
     const draft = content.value
@@ -227,6 +242,10 @@ export function useCourseEditor(
     const details: CourseDetails = { title, summary, settings: { ...settings } }
     refusal.value = checkContent({ ...draft, ...details })
     if (refusal.value) return false
+    const same = (Object.keys(draft.settings) as (keyof Settings)[]).every(
+      (name) => details.settings[name] === draft.settings[name],
+    )
+    if (same && details.title === draft.title && details.summary === draft.summary) return true
     return send((read) => call(details, read))
   }
 
@@ -273,6 +292,7 @@ export function useCourseEditor(
     removeQuestion,
     setDetails,
     publish,
+    dismiss,
     ...said,
   }
 }

@@ -6,11 +6,14 @@
 // is sent as one edit (`edit`), the title, summary and settings through
 // `details`, and the application gives the version again as it is then. An
 // edit the crate would refuse is not sent, and says why beside its part;
-// what keeps the draft from being published shows beside its part too. A
+// what keeps the draft from being published shows beside its part too.
+// What was typed stays in its field while its change is under way, and when
+// it is refused; the fields are not disabled meanwhile, and a change made
+// then is sent after the one before it. A
 // published version is read only. Says `open` with a version picked in
 // `versions`.
 import { reactive, ref } from 'vue'
-import type { Choice, Item, Question, Quiz, Version, VersionSummary } from '../core/contract/types.js'
+import type { Choice, Item, Question, Version, VersionSummary } from '../core/contract/types.js'
 import type { Refusal } from '../core/check.js'
 import { freshKey } from '../core/course.js'
 import type { Edit } from '../core/edit.js'
@@ -79,40 +82,100 @@ const on = (part: string): Refusal | null => {
 
 const typed = (event: Event) => (event.target as HTMLInputElement).value
 const ticked = (event: Event) => (event.target as HTMLInputElement).checked
-const amount = (event: Event) => Number(typed(event))
 
-const setItem = (item: Item, change: Partial<Item>) => editor.setItem({ ...item, ...change } as Item)
+// One change after the other, each worked out on the draft as it is when
+// its turn comes: the fields stay enabled while a change is under way — a
+// person filling them with Tab keeps their place — and a change made
+// meanwhile waits for the draft the one before it left.
+let queue: Promise<unknown> = Promise.resolve()
+function after<T>(change: () => T | Promise<T>): Promise<T> {
+  const next = queue.then(change)
+  queue = next.catch(() => undefined)
+  return next
+}
+
+/**
+ * What was typed in a field whose change is under way, or was refused: it
+ * stays in the field, the refusal beside it, rather than the draft's value
+ * coming back over it. It goes once the change is made, and once the draft
+ * given holds another value for the field than the one it was typed over.
+ */
+const held = reactive<Record<string, { typed: string; over: string | number; refusal: Refusal | null }>>({})
+const kept = (field: string, value: string | number) => {
+  const entry = held[field]
+  return entry && entry.over === value ? entry : null
+}
+/** What the field `field` shows: what was typed in it, while that is not the draft's yet; the draft's `value` otherwise. */
+const shownIn = (field: string, value: string | number) => kept(field, value)?.typed ?? value
+/** What the change typed in `field` was refused for, while what was typed is still in it. */
+const refusedIn = (field: string, value: string | number) => kept(field, value)?.refusal ?? null
+/** Sends what was typed in `field`, over the draft's `value`, when its turn comes; refused, it stays in the field. */
+async function write(
+  field: string,
+  value: string | number,
+  event: Event,
+  send: (typed: string) => boolean | null | undefined | Promise<boolean | null | undefined>,
+) {
+  const entry = { typed: typed(event), over: value, refusal: null as Refusal | null }
+  held[field] = entry
+  const made = await after(() => send(entry.typed))
+  const now = held[field]
+  // Another change of the same field was typed meanwhile: it is the one kept.
+  if (!now || now.typed !== entry.typed || now.over !== entry.over) return
+  if (made) delete held[field]
+  else now.refusal = refusal.value
+}
+
+const itemOf = (key: string) => content.value?.syllabus.find((item) => item.key === key)
+const questionOf = (quiz: string, key: string) => {
+  const pool = itemOf(quiz)
+  return pool?.kind === 'quiz' ? pool.questions.find((question) => question.key === key) : undefined
+}
+/** Changes the lesson, quiz or section `key` as the draft has it when the change is made, not as it was drawn. */
+const setItem = (key: string, change: Partial<Item>) => {
+  const item = itemOf(key)
+  return item ? editor.setItem({ ...item, ...change } as Item) : false
+}
 const setSetting = (name: keyof CourseDetails['settings'], value: number) =>
-  content.value && editor.setDetails({ settings: { ...content.value.settings, [name]: value } })
-const setQuestion = (quiz: Quiz, question: Question, change: Partial<Question>) =>
-  editor.setQuestion(quiz.key, { ...question, ...change })
-const setChoice = (quiz: Quiz, question: Question, k: number, change: Partial<Choice>) =>
-  setQuestion(quiz, question, {
-    choices: question.choices.map((choice, c) => (c === k ? { ...choice, ...change } : choice)),
-  })
-/** Marks choice `k` correct or not; on a single-choice question, the only one correct. */
-const setCorrect = (quiz: Quiz, question: Question, k: number, correct: boolean) =>
-  setQuestion(quiz, question, {
-    choices: question.choices.map((choice, c) =>
-      c === k
+  content.value ? editor.setDetails({ settings: { ...content.value.settings, [name]: value } }) : false
+/** Changes the question `key` of the quiz `quiz` as the draft has it when the change is made. */
+const setQuestion = (quiz: string, key: string, change: (question: Question) => Partial<Question>) => {
+  const question = questionOf(quiz, key)
+  return question ? editor.setQuestion(quiz, { ...question, ...change(question) }) : false
+}
+const setChoice = (quiz: string, question: string, key: string, change: Partial<Choice>) =>
+  setQuestion(quiz, question, ({ choices }) => ({
+    choices: choices.map((choice) => (choice.key === key ? { ...choice, ...change } : choice)),
+  }))
+/** Marks the choice `key` correct or not; on a single-choice question, the only one correct. */
+const setCorrect = (quiz: string, question: string, key: string, correct: boolean) =>
+  setQuestion(quiz, question, ({ choices, multiple }) => ({
+    choices: choices.map((choice) =>
+      choice.key === key
         ? { ...choice, correct }
-        : correct && !question.multiple
+        : correct && !multiple
           ? { ...choice, correct: false }
           : choice,
     ),
-  })
+  }))
 /** Makes a question single or multiple choice; single, it keeps only its first correct choice. */
-function setMultiple(quiz: Quiz, question: Question, multiple: boolean) {
-  const first = question.choices.findIndex((choice) => choice.correct)
-  return setQuestion(quiz, question, {
-    multiple,
-    choices: multiple
-      ? question.choices
-      : question.choices.map((choice, c) => (c === first ? choice : { ...choice, correct: false })),
+const setMultiple = (quiz: string, question: string, multiple: boolean) =>
+  setQuestion(quiz, question, ({ choices }) => {
+    const first = choices.findIndex((choice) => choice.correct)
+    return {
+      multiple,
+      choices: multiple
+        ? choices
+        : choices.map((choice, c) => (c === first ? choice : { ...choice, correct: false })),
+    }
   })
+const removeChoice = (quiz: string, question: string, key: string) =>
+  setQuestion(quiz, question, ({ choices }) => ({ choices: choices.filter((choice) => choice.key !== key) }))
+/** A box ticked, or not, sent when its turn comes. */
+const tick = (event: Event, send: (ticked: boolean) => unknown) => {
+  const value = ticked(event)
+  return after(() => send(value))
 }
-const removeChoice = (quiz: Quiz, question: Question, k: number) =>
-  setQuestion(quiz, question, { choices: question.choices.filter((_, c) => c !== k) })
 
 /** What is typed for what is added next, until it is: an item's title, a question, a choice. */
 const adding = ref('')
@@ -121,42 +184,58 @@ const pending = reactive<Record<string, string>>({})
 async function addItem(kind: Item['kind']) {
   const title = adding.value
   const add = { lesson: editor.addLesson, quiz: editor.addQuiz, section: editor.addSection }[kind]
-  if (await add({ title })) adding.value = ''
+  if ((await after(() => add({ title }))) && adding.value === title) adding.value = ''
 }
 /** Adds a question with two choices to write, the first correct. */
-async function addQuestion(quiz: Quiz) {
-  const text = pending[quiz.key] ?? ''
+async function addQuestion(quiz: string) {
+  const text = pending[quiz] ?? ''
   const choices = [1, 2].map((n) => ({
     key: `choice-${n}`,
     text: t('editor.choice_n', { n }),
     correct: n === 1,
   }))
-  if (await editor.addQuestion(quiz.key, { text, multiple: false, choices })) pending[quiz.key] = ''
+  const added = await after(() => editor.addQuestion(quiz, { text, multiple: false, choices }))
+  if (added && pending[quiz] === text) pending[quiz] = ''
 }
-async function addChoice(quiz: Quiz, question: Question) {
-  const slot = `${quiz.key}/${question.key}`
-  const choice = { key: freshKey('choice', question.choices), text: pending[slot] ?? '', correct: false }
-  if (await setQuestion(quiz, question, { choices: [...question.choices, choice] })) pending[slot] = ''
+async function addChoice(quiz: string, question: string) {
+  const slot = `${quiz}/${question}`
+  const text = pending[slot] ?? ''
+  const added = await after(() =>
+    setQuestion(quiz, question, ({ choices }) => ({
+      choices: [...choices, { key: freshKey('choice', choices), text, correct: false }],
+    })),
+  )
+  if (added && pending[slot] === text) pending[slot] = ''
 }
 
 /** Where a step is among those it moves among, and how many they are: a section among the sections, a lesson or a quiz in the whole syllabus. */
-function placeOf(item: Item, i: number): { at: number; of: number } {
+function placeOf(key: string): { at: number; of: number; section: boolean } {
   const syllabus = content.value?.syllabus ?? []
-  if (item.kind !== 'section') return { at: i, of: syllabus.length }
-  const sections = syllabus.filter((each) => each.kind === 'section')
-  return { at: sections.findIndex((each) => each.key === item.key), of: sections.length }
+  const section = itemOf(key)?.kind === 'section'
+  const among = section ? syllabus.filter((each) => each.kind === 'section') : syllabus
+  return { at: among.findIndex((each) => each.key === key), of: among.length, section }
 }
 /** Whether a step has a place to move to, `by` one up or down: the first goes no further up, the last no further down. */
-function canMove(item: Item, i: number, by: number): boolean {
-  const { at, of } = placeOf(item, i)
-  return at + by >= 0 && at + by < of
+function canMove(key: string, by: number): boolean {
+  const { at, of } = placeOf(key)
+  return at >= 0 && at + by >= 0 && at + by < of
 }
-/** Moves a step one place up or down the syllabus: a section among the sections, with what it heads. */
-function move(item: Item, i: number, by: number) {
-  if (!canMove(item, i, by)) return
-  const to = placeOf(item, i).at + by
-  return item.kind === 'section' ? editor.moveSection(item.key, to) : editor.moveItem(item.key, to)
-}
+/** Moves a step one place up or down the syllabus, from where it is when its turn comes: a section among the sections, with what it heads. */
+const move = (key: string, by: number) =>
+  after(() => {
+    if (!canMove(key, by)) return false
+    const { at, section } = placeOf(key)
+    return section ? editor.moveSection(key, at + by) : editor.moveItem(key, at + by)
+  })
+/** Moves a question one place up or down its pool, from where it is when its turn comes. */
+const moveQuestion = (quiz: string, question: string, by: number) =>
+  after(() => {
+    const pool = itemOf(quiz)
+    const at = pool?.kind === 'quiz' ? pool.questions.findIndex((each) => each.key === question) : -1
+    const to = at + by
+    if (pool?.kind !== 'quiz' || at < 0 || to < 0 || to >= pool.questions.length) return false
+    return editor.moveQuestion(quiz, question, to)
+  })
 </script>
 
 <template>
@@ -184,51 +263,84 @@ function move(item: Item, i: number, by: number) {
     <p v-if="shown && readOnly" class="mc-read-only">{{ t('editor.read_only') }}</p>
 
     <form v-if="content" class="mc-editor-form" @submit.prevent>
-      <fieldset class="mc-content" :disabled="readOnly || busy || !details">
+      <fieldset class="mc-content" :disabled="readOnly || !details" :aria-busy="busy">
         <label class="mc-field" :data-invalid="at('title')?.code">
           {{ t('editor.title') }}
-          <input :value="content.title" @change="editor.setDetails({ title: typed($event) })" />
+          <input
+            :value="shownIn('title', content.title)"
+            @change="write('title', content.title, $event, (title) => editor.setDetails({ title }))"
+          />
         </label>
-        <FieldRefusal :refusal="at('title')" :t="t" />
+        <FieldRefusal :refusal="refusedIn('title', content.title) ?? at('title')" :t="t" />
         <label class="mc-field" :data-invalid="at('summary')?.code">
           {{ t('editor.summary') }}
-          <textarea :value="content.summary" @change="editor.setDetails({ summary: typed($event) })" />
+          <textarea
+            :value="shownIn('summary', content.summary)"
+            @change="write('summary', content.summary, $event, (summary) => editor.setDetails({ summary }))"
+          />
         </label>
-        <FieldRefusal :refusal="at('summary')" :t="t" />
+        <FieldRefusal :refusal="refusedIn('summary', content.summary) ?? at('summary')" :t="t" />
         <label class="mc-field" :data-invalid="at('settings.passing_grade')?.code">
           {{ t('editor.passing_grade') }}
           <input
-            :value="content.settings.passing_grade"
+            :value="shownIn('settings.passing_grade', content.settings.passing_grade)"
             type="number"
             min="1"
             max="100"
-            @change="setSetting('passing_grade', amount($event))"
+            @change="
+              write('settings.passing_grade', content.settings.passing_grade, $event, (n) =>
+                setSetting('passing_grade', Number(n)),
+              )
+            "
           />
         </label>
-        <FieldRefusal :refusal="at('settings.passing_grade')" :t="t" />
+        <FieldRefusal
+          :refusal="
+            refusedIn('settings.passing_grade', content.settings.passing_grade) ??
+            at('settings.passing_grade')
+          "
+          :t="t"
+        />
         <label class="mc-field" :data-invalid="at('settings.attempts')?.code">
           {{ t('editor.attempts') }}
           <input
-            :value="content.settings.attempts"
+            :value="shownIn('settings.attempts', content.settings.attempts)"
             type="number"
             min="1"
-            @change="setSetting('attempts', amount($event))"
+            @change="
+              write('settings.attempts', content.settings.attempts, $event, (n) =>
+                setSetting('attempts', Number(n)),
+              )
+            "
           />
         </label>
-        <FieldRefusal :refusal="at('settings.attempts')" :t="t" />
+        <FieldRefusal
+          :refusal="refusedIn('settings.attempts', content.settings.attempts) ?? at('settings.attempts')"
+          :t="t"
+        />
         <label class="mc-field" :data-invalid="at('settings.valid_for_months')?.code">
           {{ t('editor.valid_for_months') }}
           <input
-            :value="content.settings.valid_for_months"
+            :value="shownIn('settings.valid_for_months', content.settings.valid_for_months)"
             type="number"
             min="1"
-            @change="setSetting('valid_for_months', amount($event))"
+            @change="
+              write('settings.valid_for_months', content.settings.valid_for_months, $event, (n) =>
+                setSetting('valid_for_months', Number(n)),
+              )
+            "
           />
         </label>
-        <FieldRefusal :refusal="at('settings.valid_for_months')" :t="t" />
+        <FieldRefusal
+          :refusal="
+            refusedIn('settings.valid_for_months', content.settings.valid_for_months) ??
+            at('settings.valid_for_months')
+          "
+          :t="t"
+        />
       </fieldset>
 
-      <fieldset class="mc-syllabus-editor" :disabled="readOnly || busy">
+      <fieldset class="mc-syllabus-editor" :disabled="readOnly" :aria-busy="busy">
         <legend>{{ t('editor.syllabus') }}</legend>
         <ol class="mc-items">
           <li
@@ -243,15 +355,35 @@ function move(item: Item, i: number, by: number) {
             <span class="mc-key">{{ item.key }}</span>
             <label class="mc-field">
               {{ t('editor.title') }}
-              <input :value="item.title" @change="setItem(item, { title: typed($event) })" />
+              <input
+                :value="shownIn(`${item.key}.title`, item.title)"
+                @change="
+                  write(`${item.key}.title`, item.title, $event, (title) => setItem(item.key, { title }))
+                "
+              />
             </label>
-            <FieldRefusal :refusal="at(`syllabus[${i}].title`)" :t="t" />
+            <FieldRefusal
+              :refusal="refusedIn(`${item.key}.title`, item.title) ?? at(`syllabus[${i}].title`)"
+              :t="t"
+            />
             <template v-if="item.kind !== 'section'">
               <label class="mc-field">
                 {{ t('editor.description') }}
-                <textarea :value="item.description" @change="setItem(item, { description: typed($event) })" />
+                <textarea
+                  :value="shownIn(`${item.key}.description`, item.description)"
+                  @change="
+                    write(`${item.key}.description`, item.description, $event, (description) =>
+                      setItem(item.key, { description }),
+                    )
+                  "
+                />
               </label>
-              <FieldRefusal :refusal="at(`syllabus[${i}].description`)" :t="t" />
+              <FieldRefusal
+                :refusal="
+                  refusedIn(`${item.key}.description`, item.description) ?? at(`syllabus[${i}].description`)
+                "
+                :t="t"
+              />
             </template>
 
             <template v-if="item.kind === 'lesson'">
@@ -260,39 +392,61 @@ function move(item: Item, i: number, by: number) {
                 :index="i"
                 :lesson="item.key"
                 :video="item.video"
-                :set="(video: string) => void setItem(item, { video })"
-                :disabled="readOnly || busy"
+                :set="(video: string) => void after(() => setItem(item.key, { video }))"
+                :disabled="readOnly"
               >
                 <label class="mc-field">
                   {{ t('editor.video') }}
-                  <input :value="item.video" @change="setItem(item, { video: typed($event) })" />
+                  <input
+                    :value="shownIn(`${item.key}.video`, item.video)"
+                    @change="
+                      write(`${item.key}.video`, item.video, $event, (video) => setItem(item.key, { video }))
+                    "
+                  />
                 </label>
               </slot>
-              <FieldRefusal :refusal="at(`syllabus[${i}].video`)" :t="t" />
+              <FieldRefusal
+                :refusal="refusedIn(`${item.key}.video`, item.video) ?? at(`syllabus[${i}].video`)"
+                :t="t"
+              />
               <label class="mc-field">
                 {{ t('editor.duration') }}
                 <input
-                  :value="item.duration"
+                  :value="shownIn(`${item.key}.duration`, item.duration)"
                   type="number"
                   min="0"
                   :max="LONGEST_DURATION"
-                  @change="setItem(item, { duration: amount($event) })"
+                  @change="
+                    write(`${item.key}.duration`, item.duration, $event, (n) =>
+                      setItem(item.key, { duration: Number(n) }),
+                    )
+                  "
                 />
               </label>
-              <FieldRefusal :refusal="at(`syllabus[${i}].duration`)" :t="t" />
+              <FieldRefusal
+                :refusal="refusedIn(`${item.key}.duration`, item.duration) ?? at(`syllabus[${i}].duration`)"
+                :t="t"
+              />
             </template>
             <template v-else-if="item.kind === 'quiz'">
               <label class="mc-field">
                 {{ t('editor.draws') }}
                 <input
-                  :value="item.draws"
+                  :value="shownIn(`${item.key}.draws`, item.draws)"
                   type="number"
                   min="1"
                   :max="MOST_QUESTIONS"
-                  @change="setItem(item, { draws: amount($event) })"
+                  @change="
+                    write(`${item.key}.draws`, item.draws, $event, (n) =>
+                      setItem(item.key, { draws: Number(n) }),
+                    )
+                  "
                 />
               </label>
-              <FieldRefusal :refusal="at(`syllabus[${i}].draws`)" :t="t" />
+              <FieldRefusal
+                :refusal="refusedIn(`${item.key}.draws`, item.draws) ?? at(`syllabus[${i}].draws`)"
+                :t="t"
+              />
               <FieldRefusal :refusal="on(`syllabus[${i}].questions`)" :t="t" />
               <ol class="mc-questions" :aria-label="t('editor.questions')">
                 <li
@@ -305,21 +459,25 @@ function move(item: Item, i: number, by: number) {
                   <label class="mc-field">
                     {{ t('editor.question') }}
                     <textarea
-                      :value="question.text"
-                      @change="setQuestion(item, question, { text: typed($event) })"
+                      :value="shownIn(`${item.key}/${question.key}.text`, question.text)"
+                      @change="
+                        write(`${item.key}/${question.key}.text`, question.text, $event, (text) =>
+                          setQuestion(item.key, question.key, () => ({ text })),
+                        )
+                      "
                     />
                   </label>
                   <label class="mc-multiple">
                     <input
                       type="checkbox"
                       :checked="question.multiple"
-                      @change="setMultiple(item, question, ticked($event))"
+                      @change="tick($event, (multiple) => setMultiple(item.key, question.key, multiple))"
                     />
                     {{ t('editor.multiple') }}
                   </label>
                   <ul class="mc-choices" :aria-label="t('editor.choices')">
                     <li
-                      v-for="(choice, k) in question.choices"
+                      v-for="choice in question.choices"
                       :key="choice.key"
                       class="mc-choice-editor"
                       :data-key="choice.key"
@@ -328,19 +486,32 @@ function move(item: Item, i: number, by: number) {
                       <label class="mc-field">
                         {{ t('editor.choice') }}
                         <input
-                          :value="choice.text"
-                          @change="setChoice(item, question, k, { text: typed($event) })"
+                          :value="shownIn(`${item.key}/${question.key}/${choice.key}.text`, choice.text)"
+                          @change="
+                            write(
+                              `${item.key}/${question.key}/${choice.key}.text`,
+                              choice.text,
+                              $event,
+                              (text) => setChoice(item.key, question.key, choice.key, { text }),
+                            )
+                          "
                         />
                       </label>
                       <label class="mc-correct">
                         <input
                           type="checkbox"
                           :checked="choice.correct"
-                          @change="setCorrect(item, question, k, ticked($event))"
+                          @change="
+                            tick($event, (correct) => setCorrect(item.key, question.key, choice.key, correct))
+                          "
                         />
                         {{ t('editor.correct') }}
                       </label>
-                      <button type="button" class="mc-remove" @click="removeChoice(item, question, k)">
+                      <button
+                        type="button"
+                        class="mc-remove"
+                        @click="after(() => removeChoice(item.key, question.key, choice.key))"
+                      >
                         {{ t('editor.remove') }}
                       </button>
                     </li>
@@ -349,15 +520,26 @@ function move(item: Item, i: number, by: number) {
                     {{ t('editor.choice') }}
                     <input v-model="pending[`${item.key}/${question.key}`]" />
                   </label>
-                  <button type="button" class="mc-add" @click="addChoice(item, question)">
+                  <button type="button" class="mc-add" @click="addChoice(item.key, question.key)">
                     {{ t('editor.add_choice') }}
                   </button>
-                  <FieldRefusal :refusal="at(`syllabus[${i}].questions[${j}]`)" :t="t" />
+                  <FieldRefusal
+                    :refusal="
+                      refusedIn(`${item.key}/${question.key}.text`, question.text) ??
+                      question.choices
+                        .map((choice) =>
+                          refusedIn(`${item.key}/${question.key}/${choice.key}.text`, choice.text),
+                        )
+                        .find((refused) => refused != null) ??
+                      at(`syllabus[${i}].questions[${j}]`)
+                    "
+                    :t="t"
+                  />
                   <button
                     type="button"
                     class="mc-move"
                     :disabled="j === 0"
-                    @click="editor.moveQuestion(item.key, question.key, j - 1)"
+                    @click="moveQuestion(item.key, question.key, -1)"
                   >
                     {{ t('editor.up') }}
                   </button>
@@ -365,14 +547,14 @@ function move(item: Item, i: number, by: number) {
                     type="button"
                     class="mc-move"
                     :disabled="j === item.questions.length - 1"
-                    @click="editor.moveQuestion(item.key, question.key, j + 1)"
+                    @click="moveQuestion(item.key, question.key, 1)"
                   >
                     {{ t('editor.down') }}
                   </button>
                   <button
                     type="button"
                     class="mc-remove"
-                    @click="editor.removeQuestion(item.key, question.key)"
+                    @click="after(() => editor.removeQuestion(item.key, question.key))"
                   >
                     {{ t('editor.remove') }}
                   </button>
@@ -382,7 +564,7 @@ function move(item: Item, i: number, by: number) {
                 {{ t('editor.question') }}
                 <textarea v-model="pending[item.key]" />
               </label>
-              <button type="button" class="mc-add" @click="addQuestion(item)">
+              <button type="button" class="mc-add" @click="addQuestion(item.key)">
                 {{ t('editor.add_question') }}
               </button>
               <FieldRefusal :refusal="at(`syllabus[${i}].questions[${item.questions.length}]`)" :t="t" />
@@ -391,15 +573,20 @@ function move(item: Item, i: number, by: number) {
             <button
               type="button"
               class="mc-move"
-              :disabled="!canMove(item, i, -1)"
-              @click="move(item, i, -1)"
+              :disabled="!canMove(item.key, -1)"
+              @click="move(item.key, -1)"
             >
               {{ t('editor.up') }}
             </button>
-            <button type="button" class="mc-move" :disabled="!canMove(item, i, 1)" @click="move(item, i, 1)">
+            <button
+              type="button"
+              class="mc-move"
+              :disabled="!canMove(item.key, 1)"
+              @click="move(item.key, 1)"
+            >
               {{ t('editor.down') }}
             </button>
-            <button type="button" class="mc-remove" @click="editor.remove(item.key)">
+            <button type="button" class="mc-remove" @click="after(() => editor.remove(item.key))">
               {{ t('editor.remove') }}
             </button>
           </li>
@@ -418,7 +605,12 @@ function move(item: Item, i: number, by: number) {
       </fieldset>
 
       <div v-if="!readOnly" class="mc-editor-actions">
-        <button type="button" class="mc-publish" :disabled="!canPublish" @click="editor.publish()">
+        <button
+          type="button"
+          class="mc-publish"
+          :disabled="!canPublish"
+          @click="after(() => editor.publish())"
+        >
           {{ publishing ? t('editor.publishing') : t('editor.publish') }}
         </button>
         <ul v-if="faults.length > 0" class="mc-faults" :data-faults="faults.length">

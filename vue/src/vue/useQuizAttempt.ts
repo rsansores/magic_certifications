@@ -190,7 +190,7 @@ export function useQuizAttempt(
     return submitted
   }
 
-  /** Whether `submit` would send the attempt: it is being answered, nothing is running, and it was not sent already. */
+  /** Whether `submit` would send the attempt: it is being answered, no start nor submission is running, and it was not sent already. A save under way does not hold it: a submission carries the answers itself. */
   const canSubmit = computed(
     () => phase.value === 'answering' && !busy.value && sent.value !== shown.value?.id,
   )

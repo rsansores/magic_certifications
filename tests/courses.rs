@@ -779,7 +779,7 @@ async fn a_lesson_s_video_is_read_where_the_storage_says(pool: PgPool) {
 }
 
 #[sqlx::test]
-async fn a_version_counts_the_times_it_was_written(pool: PgPool) {
+async fn a_course_counts_the_writes_of_its_drafts_and_a_version_keeps_its_own(pool: PgPool) {
     let mut conn = installed(&pool).await;
     let draft = courses::create(&mut conn, &content("First")).await.unwrap();
     let (id, number) = (draft.course, draft.number);
@@ -1215,11 +1215,44 @@ async fn a_database_of_the_sixth_version_takes_the_seventh_step_alone(pool: PgPo
     .await
     .unwrap();
 
+    // And a course whose only version is a draft left open.
+    let open: i64 = sqlx::query_scalar(
+        "WITH course AS ( \
+           INSERT INTO magic_certifications.courses DEFAULT VALUES RETURNING id) \
+         INSERT INTO magic_certifications.versions (course_id, number, content) \
+         SELECT id, 1, $1 FROM course RETURNING course_id",
+    )
+    .bind(sqlx::types::Json(content("Open")))
+    .fetch_one(&mut *conn)
+    .await
+    .unwrap();
+    let open = CourseId(open);
+
     sqlx::raw_sql(&schema::migration(7).unwrap())
         .execute(&mut *conn)
         .await
         .unwrap();
     schema::verify(&mut conn).await.unwrap();
+
+    // The draft there was is at revision 1, as its course's count: an
+    // editor who read it then writes it, and the count goes on from there —
+    // through a discard and a reopening too.
+    let draft = courses::version(&mut conn, open, 1).await.unwrap();
+    assert_eq!(draft.revision, 1);
+    let (edited, ()) = courses::edit(&mut conn, open, 1, Some(1), |content| {
+        content.title = "Open, edited".into();
+        Ok::<_, Error>(())
+    })
+    .await
+    .unwrap();
+    assert_eq!(edited.revision, 2);
+    let stale = courses::publish(&mut conn, open, 1, Some(1)).await;
+    assert_eq!(refused(stale), ("revision".into(), InvalidCode::Stale));
+    courses::discard(&mut conn, open, 1).await.unwrap();
+    let again = courses::open_first(&mut conn, open, &content("Open again"))
+        .await
+        .unwrap();
+    assert_eq!(again.revision, 3);
 
     // The certificate there was is found by the staff's search, read off
     // the index the step built over it.
@@ -1244,6 +1277,10 @@ async fn a_database_of_the_sixth_version_takes_the_seventh_step_alone(pool: PgPo
     let version = courses::version(&mut conn, id, 1).await.unwrap();
     assert!(version.is_published());
     assert_eq!((version.revision, version.content), (1, content("Kept")));
+    // The draft opened from it takes the next of its course's count.
+    let next = courses::open_draft(&mut conn, id).await.unwrap();
+    assert_eq!(next.revision, 2);
+    courses::discard(&mut conn, id, next.number).await.unwrap();
     // Its link kept no title, until its video is confirmed.
     let now = [Feature::new("orders", "Orders", "a1")];
     let lessons = coverage::lessons(&mut conn, id, 1).await.unwrap();

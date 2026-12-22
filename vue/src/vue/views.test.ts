@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { createApp, createSSRApp, h, nextTick, ref, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { readdirSync, readFileSync } from 'node:fs'
 import address from '../core/contract/fixtures/address.js'
 import attemptFixture from '../core/contract/fixtures/attempt.js'
@@ -433,6 +433,85 @@ describe('the states a view shows', () => {
     )
   })
 
+  it('the editor: what was typed stays in its field when it is refused, the refusal beside it, until it is changed', async () => {
+    const { root, sent } = editing((edit) => {
+      if (edit.op === 'set' && edit.item.title === 'Refused by the application')
+        throw { part: 'syllabus[2].title', code: 'too_long', reason: 'is too long' }
+    })
+    const field = () => item(root, 'orders').querySelector<HTMLInputElement>('.mc-field input')!
+    // Refused here, before it is sent.
+    type(field(), ' ')
+    await settle()
+    expect(sent).toEqual([])
+    expect(field().value).toBe(' ')
+    expect(item(root, 'orders').innerHTML).toMatch(/data-part="syllabus\[2\].title" data-code="empty"/)
+    // Another field changed meanwhile takes neither what was typed nor why it was refused.
+    type(item(root, 'welcome').querySelector('.mc-field input'), 'Welcome, again')
+    await settle()
+    expect(sent.length).toBe(1)
+    expect(field().value).toBe(' ')
+    expect(item(root, 'orders').innerHTML).toMatch(/data-code="empty"/)
+    // Refused by the application.
+    type(field(), 'Refused by the application')
+    await settle()
+    expect(field().value).toBe('Refused by the application')
+    expect(item(root, 'orders').innerHTML).toMatch(/data-code="too_long"/)
+    // Written, the field holds the draft's.
+    type(field(), 'Orders, again')
+    await settle()
+    expect(field().value).toBe('Orders, again')
+    expect(item(root, 'orders').innerHTML).not.toMatch(/data-part="syllabus\[2\].title"/)
+    // A number too: what was typed, not the draft's back over it.
+    const draws = () => item(root, 'basics').querySelector<HTMLInputElement>('input[type="number"]')!
+    type(draws(), '0')
+    await settle()
+    expect(draws().value).toBe('0')
+    expect(item(root, 'basics').innerHTML).toMatch(/data-code="draws"/)
+  })
+
+  it('the editor: its fields stay enabled while a change is under way, and one made then is sent after it, on the draft it left', async () => {
+    const answers: Array<() => void> = []
+    const given = ref<Version>({ ...(draft as Version), content: edits.content })
+    const sent: [Edit, number][] = []
+    const root = mount(CourseEditor, () => ({
+      version: given.value,
+      edit: async (edit: Edit, revision: number) => {
+        sent.push([edit, revision])
+        await new Promise<void>((resolve) => answers.push(resolve))
+        const read = given.value
+        given.value = { ...read, revision: read.revision + 1, content: applyEdit(read.content, edit)! }
+      },
+      publish: never,
+    }))
+    const fields = () =>
+      item(root, 'orders').querySelectorAll<HTMLInputElement>('.mc-field input, .mc-field textarea')
+    type(fields()[0]!, 'Orders, again')
+    await settle()
+    expect(sent.length).toBe(1)
+    expect(root.querySelector('.mc-syllabus-editor')?.getAttribute('aria-busy')).toBe('true')
+    expect(root.querySelector<HTMLFieldSetElement>('.mc-syllabus-editor')!.disabled).toBe(false)
+    expect(fields()[0]!.value).toBe('Orders, again')
+    // The next field of the same lesson, typed while the first is on its way.
+    type(fields()[1]!, 'How an order is taken.')
+    await settle()
+    expect(sent.length).toBe(1)
+    answers.shift()!()
+    await settle()
+    expect(sent.length).toBe(2)
+    answers.shift()!()
+    await settle()
+    // The second was built on the draft the first left: it keeps the title, and sends the next revision.
+    expect(sent[1]).toEqual([
+      {
+        op: 'set',
+        item: { ...edits.content.syllabus[2], title: 'Orders, again', description: 'How an order is taken.' },
+      },
+      draft.revision + 1,
+    ])
+    expect(fields()[0]!.value).toBe('Orders, again')
+    expect(fields()[1]!.value).toBe('How an order is taken.')
+  })
+
   it('the editor: the first goes no further up and the last no further down — a step, a section, a question', async () => {
     const { root, sent } = editing()
     const moves = (key: string) => item(root, key).querySelectorAll<HTMLButtonElement>(':scope > .mc-move')
@@ -624,6 +703,50 @@ describe('the states a view shows', () => {
       ],
     ])
     expect(root.querySelector('.mc-attempt')?.hasAttribute('data-dirty')).toBe(false)
+  })
+
+  it('a quiz: a submission says it waits for the save under way, and is not held by one that never answers', async () => {
+    vi.useFakeTimers()
+    // The clock is held: what `settle` waits for is moved by hand.
+    const settle = async () => {
+      await vi.advanceTimersByTimeAsync(0)
+      await nextTick()
+    }
+    try {
+      const submitted: unknown[] = []
+      const root = mount(QuizAttempt, () => ({
+        quiz,
+        attempt: open as Attempt,
+        start: never,
+        save: never,
+        submit: async (_: Attempt, answers: unknown) => void submitted.push(answers),
+      }))
+      const last = root.querySelectorAll<HTMLInputElement>('.mc-choice input')[3]!
+      last.checked = true
+      last.dispatchEvent(new Event('change'))
+      await settle()
+      const submit = root.querySelector<HTMLButtonElement>('.mc-submit')!
+      expect(submit.disabled).toBe(false)
+      root.querySelector('form.mc-attempt')!.dispatchEvent(new Event('submit'))
+      await settle()
+      // Waiting for the save: it says so, and takes no second click.
+      expect(submitted).toEqual([])
+      expect(submit.disabled).toBe(true)
+      expect(submit.textContent?.trim()).toBe('Submitting…')
+      expect(root.querySelector('.mc-quiz')?.getAttribute('data-busy')).toBe('true')
+      root.querySelector('form.mc-attempt')!.dispatchEvent(new Event('submit'))
+      // The save never answers: the submission carries the answers itself.
+      await vi.advanceTimersByTimeAsync(2000)
+      await settle()
+      expect(submitted).toEqual([
+        [
+          { question: 'q2', choices: ['yes'] },
+          { question: 'q3', choices: ['no'] },
+        ],
+      ])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('a quiz: the result of the attempt the application gives once submitted', async () => {

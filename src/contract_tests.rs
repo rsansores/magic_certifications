@@ -1130,15 +1130,23 @@ fn the_package_previews_a_quiz_as_the_crate_does() {
     let asked = quiz.draw(&mut |_bound: usize| given.next().unwrap());
     let drawn: Vec<&str> = asked.iter().map(|q| q.key.as_str()).collect();
     assert_eq!(drawn, ["q3", "q2"]);
-    let graded = |answers: &[Answer]| {
-        let outcome = quiz.grade(&drawn, answers);
+    let graded_of = |drawn: &[&str], answers: &[Answer]| {
+        let outcome = quiz.grade(drawn, answers);
         serde_json::json!({
+            "drawn": drawn,
             "answers": answers,
             "outcome": outcome.as_ref().ok(),
             "refused": outcome.as_ref().err().map(|i| serde_json::json!({"part": i.part(), "code": i.code()})),
         })
     };
+    let graded = |answers: &[Answer]| graded_of(&drawn, answers);
     let cases = [
+        // A key given again is asked once, and one the pool has not, never.
+        graded_of(
+            &["q3", "q3", "q9", "q2", "q3"],
+            &[Answer::new("q3", ["yes", "no"])],
+        ),
+        graded_of(&["q2", "q2"], &[]),
         graded(&[Answer::new("q3", ["yes", "no"]), Answer::new("q2", ["no"])]),
         graded(&[Answer::new("q3", ["yes"])]),
         graded(&[]),
@@ -1158,7 +1166,7 @@ fn the_package_previews_a_quiz_as_the_crate_does() {
              UPDATE_CONTRACT=1 rewrites it.\n\
              import type {{ Answer, AskedQuestion, InvalidCode, Outcome, Quiz }} from '../types.js'\n\n\
              export default {json} satisfies {{\n  quiz: Quiz\n  numbers: number[]\n  asked: AskedQuestion[]\n  \
-             cases: Array<{{ answers: Answer[]; outcome: Outcome | null; refused: {{ part: string; code: InvalidCode }} | null }}>\n}}\n"
+             cases: Array<{{ drawn: string[]; answers: Answer[]; outcome: Outcome | null; refused: {{ part: string; code: InvalidCode }} | null }}>\n}}\n"
         ),
     );
 }

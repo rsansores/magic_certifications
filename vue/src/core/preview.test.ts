@@ -41,9 +41,10 @@ describe('drawQuestions', () => {
 })
 
 describe('gradeAnswers', () => {
-  const graded = (answers: (typeof preview.cases)[number]['answers']) => {
+  type Case = (typeof preview.cases)[number]
+  const graded = (answers: Case['answers'], keys: readonly string[] = drawn) => {
     try {
-      return { outcome: gradeAnswers(preview.quiz, drawn, answers), refused: null }
+      return { outcome: gradeAnswers(preview.quiz, keys, answers), refused: null }
     } catch (error) {
       const refusal = refusalOf(error)
       if (!refusal) throw error
@@ -54,8 +55,15 @@ describe('gradeAnswers', () => {
   it('grades and refuses as the crate does', () => {
     expect(preview.cases.length).toBeGreaterThan(5)
     preview.cases.forEach((each, i) =>
-      expect([i, graded(each.answers)]).toEqual([i, { outcome: each.outcome, refused: each.refused }]),
+      expect([i, graded(each.answers, each.drawn)]).toEqual([
+        i,
+        { outcome: each.outcome, refused: each.refused },
+      ]),
     )
+    // Among them, a key drawn twice, which the crate asks once.
+    const twice = preview.cases.filter((each) => new Set(each.drawn).size < each.drawn.length)
+    expect(twice.length).toBeGreaterThan(0)
+    for (const each of twice) expect(each.outcome?.score.asked).toBeLessThan(each.drawn.length)
   })
 
   it('refuses more answers than questions before it reads any', () => {

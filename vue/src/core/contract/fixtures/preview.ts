@@ -43,6 +43,67 @@ export default {
             "no"
           ],
           "question": "q3"
+        }
+      ],
+      "drawn": [
+        "q3",
+        "q3",
+        "q9",
+        "q2",
+        "q3"
+      ],
+      "outcome": {
+        "answers": [
+          {
+            "choices": [
+              "yes",
+              "no"
+            ],
+            "question": "q3",
+            "right": true
+          },
+          {
+            "choices": [],
+            "question": "q2",
+            "right": false
+          }
+        ],
+        "score": {
+          "asked": 2,
+          "correct": 1
+        }
+      },
+      "refused": null
+    },
+    {
+      "answers": [],
+      "drawn": [
+        "q2",
+        "q2"
+      ],
+      "outcome": {
+        "answers": [
+          {
+            "choices": [],
+            "question": "q2",
+            "right": false
+          }
+        ],
+        "score": {
+          "asked": 1,
+          "correct": 0
+        }
+      },
+      "refused": null
+    },
+    {
+      "answers": [
+        {
+          "choices": [
+            "yes",
+            "no"
+          ],
+          "question": "q3"
         },
         {
           "choices": [
@@ -50,6 +111,10 @@ export default {
           ],
           "question": "q2"
         }
+      ],
+      "drawn": [
+        "q3",
+        "q2"
       ],
       "outcome": {
         "answers": [
@@ -85,6 +150,10 @@ export default {
           "question": "q3"
         }
       ],
+      "drawn": [
+        "q3",
+        "q2"
+      ],
       "outcome": {
         "answers": [
           {
@@ -109,6 +178,10 @@ export default {
     },
     {
       "answers": [],
+      "drawn": [
+        "q3",
+        "q2"
+      ],
       "outcome": {
         "answers": [
           {
@@ -138,6 +211,10 @@ export default {
           "question": "q1"
         }
       ],
+      "drawn": [
+        "q3",
+        "q2"
+      ],
       "outcome": null,
       "refused": {
         "code": "not_asked",
@@ -154,6 +231,10 @@ export default {
           "question": "q2"
         }
       ],
+      "drawn": [
+        "q3",
+        "q2"
+      ],
       "outcome": null,
       "refused": {
         "code": "single_choice",
@@ -168,6 +249,10 @@ export default {
           ],
           "question": "q2"
         }
+      ],
+      "drawn": [
+        "q3",
+        "q2"
       ],
       "outcome": null,
       "refused": {
@@ -185,6 +270,10 @@ export default {
           "choices": [],
           "question": "q2"
         }
+      ],
+      "drawn": [
+        "q3",
+        "q2"
       ],
       "outcome": null,
       "refused": {
@@ -260,5 +349,5 @@ export default {
   quiz: Quiz
   numbers: number[]
   asked: AskedQuestion[]
-  cases: Array<{ answers: Answer[]; outcome: Outcome | null; refused: { part: string; code: InvalidCode } | null }>
+  cases: Array<{ drawn: string[]; answers: Answer[]; outcome: Outcome | null; refused: { part: string; code: InvalidCode } | null }>
 }
