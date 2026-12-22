@@ -119,7 +119,8 @@ summary: string,
  */
 settings: Settings, 
 /**
- * Its lessons and quizzes, in the order they are taken.
+ * Its lessons and quizzes, in the order they are taken, and the
+ * sections that head them.
  */
 syllabus: Array<Item>, };
 
@@ -683,7 +684,8 @@ summary: string,
  */
 settings: Settings, 
 /**
- * Its lessons and quizzes, in the order they are taken.
+ * Its lessons and quizzes, in the order they are taken, and the
+ * sections that head them.
  */
 syllabus: Array<Step>, };
 

@@ -922,6 +922,16 @@ async fn an_enrollment_moved_stands_by_the_rules_of_the_version_it_takes(pool: P
         (claimed.status, claimed.enrollment.version),
         (Status::Claimed, 2)
     );
+    let certificate = magic_certifications::certificates::claim(
+        &mut conn,
+        gil,
+        "Gil",
+        time::macros::date!(2026 - 12 - 21),
+        &mut first,
+    )
+    .await
+    .unwrap();
+    assert_eq!(certificate.enrollment, gil);
     // Hal has no attempt left by version 2, and has failed.
     assert_eq!(
         standing(&mut conn, hal).await,
@@ -1023,4 +1033,58 @@ async fn whoever_enrolls_while_a_version_is_published_starts_in_it(pool: PgPool)
     assert!(!waiting.is_finished());
     tx.commit().await.unwrap();
     assert_eq!(waiting.await.unwrap().version, 2);
+}
+
+#[sqlx::test]
+async fn whoever_is_being_enrolled_when_a_version_is_published_is_moved_to_it(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let course = published(&mut conn, &content("First")).await;
+    let draft = courses::open_draft(&mut conn, course).await.unwrap();
+
+    // Version 1 is held by someone else, so an enrollment in it waits
+    // half-way: it read the newest version, and has not been written.
+    let mut holder = pool.begin().await.unwrap();
+    sqlx::query(
+        "SELECT 1 FROM magic_certifications.versions \
+          WHERE course_id = $1 AND number = 1 FOR UPDATE",
+    )
+    .bind(course.0)
+    .execute(&mut *holder)
+    .await
+    .unwrap();
+    let enrolling = tokio::spawn({
+        let pool = pool.clone();
+        async move {
+            let mut conn = pool.acquire().await.unwrap();
+            enrollments::enroll(&mut conn, course, "bea").await.unwrap()
+        }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(!enrolling.is_finished());
+
+    // The application publishes version 2 and moves its learners meanwhile:
+    // it waits for the enrollment under way, and moves it.
+    let publishing = tokio::spawn({
+        let pool = pool.clone();
+        async move {
+            let mut tx = pool.begin().await.unwrap();
+            courses::publish(&mut tx, course, draft.number)
+                .await
+                .unwrap();
+            let moved = enrollments::advance(&mut tx, course).await.unwrap();
+            tx.commit().await.unwrap();
+            moved
+        }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(!publishing.is_finished());
+    holder.rollback().await.unwrap();
+
+    let bea = enrolling.await.unwrap();
+    assert_eq!(bea.version, 1);
+    let moved = publishing.await.unwrap();
+    assert_eq!(
+        moved.iter().map(|e| (e.id, e.version)).collect::<Vec<_>>(),
+        [(bea.id, 2)]
+    );
 }

@@ -103,10 +103,12 @@ pub async fn enroll(
     learner: &str,
 ) -> Result<Enrollment, Error> {
     text("learner", learner, LONGEST_LEARNER, true)?;
-    // Behind a publication under way, and the move that may follow it in
-    // its transaction: enrolled then in what it published.
-    courses::share(conn, id).await?;
-    let Some(version) = courses::newest_published(conn, id).await? else {
+    let mut tx = conn.begin().await?;
+    // The course held as it is until the enrollment is written: behind a
+    // publication under way, and the move that may follow it in its
+    // transaction, and before any that starts meanwhile.
+    courses::share(&mut tx, id).await?;
+    let Some(version) = courses::newest_published(&mut tx, id).await? else {
         return Err(Invalid::new(
             "course",
             InvalidCode::NotPublished,
@@ -122,8 +124,9 @@ pub async fn enroll(
     .bind(id.0)
     .bind(version.number)
     .bind(learner)
-    .fetch_one(&mut *conn)
+    .fetch_one(&mut *tx)
     .await?;
+    tx.commit().await?;
     Ok(enrollment_of(row))
 }
 

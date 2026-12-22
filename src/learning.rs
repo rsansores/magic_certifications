@@ -466,7 +466,8 @@ pub struct Coursework {
     pub summary: String,
     /// The settings it is graded by.
     pub settings: Settings,
-    /// Its lessons and quizzes, in the order they are taken.
+    /// Its lessons and quizzes, in the order they are taken, and the
+    /// sections that head them.
     #[cfg_attr(feature = "utoipa", schema(max_items = 200))]
     pub syllabus: Vec<Step>,
 }

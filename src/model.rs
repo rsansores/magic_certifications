@@ -172,7 +172,7 @@ pub struct VersionSummary {
     derive(utoipa::ToSchema),
     schema(
         as = CertificationContent,
-        description = "What a version of a course teaches: its title and summary, the settings it is graded by, and its syllabus of lessons and quizzes in order."
+        description = "What a version of a course teaches: its title and summary, the settings it is graded by, and its syllabus of lessons and quizzes in order, under the headings of its sections."
     )
 )]
 #[serde(deny_unknown_fields)]
@@ -189,7 +189,8 @@ pub struct Content {
     /// The settings it is graded by.
     #[serde(default)]
     pub settings: Settings,
-    /// Its lessons and quizzes, in the order they are taken.
+    /// Its lessons and quizzes, in the order they are taken, and the
+    /// sections that head them.
     #[serde(default)]
     #[cfg_attr(feature = "utoipa", schema(max_items = 200))]
     pub syllabus: Vec<Item>,

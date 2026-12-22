@@ -17,6 +17,9 @@ ALTER TABLE magic_certifications.attempts
 COMMENT ON COLUMN magic_certifications.attempts.version IS
     'The number of the version of the course it was started in, whose quiz it asks and is graded by: its enrollment''s own, unless the enrollment was moved to a newer one since.';
 
+COMMENT ON COLUMN magic_certifications.versions.content IS
+    'What it teaches, as the crate''s Content: its title, summary, settings and syllabus of lessons and quizzes under the headings of its sections. Read and written whole, and checked by the crate before it is written.';
+
 COMMENT ON COLUMN magic_certifications.attempts.quiz IS
     'The key of the quiz, in the version it was started in; it counts for the quiz of the same key in the version its enrollment takes.';
 
