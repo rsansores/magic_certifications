@@ -91,6 +91,14 @@ const ATTEMPT: &str = concat!(
 /// which they keep until [`advance`] moves them to a newer one. A learner
 /// may be enrolled more than once: each enrollment starts the course again.
 ///
+/// The course is held as it is (`FOR SHARE`) until the transaction ends —
+/// this call's own, or the caller's when it has one: a publication waits
+/// for it, and so does every other write of the course. Keep such a
+/// transaction short, and enroll first in it: one that already holds an
+/// enrollment or moved the course's (`start`, `submit`, `claim`,
+/// [`advance`]) and then enrolls may deadlock with a publication, which
+/// the database ends as [`Error::Database`], to be tried again.
+///
 /// # Errors
 ///
 /// [`Error::Refused`] at `learner` when it is blank, longer than
@@ -390,7 +398,7 @@ pub async fn see(conn: &mut PgConnection, id: EnrollmentId, lesson: &str) -> Res
 ///
 /// The course is locked until the transaction ends, as a publication
 /// locks it, and [`enroll`] waits for it: no one is left behind in an
-/// older version. Each enrollment that has attempts is read to tell
+/// older version, at the database's default isolation (read committed). Each enrollment that has attempts is read to tell
 /// whether it failed, one at a time: a course with very many learners in
 /// progress holds its lock for as long.
 ///
