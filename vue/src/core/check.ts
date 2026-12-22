@@ -6,6 +6,7 @@
 import type { Content, InvalidCode, Question, Quiz } from './contract/types.js'
 import {
   FEWEST_CHOICES,
+  LONGEST_DURATION,
   LONGEST_KEY,
   LONGEST_TEXT,
   LONGEST_TITLE,
@@ -116,7 +117,8 @@ function checkAll(content: Content): void {
     if (item.kind === 'lesson') {
       text(`${at}.description`, item.description, LONGEST_TEXT, false)
       text(`${at}.video`, item.video, LONGEST_VIDEO, false)
-    } else quiz(at, item)
+      range(`${at}.duration`, item.duration, 0, LONGEST_DURATION)
+    } else if (item.kind === 'quiz') quiz(at, item)
   })
 }
 

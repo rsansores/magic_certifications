@@ -46,36 +46,39 @@ describe('useCourseEditor', () => {
 
   it('says a refusal beside its part and the parts holding it', () => {
     const { editor } = editorOf(draft as Version)
-    const quiz = editor.draft.syllabus[1]!
+    const quiz = editor.draft.syllabus[2]!
     if (quiz.kind !== 'quiz') throw new Error('a quiz')
     quiz.draws = 0
-    expect(editor.refusalAt('syllabus[1].draws')).toEqual({ part: 'syllabus[1].draws', code: 'draws' })
-    expect(editor.refusalAt('syllabus[1]')?.code).toBe('draws')
-    expect(editor.refusalOn('syllabus[1]')).toBeNull()
-    expect(editor.refusalAt('syllabus[0]')).toBeNull()
+    expect(editor.refusalAt('syllabus[2].draws')).toEqual({ part: 'syllabus[2].draws', code: 'draws' })
+    expect(editor.refusalAt('syllabus[2]')?.code).toBe('draws')
+    expect(editor.refusalOn('syllabus[2]')).toBeNull()
+    expect(editor.refusalAt('syllabus[1]')).toBeNull()
   })
 
   it('says what publishing would refuse beside the lesson or the quiz at fault', () => {
     const { editor } = editorOf(draft as Version)
-    const lesson = editor.draft.syllabus[0]!
+    const lesson = editor.draft.syllabus[1]!
     if (lesson.kind !== 'lesson') throw new Error('a lesson')
     lesson.video = ''
     expect(editor.refusal.value).toBeNull()
-    expect(editor.refusalAt('syllabus[0].video')).toEqual({ part: 'syllabus[0].video', code: 'no_video' })
-    expect(editor.refusalAt('syllabus[0]')?.code).toBe('no_video')
-    expect(editor.refusalOn('syllabus[0]')).toBeNull()
+    expect(editor.refusalAt('syllabus[1].video')).toEqual({ part: 'syllabus[1].video', code: 'no_video' })
+    expect(editor.refusalAt('syllabus[1]')?.code).toBe('no_video')
+    expect(editor.refusalOn('syllabus[1]')).toBeNull()
     lesson.video = 'v'
-    const quiz = editor.draft.syllabus[1]!
+    const quiz = editor.draft.syllabus[2]!
     if (quiz.kind !== 'quiz') throw new Error('a quiz')
     quiz.draws = quiz.questions.length + 1
     expect(editor.refusal.value).toBeNull()
-    expect(editor.refusalAt('syllabus[1].draws')).toEqual({ part: 'syllabus[1].draws', code: 'draws' })
-    expect(editor.refusalAt('syllabus[0]')).toBeNull()
+    expect(editor.refusalAt('syllabus[2].draws')).toEqual({ part: 'syllabus[2].draws', code: 'draws' })
+    expect(editor.refusalAt('syllabus[1]')).toBeNull()
   })
 
   it('edits a draft’s syllabus, its quizzes’ pools and their choices', () => {
     const { editor } = editorOf(draft as Version)
     const before = editor.draft.syllabus.length
+    editor.addSection()
+    expect(editor.draft.syllabus[before]).toEqual({ kind: 'section', key: 'section-1', title: '' })
+    editor.removeItem(before)
     editor.addLesson()
     editor.addQuiz()
     expect(editor.draft.syllabus.map((i) => i.kind).slice(before)).toEqual(['lesson', 'quiz'])

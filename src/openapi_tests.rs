@@ -235,6 +235,8 @@ fn every_schema_owes_a_stranger_its_contract() {
             "CertificationQuizProgress",
             "CertificationQuizStep",
             "CertificationScore",
+            "CertificationSectionItem",
+            "CertificationSectionStep",
             "CertificationSettings",
             "CertificationStale",
             "CertificationStatus",
@@ -258,6 +260,7 @@ fn every_schema_owes_a_stranger_its_contract() {
         "CertificationItem",
         "CertificationLessonItem",
         "CertificationQuizItem",
+        "CertificationSectionItem",
         "CertificationQuestion",
         "CertificationChoice",
         "CertificationAnswer",
@@ -318,6 +321,14 @@ fn the_schemas_bound_what_the_crate_bounds() {
     cases.extend(title("CertificationLessonItem.title"));
     cases.extend(text("CertificationLessonItem.description", 0, LONGEST_TEXT));
     cases.extend(text("CertificationLessonItem.video", 0, LONGEST_VIDEO));
+    cases.push(("CertificationLessonItem.duration", "minimum", 0));
+    cases.push((
+        "CertificationLessonItem.duration",
+        "maximum",
+        LONGEST_DURATION.into(),
+    ));
+    cases.extend(key("CertificationSectionItem.key"));
+    cases.extend(title("CertificationSectionItem.title"));
     cases.extend(key("CertificationQuizItem.key"));
     cases.extend(title("CertificationQuizItem.title"));
     cases.extend(text("CertificationQuizItem.description", 0, LONGEST_TEXT));
@@ -356,6 +367,7 @@ fn the_schemas_bound_what_the_crate_bounds() {
     cases.extend(grade("CertificationEnrollment.grade"));
     cases.extend(grade("CertificationProgress.grade"));
     cases.push(("CertificationProgress.quizzes", "maxItems", n(MOST_ITEMS)));
+    cases.push(("CertificationProgress.seen", "maxItems", n(MOST_ITEMS)));
     cases.extend(key("CertificationQuizProgress.quiz"));
     cases.extend(title("CertificationQuizProgress.title"));
     cases.extend(attempts("CertificationQuizProgress.attempts"));
@@ -372,6 +384,12 @@ fn the_schemas_bound_what_the_crate_bounds() {
     cases.extend(title("CertificationLessonStep.title"));
     cases.extend(text("CertificationLessonStep.description", 0, LONGEST_TEXT));
     cases.extend(text("CertificationLessonStep.video", 0, LONGEST_VIDEO));
+    cases.extend(counted(
+        "CertificationLessonStep.duration",
+        LONGEST_DURATION.into(),
+    ));
+    cases.extend(key("CertificationSectionStep.key"));
+    cases.extend(title("CertificationSectionStep.title"));
     cases.extend(key("CertificationQuizStep.key"));
     cases.extend(title("CertificationQuizStep.title"));
     cases.extend(text("CertificationQuizStep.description", 0, LONGEST_TEXT));
@@ -379,6 +397,7 @@ fn the_schemas_bound_what_the_crate_bounds() {
     cases.extend(counted("CertificationScore.correct", n(MOST_QUESTIONS)));
     cases.extend(counted("CertificationScore.asked", n(MOST_QUESTIONS)));
     cases.extend(key("CertificationAttempt.quiz"));
+    cases.push(("CertificationAttempt.version", "minimum", 1));
     cases.extend(range("CertificationAttempt.number", MOST_ATTEMPTS.into()));
     cases.push(("CertificationAttempt.questions", "minItems", 1));
     cases.push((
@@ -639,7 +658,8 @@ fn what_an_editor_sends() -> Vec<Value> {
         serde_json::to_value(every_part).unwrap(),
         json!({"title": "Short"}),
         json!({"title": "Short", "settings": {}, "syllabus": [
-            {"kind": "lesson", "key": "a", "title": "A", "video": "a.mp4"},
+            {"kind": "section", "key": "s", "title": "S"},
+            {"kind": "lesson", "key": "a", "title": "A", "video": "a.mp4", "duration": 90},
             {"kind": "quiz", "key": "b", "title": "B", "draws": 1, "questions": [
                 {"key": "q", "text": "Q?", "choices": [
                     {"key": "y", "text": "Yes", "correct": true}, {"key": "n", "text": "No"}

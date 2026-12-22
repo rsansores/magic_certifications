@@ -26,6 +26,7 @@ import {
   coverage as coverageNow,
   list,
   progress as progressOf,
+  see,
   publish,
   resume,
   save,
@@ -59,6 +60,8 @@ const today = todayOf()
 function watchLesson(picked: Lesson) {
   quizKey.value = null
   lesson.value = picked
+  see(picked)
+  reread()
 }
 function take(picked: QuizOutline) {
   lesson.value = null

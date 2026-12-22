@@ -71,6 +71,7 @@ async fn the_schema_installs_every_table_commented(pool: PgPool) {
             "courses",
             "enrollments",
             "lesson_features",
+            "lessons_seen",
             "version",
             "versions"
         ]

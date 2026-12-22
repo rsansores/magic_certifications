@@ -1,14 +1,14 @@
 // A course's version as its editor writes it: the draft, checked as the
 // crate checks it before anything is sent — what it would refuse to save,
 // and what it would refuse to publish, at the same part with the same
-// code — its syllabus of lessons and quizzes, each quiz's pool and each
-// question's choices; saved and published through the application. A
+// code — its syllabus of lessons and quizzes under their sections, each
+// quiz's pool and each question's choices; saved and published through the application. A
 // published version is read only: it never changes.
 
 import { computed, reactive, ref, toRaw, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import type { Content, Invalid, Item, Question, Quiz, Version } from '../core/contract/types.js'
 import { checkContent, checkPublishable, type Refusal } from '../core/check.js'
-import { isPublished, newChoice, newLesson, newQuestion, newQuiz } from '../core/course.js'
+import { isPublished, newChoice, newLesson, newQuestion, newQuiz, newSection } from '../core/course.js'
 import { isAt } from '../core/refusal.js'
 import { useSpeech, type Speech } from './i18n.js'
 import { useWork } from './work.js'
@@ -129,6 +129,7 @@ export function useCourseEditor(version: MaybeRefOrGetter<Version>, options: Cou
 
   const addLesson = () => editing(() => draft.syllabus.push(newLesson(draft)))
   const addQuiz = () => editing(() => draft.syllabus.push(newQuiz(draft)))
+  const addSection = () => editing(() => draft.syllabus.push(newSection(draft)))
   const removeItem = (i: number) => editing(() => draft.syllabus.splice(i, 1))
   const moveItem = (i: number, by: number) => editing(() => moveIn<Item>(draft.syllabus, i, by))
   const addQuestion = (i: number) =>
@@ -212,6 +213,7 @@ export function useCourseEditor(version: MaybeRefOrGetter<Version>, options: Cou
     failed,
     addLesson,
     addQuiz,
+    addSection,
     removeItem,
     moveItem,
     addQuestion,

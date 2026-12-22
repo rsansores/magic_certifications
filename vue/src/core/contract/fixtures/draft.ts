@@ -16,11 +16,17 @@ export default {
     },
     "syllabus": [
       {
+        "kind": "section",
+        "key": "start",
+        "title": "Getting started"
+      },
+      {
         "kind": "lesson",
         "key": "welcome",
         "title": "Welcome",
         "description": "The app, at a glance.",
-        "video": "videos/welcome.mp4"
+        "video": "videos/welcome.mp4",
+        "duration": 372
       },
       {
         "kind": "quiz",
@@ -81,6 +87,11 @@ export default {
             ]
           }
         ]
+      },
+      {
+        "kind": "section",
+        "key": "further",
+        "title": "Going further"
       },
       {
         "kind": "quiz",

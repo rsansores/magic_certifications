@@ -169,11 +169,12 @@ valid_for_months: number, };
  *         "title": "Welcome",
  *         "description": "",
  *         "video": "videos/welcome.mp4",
+ *         "duration": 0,
  *     }),
  * );
  * ```
  */
-export type Item = { "kind": "lesson" } & Lesson | { "kind": "quiz" } & Quiz;
+export type Item = { "kind": "lesson" } & Lesson | { "kind": "quiz" } & Quiz | { "kind": "section" } & Section;
 
 /**
  * A lesson: a video, and what it is about.
@@ -198,7 +199,12 @@ description: string,
  * while a draft's lesson has none yet: a version is published only
  * once every lesson has one.
  */
-video: string, };
+video: string, 
+/**
+ * How many seconds its video lasts, as its editor says: what a
+ * syllabus shows beside it. 0 when it is not said.
+ */
+duration: number, };
 
 /**
  * A quiz: a pool of questions, of which each attempt draws some at random.
@@ -227,6 +233,31 @@ draws: number,
  * none yet.
  */
 questions: Array<Question>, };
+
+/**
+ * A section: the heading of the lessons and quizzes after it in the
+ * syllabus, up to the next section. It teaches and grades nothing; a
+ * syllabus with none is one list.
+ *
+ * ```
+ * use magic_certifications::{Content, Item, Lesson, Section};
+ *
+ * let content = Content::new("Using the app")
+ *     .item(Item::Section(Section::new("basics", "The basics")))
+ *     .item(Item::Lesson(Lesson::new("welcome", "Welcome", "videos/welcome.mp4")));
+ * assert_eq!(content.check(), Ok(()));
+ * ```
+ */
+export type Section = { 
+/**
+ * Its key, unique in its syllabus: lowercase letters, digits, `-` and
+ * `_`, starting with a letter or a digit.
+ */
+key: string, 
+/**
+ * Its title.
+ */
+title: string, };
 
 /**
  * A question of a quiz's pool, and its choices: answered right by choosing
@@ -345,7 +376,9 @@ export type AttemptId = number;
 
 /**
  * A learner enrolled in a course, in the version that was its newest
- * published when they were: they keep it whatever is published later.
+ * published when they were: they keep it until the application moves the
+ * course's enrollments to a newer one
+ * (`enrollments::advance`).
  */
 export type Enrollment = { 
 /**
@@ -390,6 +423,12 @@ enrollment: Enrollment,
  * Each quiz of its version, in the order of the syllabus.
  */
 quizzes: Array<QuizProgress>, 
+/**
+ * The keys of the lessons of its version its learner has seen, as the
+ * application said, in the order of the syllabus. It grades nothing: a
+ * quiz is taken whatever was seen.
+ */
+seen: Array<string>, 
 /**
  * The final grade, with one decimal: the plain average of the quizzes'
  * grades, a quiz never taken counting as 0; once claimed, the grade it
@@ -474,6 +513,12 @@ enrollment: EnrollmentId,
  * The quiz's key.
  */
 quiz: string, 
+/**
+ * The number of the version it was started in, whose quiz it asks and
+ * is graded by: the enrollment's own, unless it was moved to a newer
+ * one since.
+ */
+version: number, 
 /**
  * Which of the quiz's attempts it is, from 1.
  */
@@ -643,10 +688,11 @@ settings: Settings,
 syllabus: Array<Step>, };
 
 /**
- * A step of a syllabus as its learner takes it: a lesson to watch, or a
- * quiz to take, whose questions only an attempt asks.
+ * A step of a syllabus as its learner takes it: a lesson to watch, a quiz
+ * to take, whose questions only an attempt asks, or a section, the heading
+ * of the steps after it.
  */
-export type Step = { "kind": "lesson" } & Lesson | { "kind": "quiz" } & QuizOutline;
+export type Step = { "kind": "lesson" } & Lesson | { "kind": "quiz" } & QuizOutline | { "kind": "section" } & Section;
 
 /**
  * A quiz as its learner sees it before an attempt: what it is about and

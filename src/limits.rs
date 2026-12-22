@@ -15,11 +15,14 @@ pub const LONGEST_KEY: usize = 64;
 /// The longest name of a video, as the application's storage names it.
 pub const LONGEST_VIDEO: usize = 1_024;
 
+/// The most seconds a lesson says its video lasts: a day.
+pub const LONGEST_DURATION: u32 = 86_400;
+
 /// The longest address a player reads a video at, as the application's
 /// storage gives it.
 pub const LONGEST_ADDRESS: usize = 4_096;
 
-/// The most lessons and quizzes a syllabus holds.
+/// The most lessons, quizzes and sections a syllabus holds.
 pub const MOST_ITEMS: usize = 200;
 
 /// The most questions a quiz's pool holds.

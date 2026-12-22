@@ -5,6 +5,7 @@ export default {
   "id": 2,
   "enrollment": 1,
   "quiz": "basics",
+  "version": 1,
   "number": 2,
   "honor_code_accepted_at": "2026-12-04T10:00:00Z",
   "started_at": "2026-12-04T10:00:00Z",

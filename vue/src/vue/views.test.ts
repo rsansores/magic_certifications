@@ -94,6 +94,41 @@ describe('the states a view shows', () => {
     expect(text(html)).toContain('2 attempts left')
   })
 
+  it('the syllabus: a section’s heading, a lesson’s minutes, and the lessons seen', async () => {
+    const sectioned = {
+      ...coursework,
+      syllabus: [
+        { kind: 'section', key: 'start', title: 'Getting started' },
+        { ...coursework.syllabus[0], duration: 372 },
+        { kind: 'lesson', key: 'reports', title: 'Reports', description: '', video: 'v', duration: 0 },
+      ],
+    }
+    const html = await render(CourseSyllabus, { coursework: sectioned, progress })
+    expect(html).toMatch(/data-kind="section"/)
+    expect(text(html)).toContain('Getting started')
+    expect(text(html)).toContain('6 min')
+    expect(html.match(/data-seen="true"/g)).toHaveLength(1)
+    expect(html.match(/mc-minutes/g)).toHaveLength(1)
+    const drawn = await render(
+      CourseSyllabus,
+      { coursework: sectioned, progress },
+      {
+        section: () => 'a heading of the application’s',
+      },
+    )
+    expect(text(drawn)).toContain('a heading of the application’s')
+    expect(text(drawn)).not.toContain('Getting started')
+  })
+
+  it('the editor: a section takes a title and nothing else; a lesson says how long it lasts', async () => {
+    const html = await render(CourseEditor, { version: draft, versions, save: never, publish: never })
+    expect(html).toMatch(/data-kind="section"/)
+    expect(text(html)).toContain('Add a section')
+    expect(html).toContain('max="86400" value="372"')
+    const section = html.slice(html.indexOf('data-kind="section"'), html.indexOf('data-kind="lesson"'))
+    expect(text(section)).not.toMatch(/Description|Video|Seconds/)
+  })
+
   it('a quiz: the honor code first, with the attempts left, and the start held until it is accepted', async () => {
     const html = await render(QuizAttempt, { quiz: fresh, start: never, resume: never, submit: never })
     expect(html).toContain('data-phase="honor_code"')

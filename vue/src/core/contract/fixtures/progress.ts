@@ -24,6 +24,9 @@ export default {
       "open": 2
     }
   ],
+  "seen": [
+    "welcome"
+  ],
   "grade": 50.0,
   "status": "in_progress"
 } satisfies Progress

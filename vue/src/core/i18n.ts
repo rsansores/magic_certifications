@@ -59,6 +59,9 @@ export const MESSAGES_EN: MessageTable = {
   // The syllabus and a learner's progress.
   'syllabus.lesson': 'Lesson',
   'syllabus.quiz': 'Quiz',
+  'syllabus.section': 'Section',
+  'syllabus.minutes': '{n} min',
+  'syllabus.seen': 'Seen',
   'syllabus.watch': 'Watch',
   'syllabus.take': 'Take the quiz',
   'syllabus.resume': 'Continue the quiz',
@@ -151,6 +154,8 @@ export const MESSAGES_EN: MessageTable = {
   'editor.syllabus': 'Syllabus',
   'editor.add_lesson': 'Add a lesson',
   'editor.add_quiz': 'Add a quiz',
+  'editor.add_section': 'Add a section',
+  'editor.duration': 'Seconds the video lasts',
   'editor.key': 'Key',
   'editor.description': 'Description',
   'editor.video': 'Video',

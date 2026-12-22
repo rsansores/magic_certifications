@@ -2,8 +2,8 @@
 //! refused.
 
 use crate::limits::{
-    FEWEST_CHOICES, LONGEST_KEY, LONGEST_TEXT, LONGEST_TITLE, LONGEST_VIDEO, MOST_ATTEMPTS,
-    MOST_CHOICES, MOST_ITEMS, MOST_QUESTIONS, MOST_VALID_MONTHS,
+    FEWEST_CHOICES, LONGEST_DURATION, LONGEST_KEY, LONGEST_TEXT, LONGEST_TITLE, LONGEST_VIDEO,
+    MOST_ATTEMPTS, MOST_CHOICES, MOST_ITEMS, MOST_QUESTIONS, MOST_VALID_MONTHS,
 };
 use crate::model::{Content, Item, Question, Quiz};
 use serde::Serialize;
@@ -217,7 +217,8 @@ impl Content {
     /// Whether this can be written as a version, a draft or not: every text
     /// within its bounds, every key well formed and unique in its list,
     /// every question with a correct choice — one, unless it is multiple
-    /// choice — and every quiz drawing at least one question. A lesson
+    /// choice — every quiz drawing at least one question, and no lesson
+    /// lasting more than [`LONGEST_DURATION`] seconds. A lesson
     /// without a video yet, and a quiz drawing more questions than its pool
     /// holds yet, are a draft's: [`Content::check_publishable`] refuses
     /// them. The first refusal, in the order of the content.
@@ -261,8 +262,15 @@ impl Content {
                         false,
                     )?;
                     text(&format!("{at}.video"), &lesson.video, LONGEST_VIDEO, false)?;
+                    range(
+                        &format!("{at}.duration"),
+                        lesson.duration,
+                        0,
+                        LONGEST_DURATION,
+                    )?;
                 }
                 Item::Quiz(quiz) => check_quiz(&at, quiz)?,
+                Item::Section(_) => {}
             }
         }
         Ok(())
@@ -508,7 +516,7 @@ pub(crate) mod tests {
     fn quiz(content: &mut Content) -> &mut Quiz {
         match &mut content.syllabus[1] {
             Item::Quiz(quiz) => quiz,
-            Item::Lesson(_) => unreachable!(),
+            Item::Lesson(_) | Item::Section(_) => unreachable!(),
         }
     }
 

@@ -111,7 +111,7 @@ pub use learning::{
     EnrollmentId, Marked, Outcome, Progress, QuizOutline, QuizProgress, Random, Step,
 };
 pub use model::{
-    Choice, Content, Course, CourseId, Item, Lesson, Question, Quiz, Settings, Version,
+    Choice, Content, Course, CourseId, Item, Lesson, Question, Quiz, Section, Settings, Version,
     VersionSummary,
 };
 pub use videos::{address, Address, Lessons, Videos};

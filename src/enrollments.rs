@@ -1,15 +1,19 @@
 //! Learners taking a course, read and written in the application's
 //! database, over a connection or its transaction, like [`courses`].
 //!
-//! A learner is enrolled in the newest version published, and keeps it. An
-//! attempt of a quiz is started once the honor code is accepted, draws its
-//! questions at random from the quiz's pool, stays open until it is
-//! submitted, and is graded then: right is exactly the correct choices. A
-//! quiz's grade is the best of its attempts; the final grade, the plain
-//! average of the version's quizzes ([`grading`]). At the grade that
-//! certifies the certificate is claimed, and the grade is frozen; when that
-//! grade is out of reach the enrollment has failed, and takes no more
-//! attempts — its lessons stay open ([`version`]).
+//! A learner is enrolled in the newest version published, and keeps it
+//! until the application moves the course's enrollments to a newer one
+//! ([`advance`]). An attempt of a quiz is started once the honor code is
+//! accepted, draws its questions at random from the quiz's pool, stays open
+//! until it is submitted, and is graded then: right is exactly the correct
+//! choices. It asks and is graded by the quiz of the version it was started
+//! in, wherever its enrollment is moved since. A quiz's grade is the best
+//! of its attempts; the final grade, the plain average of the version's
+//! quizzes ([`grading`]). At the grade that certifies the certificate is
+//! claimed, and the grade is frozen; when that grade is out of reach the
+//! enrollment has failed, and takes no more attempts — its lessons stay
+//! open ([`version`]), and the application says which its learner has seen
+//! ([`see`]).
 //!
 //! [`courses`]: crate::courses
 //! [`grading`]: crate::grading
@@ -22,7 +26,7 @@ use crate::learning::{
     Marked, Outcome, Progress, QuizProgress, Random,
 };
 use crate::limits::LONGEST_LEARNER;
-use crate::model::{CourseId, Item, Question, Quiz, Version};
+use crate::model::{CourseId, Item, Lesson, Question, Quiz, Version};
 use crate::Error;
 use sqlx::types::Json;
 use sqlx::{Connection, PgConnection};
@@ -60,6 +64,7 @@ type AttemptRow = (
     i64,
     i64,
     String,
+    i32,
     i16,
     Json<Vec<String>>,
     OffsetDateTime,
@@ -68,13 +73,23 @@ type AttemptRow = (
     Option<Json<Vec<Answer>>>,
 );
 
-const ATTEMPT: &str = "SELECT id, enrollment_id, quiz, number, questions, \
-                       honor_code_accepted_at, started_at, submitted_at, answers \
-                       FROM magic_certifications.attempts";
+/// The columns of an [`AttemptRow`], in its order.
+macro_rules! attempt_columns {
+    () => {
+        "id, enrollment_id, quiz, version, number, questions, \
+         honor_code_accepted_at, started_at, submitted_at, answers"
+    };
+}
+
+const ATTEMPT: &str = concat!(
+    "SELECT ",
+    attempt_columns!(),
+    " FROM magic_certifications.attempts"
+);
 
 /// Enrolls `learner` in the course `id`, in its newest version published,
-/// which they keep whatever is published later. A learner may be enrolled
-/// more than once: each enrollment starts the course again.
+/// which they keep until [`advance`] moves them to a newer one. A learner
+/// may be enrolled more than once: each enrollment starts the course again.
 ///
 /// # Errors
 ///
@@ -174,7 +189,7 @@ pub async fn attempts(conn: &mut PgConnection, id: EnrollmentId) -> Result<Vec<A
     Ok(state
         .attempts
         .iter()
-        .map(|row| attempt_of(row, &state.version))
+        .map(|row| attempt_of(row, state.started_in(row)))
         .collect())
 }
 
@@ -185,7 +200,8 @@ pub async fn attempts(conn: &mut PgConnection, id: EnrollmentId) -> Result<Vec<A
 /// [`Error::NoAttempt`]; [`Error::Database`].
 pub async fn attempt(conn: &mut PgConnection, id: AttemptId) -> Result<Attempt, Error> {
     let row = attempt_row(conn, id).await?;
-    let version = taken(conn, EnrollmentId(row.1)).await?;
+    let course = enrollment(conn, EnrollmentId(row.1)).await?.course;
+    let version = courses::version(conn, course, row.3).await?;
     Ok(attempt_of(&row, &version))
 }
 
@@ -239,15 +255,15 @@ pub async fn start(
         return Err(Invalid::new("quiz", InvalidCode::AttemptsSpent, "has no attempt left").into());
     }
     let drawn = draw(found, random);
-    let row: AttemptRow = sqlx::query_as(
+    let row: AttemptRow = sqlx::query_as(concat!(
         "INSERT INTO magic_certifications.attempts \
-                (enrollment_id, quiz, number, questions, honor_code_accepted_at) \
-         VALUES ($1, $2, $3, $4, now()) \
-         RETURNING id, enrollment_id, quiz, number, questions, \
-                   honor_code_accepted_at, started_at, submitted_at, answers",
-    )
+                (enrollment_id, quiz, version, number, questions, honor_code_accepted_at) \
+         VALUES ($1, $2, $3, $4, $5, now()) RETURNING ",
+        attempt_columns!()
+    ))
     .bind(id.0)
     .bind(quiz)
+    .bind(state.version.number)
     .bind(i16::from(standing.attempts + 1))
     .bind(Json(&drawn))
     .fetch_one(&mut *tx)
@@ -284,7 +300,7 @@ pub async fn submit(
         .iter()
         .find(|row| row.0 == id.0)
         .ok_or(Error::NoAttempt(id))?;
-    if row.7.is_some() {
+    if row.8.is_some() {
         return Err(Invalid::new(
             "attempt",
             InvalidCode::Submitted,
@@ -295,27 +311,104 @@ pub async fn submit(
     if state.enrollment.claimed_at.is_some() {
         return Err(claimed().into());
     }
-    let quiz = state
-        .version
+    let started_in = state.started_in(row);
+    let quiz = started_in
         .quiz(&row.2)
         .ok_or_else(|| Error::NoQuiz(row.2.clone()))?;
-    let asked = asked(quiz, &row.4 .0);
+    let asked = asked(quiz, &row.5 .0);
     check_answers(&asked, answers)?;
     let correct = mark(&asked, answers).iter().filter(|m| m.right).count();
-    let row: AttemptRow = sqlx::query_as(
+    let row: AttemptRow = sqlx::query_as(concat!(
         "UPDATE magic_certifications.attempts \
             SET submitted_at = now(), answers = $2, correct = $3 \
-          WHERE id = $1 \
-         RETURNING id, enrollment_id, quiz, number, questions, \
-                   honor_code_accepted_at, started_at, submitted_at, answers",
-    )
+          WHERE id = $1 RETURNING ",
+        attempt_columns!()
+    ))
     .bind(id.0)
     .bind(Json(answers))
     .bind(i16::try_from(correct).unwrap_or(i16::MAX))
     .fetch_one(&mut *tx)
     .await?;
     tx.commit().await?;
-    Ok(attempt_of(&row, &state.version))
+    Ok(attempt_of(&row, started_in))
+}
+
+/// Says the learner of the enrollment `id` has seen the lesson `lesson` of
+/// the version it takes: [`progress`] lists it from now on. Said again, it
+/// changes nothing; it is said whatever the enrollment's status, since its
+/// lessons stay open, and grades nothing. What "seen" means — the video
+/// opened, or played to its end — is the application's to say.
+///
+/// # Errors
+///
+/// [`Error::NoEnrollment`]; [`Error::NoLesson`] when its version has no
+/// such lesson; [`Error::Database`].
+pub async fn see(conn: &mut PgConnection, id: EnrollmentId, lesson: &str) -> Result<(), Error> {
+    if taken(conn, id).await?.lesson(lesson).is_none() {
+        return Err(Error::NoLesson(lesson.to_owned()));
+    }
+    sqlx::query(
+        "INSERT INTO magic_certifications.lessons_seen (enrollment_id, lesson) \
+         VALUES ($1, $2) ON CONFLICT DO NOTHING",
+    )
+    .bind(id.0)
+    .bind(lesson)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Moves the enrollments of the course `id` still in progress to its
+/// newest version published, and answers them as they are now, the oldest
+/// first: what an application calls, in the transaction that publishes a
+/// version, when its learners take what was last published rather than
+/// what they started. An application that never calls it keeps each learner
+/// in the version they started.
+///
+/// An enrollment that claimed its certificate is not moved, nor one that
+/// failed: both are over. One moved keeps its attempts, each graded by the
+/// quiz of the version it was started in, and they count for the quiz of
+/// the same key in the newer version: its best score and the attempts it
+/// has left there, by that version's settings. A quiz the newer version no
+/// longer has stops counting, and one it adds was never taken. An attempt
+/// left open stays open with the questions it drew, and is submitted as it
+/// was started. The lessons seen stay seen, by their key.
+///
+/// # Errors
+///
+/// [`Error::NoCourse`]; [`Error::Database`].
+pub async fn advance(conn: &mut PgConnection, id: CourseId) -> Result<Vec<Enrollment>, Error> {
+    let mut tx = conn.begin().await?;
+    let Some(newest) = courses::newest_published(&mut tx, id).await? else {
+        return Ok(Vec::new());
+    };
+    let behind: Vec<i64> = sqlx::query_scalar(
+        "SELECT id FROM magic_certifications.enrollments \
+          WHERE course_id = $1 AND number < $2 AND claimed_at IS NULL \
+          ORDER BY id FOR UPDATE",
+    )
+    .bind(id.0)
+    .bind(newest.number)
+    .fetch_all(&mut *tx)
+    .await?;
+    let mut moved = Vec::new();
+    for enrollment in behind {
+        let state = State::read(&mut tx, EnrollmentId(enrollment), false).await?;
+        if state.progress().status == Status::Failed {
+            continue;
+        }
+        let row: EnrollmentRow = sqlx::query_as(
+            "UPDATE magic_certifications.enrollments SET number = $2 WHERE id = $1 \
+             RETURNING id, course_id, number, learner, enrolled_at, claimed_at, grade",
+        )
+        .bind(enrollment)
+        .bind(newest.number)
+        .fetch_one(&mut *tx)
+        .await?;
+        moved.push(enrollment_of(row));
+    }
+    tx.commit().await?;
+    Ok(moved)
 }
 
 /// Claims the certificate of the enrollment `id`, whose final grade
@@ -362,11 +455,15 @@ fn claimed() -> Invalid {
     )
 }
 
-/// An enrollment, its version and its attempts, the oldest first.
+/// An enrollment, its version, its attempts, the oldest first, the
+/// versions those were started in when it was moved since, and the keys of
+/// the lessons seen.
 struct State {
     enrollment: Enrollment,
     version: Version,
     attempts: Vec<AttemptRow>,
+    earlier: HashMap<i32, Version>,
+    seen: HashSet<String>,
 }
 
 /// Where an enrollment stands on one quiz.
@@ -395,11 +492,32 @@ impl State {
                 .bind(id.0)
                 .fetch_all(&mut *conn)
                 .await?;
+        let mut earlier = HashMap::new();
+        for number in attempts.iter().map(|row| row.3) {
+            if number != version.number && !earlier.contains_key(&number) {
+                let started_in = courses::version(conn, enrollment.course, number).await?;
+                earlier.insert(number, started_in);
+            }
+        }
+        let seen: Vec<String> = sqlx::query_scalar(
+            "SELECT lesson FROM magic_certifications.lessons_seen WHERE enrollment_id = $1",
+        )
+        .bind(id.0)
+        .fetch_all(&mut *conn)
+        .await?;
         Ok(Self {
             enrollment,
             version,
             attempts,
+            earlier,
+            seen: seen.into_iter().collect(),
         })
+    }
+
+    /// The version the attempt `row` was started in, whose quiz it asks
+    /// and is graded by.
+    fn started_in(&self, row: &AttemptRow) -> &Version {
+        self.earlier.get(&row.3).unwrap_or(&self.version)
     }
 
     /// Claims the certificate of an enrollment read locked and not claimed
@@ -437,7 +555,18 @@ impl State {
             .iter()
             .filter_map(|item| match item {
                 Item::Quiz(quiz) => Some(quiz),
-                Item::Lesson(_) => None,
+                Item::Lesson(_) | Item::Section(_) => None,
+            })
+    }
+
+    fn lessons(&self) -> impl Iterator<Item = &Lesson> {
+        self.version
+            .content
+            .syllabus
+            .iter()
+            .filter_map(|item| match item {
+                Item::Lesson(lesson) => Some(lesson),
+                Item::Quiz(_) | Item::Section(_) => None,
             })
     }
 
@@ -450,9 +579,12 @@ impl State {
         };
         let mut scores = Vec::new();
         for row in self.attempts.iter().filter(|row| row.2 == quiz.key) {
-            match &row.8 {
+            match &row.9 {
                 Some(Json(answers)) => {
-                    let asked = asked(quiz, &row.4 .0);
+                    // Graded by the quiz it asked: the one of the version it
+                    // was started in.
+                    let asked_by = self.started_in(row).quiz(&quiz.key).unwrap_or(quiz);
+                    let asked = asked(asked_by, &row.5 .0);
                     scores.push(score(&mark(&asked, answers)));
                     standing.attempts += 1;
                     standing.attempts_left = standing.attempts_left.saturating_sub(1);
@@ -493,6 +625,11 @@ impl State {
                     best: s.best,
                     open: s.open,
                 })
+                .collect(),
+            seen: self
+                .lessons()
+                .filter(|lesson| self.seen.contains(&lesson.key))
+                .map(|lesson| lesson.key.clone())
                 .collect(),
             grade,
             status,
@@ -629,7 +766,8 @@ fn score(marked: &[Marked]) -> Score {
 }
 
 fn attempt_of(row: &AttemptRow, version: &Version) -> Attempt {
-    let (id, enrollment, quiz, number, Json(keys), honor, started, submitted, answers) = row;
+    let (id, enrollment, quiz, started_in, number, Json(keys), honor, started, submitted, answers) =
+        row;
     let asked = version
         .quiz(quiz)
         .map(|q| asked(q, keys))
@@ -645,6 +783,7 @@ fn attempt_of(row: &AttemptRow, version: &Version) -> Attempt {
         id: AttemptId(*id),
         enrollment: EnrollmentId(*enrollment),
         quiz: quiz.clone(),
+        version: *started_in,
         number: u8::try_from(*number).unwrap_or(u8::MAX),
         honor_code_accepted_at: *honor,
         started_at: *started,
@@ -662,7 +801,7 @@ mod tests {
     fn quiz() -> Quiz {
         match content().syllabus.remove(1) {
             Item::Quiz(quiz) => quiz,
-            Item::Lesson(_) => unreachable!(),
+            Item::Lesson(_) | Item::Section(_) => unreachable!(),
         }
     }
 

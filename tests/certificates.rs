@@ -535,9 +535,32 @@ async fn a_database_of_the_second_version_takes_the_third_step_alone(pool: PgPoo
             .await
             .unwrap();
     }
+    // What the second version kept, as its build wrote it: an enrollment
+    // that answered its one question right and claimed its certificate.
     let course = course(&mut conn).await;
-    let id = enrolled(&mut conn, course, "ana", "yes").await;
-    enrollments::claim(&mut conn, id).await.unwrap();
+    let id = enrollments::enroll(&mut conn, course, "ana")
+        .await
+        .unwrap()
+        .id;
+    sqlx::query(
+        "INSERT INTO magic_certifications.attempts \
+                (enrollment_id, quiz, number, questions, honor_code_accepted_at, \
+                 submitted_at, answers, correct) \
+         VALUES ($1, 'basics', 1, '[\"keeps\"]', now(), now(), \
+                 '[{\"question\": \"keeps\", \"choices\": [\"yes\"]}]', 1)",
+    )
+    .bind(id.0)
+    .execute(&mut *conn)
+    .await
+    .unwrap();
+    sqlx::query(
+        "UPDATE magic_certifications.enrollments SET claimed_at = now(), grade = 100 \
+          WHERE id = $1",
+    )
+    .bind(id.0)
+    .execute(&mut *conn)
+    .await
+    .unwrap();
     assert!(matches!(
         schema::verify(&mut conn).await,
         Err(Error::Schema(_))

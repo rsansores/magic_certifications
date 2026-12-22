@@ -110,14 +110,14 @@ pub(crate) fn check_list(at: &str, features: &[Feature]) -> Result<(), Invalid> 
 /// bounded, and of the form of a key for a lesson's, which a list of
 /// strings cannot say.
 #[cfg(feature = "utoipa")]
-mod keys {
+pub(crate) mod keys {
     use crate::limits::{LONGEST_FEATURE, LONGEST_KEY};
     use std::borrow::Cow;
     use utoipa::openapi::schema::{ObjectBuilder, Schema, Type};
     use utoipa::openapi::RefOr;
     use utoipa::{PartialSchema, ToSchema};
 
-    pub(super) struct LessonKey;
+    pub(crate) struct LessonKey;
 
     impl PartialSchema for LessonKey {
         fn schema() -> RefOr<Schema> {

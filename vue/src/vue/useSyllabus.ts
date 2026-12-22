@@ -1,8 +1,9 @@
 // The syllabus of a course as its learner takes it (`Coursework`), each
 // step beside where the learner stands on it (`Progress`): the lessons,
-// which stay open whatever happens, and each quiz with its best, its
-// attempts left and whether one can be started or continued; and the
-// grade as a whole.
+// which stay open whatever happens, each with whether it was seen and how
+// long its video lasts; each quiz with its best, its attempts left and
+// whether one can be started or continued; the sections that head them,
+// and the same steps grouped by section; and the grade as a whole.
 
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import type {
@@ -11,8 +12,10 @@ import type {
   Progress,
   QuizOutline,
   QuizProgress,
+  Section,
   Status,
 } from '../core/contract/types.js'
+import { minutesOf } from '../core/course.js'
 import { canStart } from '../core/grade.js'
 import { useSpeech, type Speech } from './i18n.js'
 
@@ -20,7 +23,16 @@ import { useSpeech, type Speech } from './i18n.js'
 export type QuizState = 'not_taken' | 'open' | 'taken' | 'spent'
 
 export type SyllabusRow =
-  | { kind: 'lesson'; key: string; lesson: Lesson }
+  | {
+      kind: 'lesson'
+      key: string
+      lesson: Lesson
+      /** Whether the learner has seen it; false before the progress is read. */
+      seen: boolean
+      /** The whole minutes its video lasts; none when its duration is not said. */
+      minutes: number | null
+    }
+  | { kind: 'section'; key: string; section: Section }
   | {
       kind: 'quiz'
       key: string
@@ -33,6 +45,15 @@ export type SyllabusRow =
       /** Whether an attempt is open and can be continued. */
       canResume: boolean
     }
+
+/** A step to take: a lesson or a quiz, not the section that heads it. */
+export type SyllabusStep = Exclude<SyllabusRow, { kind: 'section' }>
+
+/** A section of the syllabus and its steps; `section` is none for the steps before the first. */
+export interface SyllabusGroup {
+  section: Section | null
+  steps: SyllabusStep[]
+}
 
 function stateOf(progress: QuizProgress | null): QuizState {
   if (progress?.open != null) return 'open'
@@ -49,8 +70,18 @@ export function useSyllabus(
   const status = computed<Status | null>(() => toValue(progress)?.status ?? null)
   const rows = computed<SyllabusRow[]>(() => {
     const quizzes = new Map((toValue(progress)?.quizzes ?? []).map((q) => [q.quiz, q]))
+    const seen = new Set(toValue(progress)?.seen ?? [])
     return (toValue(coursework)?.syllabus ?? []).map((step): SyllabusRow => {
-      if (step.kind === 'lesson') return { kind: 'lesson', key: step.key, lesson: step }
+      if (step.kind === 'section')
+        return { kind: 'section', key: step.key, section: { key: step.key, title: step.title } }
+      if (step.kind === 'lesson')
+        return {
+          kind: 'lesson',
+          key: step.key,
+          lesson: step,
+          seen: seen.has(step.key),
+          minutes: minutesOf(step.duration),
+        }
       const quiz: QuizOutline = {
         key: step.key,
         title: step.title,
@@ -70,11 +101,31 @@ export function useSyllabus(
       }
     })
   })
+  /** The steps under each section, in order; one group with no section when the syllabus has none. */
+  const groups = computed<SyllabusGroup[]>(() => {
+    const out: SyllabusGroup[] = []
+    for (const row of rows.value) {
+      if (row.kind === 'section') out.push({ section: row.section, steps: [] })
+      else {
+        if (out.length === 0) out.push({ section: null, steps: [] })
+        out[out.length - 1]!.steps.push(row)
+      }
+    }
+    return out
+  })
+  /** The first lesson not seen, or quiz with an attempt to start or continue: where the learner goes on. */
+  const next = computed<SyllabusStep | null>(
+    () =>
+      rows.value.find(
+        (row): row is SyllabusStep =>
+          (row.kind === 'lesson' && !row.seen) || (row.kind === 'quiz' && (row.canStart || row.canResume)),
+      ) ?? null,
+  )
   /** The final grade, unrounded as the crate gives it; none before the progress is read. */
   const grade = computed(() => toValue(progress)?.grade ?? null)
   /** The grade that certifies. */
   const passing = computed(() => toValue(coursework)?.settings.passing_grade ?? null)
-  return { rows, status, grade, passing, ...said }
+  return { rows, groups, next, status, grade, passing, ...said }
 }
 
 export type Syllabus = ReturnType<typeof useSyllabus>

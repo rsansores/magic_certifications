@@ -379,7 +379,7 @@ pub async fn save(
         .iter()
         .filter_map(|item| match item {
             Item::Lesson(lesson) => Some(lesson.key.as_str()),
-            Item::Quiz(_) => None,
+            Item::Quiz(_) | Item::Section(_) => None,
         })
         .collect();
     sqlx::query(

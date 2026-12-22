@@ -42,8 +42,8 @@ fn fixture(file: &str, ty: &str, value: impl serde::Serialize) {
     matches_contract(&format!("fixtures/{file}.ts"), &text);
 }
 
-/// The first version, published, and the second, a draft with a second
-/// quiz.
+/// The first version, published, and the second, a draft in two sections
+/// with a second quiz, its lesson's video timed.
 fn versions() -> [Version; 2] {
     let first = Version {
         course: CourseId(1),
@@ -56,6 +56,17 @@ fn versions() -> [Version; 2] {
     second.number = 2;
     second.created_at = datetime!(2026-12-10 16:00 UTC);
     second.published_at = None;
+    if let Item::Lesson(lesson) = &mut second.content.syllabus[0] {
+        lesson.duration = 372;
+    }
+    second
+        .content
+        .syllabus
+        .insert(0, Item::Section(Section::new("start", "Getting started")));
+    second
+        .content
+        .syllabus
+        .push(Item::Section(Section::new("further", "Going further")));
     second.content.syllabus.push(Item::Quiz(
         Quiz::new("advanced", "Beyond the basics", 1)
             .description("For those who use the app every day.")
@@ -149,6 +160,7 @@ pub(crate) fn learning() -> (Progress, [Attempt; 2]) {
         id: AttemptId(1),
         enrollment: enrollment.id,
         quiz: "basics".into(),
+        version: 1,
         number: 1,
         honor_code_accepted_at: datetime!(2026-12-03 08:30 UTC),
         started_at: datetime!(2026-12-03 08:30 UTC),
@@ -190,6 +202,7 @@ pub(crate) fn learning() -> (Progress, [Attempt; 2]) {
             best: Some(Score::new(1, 2)),
             open: Some(open.id),
         }],
+        seen: vec!["welcome".into()],
         grade: grading::final_grade(&[Some(Score::new(1, 2))]),
         status: Status::InProgress,
     };
@@ -501,13 +514,13 @@ fn the_package_refuses_what_the_crate_refuses() {
     fn quiz(c: &mut Content) -> &mut Quiz {
         match &mut c.syllabus[1] {
             Item::Quiz(q) => q,
-            Item::Lesson(_) => unreachable!(),
+            Item::Lesson(_) | Item::Section(_) => unreachable!(),
         }
     }
     fn lesson(c: &mut Content) -> &mut Lesson {
         match &mut c.syllabus[0] {
             Item::Lesson(l) => l,
-            Item::Quiz(_) => unreachable!(),
+            Item::Quiz(_) | Item::Section(_) => unreachable!(),
         }
     }
     let cases: Vec<(&str, Edit)> = vec![
@@ -575,6 +588,31 @@ fn the_package_refuses_what_the_crate_refuses() {
         }),
         ("too long a description", |c| {
             lesson(c).description = "d".repeat(LONGEST_TEXT + 1)
+        }),
+        ("a lesson of the longest duration", |c| {
+            lesson(c).duration = LONGEST_DURATION
+        }),
+        ("too long a lesson", |c| {
+            lesson(c).duration = LONGEST_DURATION + 1
+        }),
+        ("a section before each part", |c| {
+            c.syllabus
+                .insert(1, Item::Section(Section::new("graded", "Graded")));
+            c.syllabus
+                .insert(0, Item::Section(Section::new("start", "Start")));
+        }),
+        ("a section with a blank title", |c| {
+            c.syllabus
+                .insert(0, Item::Section(Section::new("start", " ")));
+        }),
+        ("a section's key a lesson has", |c| {
+            c.syllabus
+                .push(Item::Section(Section::new("welcome", "Welcome")));
+        }),
+        ("sections and no quiz", |c| {
+            c.syllabus.truncate(1);
+            c.syllabus
+                .push(Item::Section(Section::new("later", "Later")));
         }),
         ("a quiz drawing none", |c| quiz(c).draws = 0),
         ("a quiz drawing its whole pool", |c| quiz(c).draws = 3),
@@ -663,15 +701,17 @@ fn the_package_knows_the_crates_bounds() {
     let text = format!(
         "// Generated from magic_certifications by its test `the_package_knows_the_crates_bounds`: \
          UPDATE_CONTRACT=1 rewrites it.\n\n\
-         /** The longest title of a version, a lesson or a quiz, and the longest text of a choice, in characters. */\n\
+         /** The longest title of a version, a lesson, a quiz or a section, and the longest text of a choice, in characters. */\n\
          export const LONGEST_TITLE = {LONGEST_TITLE}\n\
          /** The longest summary, description or question, in characters. */\n\
          export const LONGEST_TEXT = {LONGEST_TEXT}\n\
-         /** The longest key of a lesson, a quiz, a question or a choice. */\n\
+         /** The longest key of a lesson, a quiz, a section, a question or a choice. */\n\
          export const LONGEST_KEY = {LONGEST_KEY}\n\
          /** The longest name of a video, in characters. */\n\
          export const LONGEST_VIDEO = {LONGEST_VIDEO}\n\
-         /** The most lessons and quizzes a syllabus holds. */\n\
+         /** The most seconds a lesson says its video lasts. */\n\
+         export const LONGEST_DURATION = {LONGEST_DURATION}\n\
+         /** The most lessons, quizzes and sections a syllabus holds. */\n\
          export const MOST_ITEMS = {MOST_ITEMS}\n\
          /** The most questions a quiz's pool holds. */\n\
          export const MOST_QUESTIONS = {MOST_QUESTIONS}\n\
@@ -768,6 +808,7 @@ fn the_packages_types_are_generated_from_these() {
         (Item::docs(), Item::decl(&cfg)),
         (Lesson::docs(), Lesson::decl(&cfg)),
         (Quiz::docs(), Quiz::decl(&cfg)),
+        (Section::docs(), Section::decl(&cfg)),
         (Question::docs(), Question::decl(&cfg)),
         (Choice::docs(), Choice::decl(&cfg)),
         (Address::docs(), Address::decl(&cfg)),

@@ -16,6 +16,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -99,6 +100,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -188,6 +190,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -271,6 +274,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -360,6 +364,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -443,6 +448,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -526,6 +532,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -615,6 +622,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -698,6 +706,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -787,6 +796,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -876,6 +886,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -965,6 +976,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -1048,6 +1060,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -1137,6 +1150,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -1226,6 +1240,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -1315,6 +1330,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -1404,6 +1420,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -1493,6 +1510,7 @@ export default [
       "syllabus": [
         {
           "description": "",
+          "duration": 0,
           "key": "l0",
           "kind": "lesson",
           "title": "L",
@@ -1500,6 +1518,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l1",
           "kind": "lesson",
           "title": "L",
@@ -1507,6 +1526,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l2",
           "kind": "lesson",
           "title": "L",
@@ -1514,6 +1534,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l3",
           "kind": "lesson",
           "title": "L",
@@ -1521,6 +1542,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l4",
           "kind": "lesson",
           "title": "L",
@@ -1528,6 +1550,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l5",
           "kind": "lesson",
           "title": "L",
@@ -1535,6 +1558,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l6",
           "kind": "lesson",
           "title": "L",
@@ -1542,6 +1566,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l7",
           "kind": "lesson",
           "title": "L",
@@ -1549,6 +1574,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l8",
           "kind": "lesson",
           "title": "L",
@@ -1556,6 +1582,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l9",
           "kind": "lesson",
           "title": "L",
@@ -1563,6 +1590,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l10",
           "kind": "lesson",
           "title": "L",
@@ -1570,6 +1598,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l11",
           "kind": "lesson",
           "title": "L",
@@ -1577,6 +1606,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l12",
           "kind": "lesson",
           "title": "L",
@@ -1584,6 +1614,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l13",
           "kind": "lesson",
           "title": "L",
@@ -1591,6 +1622,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l14",
           "kind": "lesson",
           "title": "L",
@@ -1598,6 +1630,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l15",
           "kind": "lesson",
           "title": "L",
@@ -1605,6 +1638,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l16",
           "kind": "lesson",
           "title": "L",
@@ -1612,6 +1646,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l17",
           "kind": "lesson",
           "title": "L",
@@ -1619,6 +1654,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l18",
           "kind": "lesson",
           "title": "L",
@@ -1626,6 +1662,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l19",
           "kind": "lesson",
           "title": "L",
@@ -1633,6 +1670,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l20",
           "kind": "lesson",
           "title": "L",
@@ -1640,6 +1678,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l21",
           "kind": "lesson",
           "title": "L",
@@ -1647,6 +1686,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l22",
           "kind": "lesson",
           "title": "L",
@@ -1654,6 +1694,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l23",
           "kind": "lesson",
           "title": "L",
@@ -1661,6 +1702,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l24",
           "kind": "lesson",
           "title": "L",
@@ -1668,6 +1710,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l25",
           "kind": "lesson",
           "title": "L",
@@ -1675,6 +1718,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l26",
           "kind": "lesson",
           "title": "L",
@@ -1682,6 +1726,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l27",
           "kind": "lesson",
           "title": "L",
@@ -1689,6 +1734,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l28",
           "kind": "lesson",
           "title": "L",
@@ -1696,6 +1742,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l29",
           "kind": "lesson",
           "title": "L",
@@ -1703,6 +1750,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l30",
           "kind": "lesson",
           "title": "L",
@@ -1710,6 +1758,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l31",
           "kind": "lesson",
           "title": "L",
@@ -1717,6 +1766,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l32",
           "kind": "lesson",
           "title": "L",
@@ -1724,6 +1774,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l33",
           "kind": "lesson",
           "title": "L",
@@ -1731,6 +1782,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l34",
           "kind": "lesson",
           "title": "L",
@@ -1738,6 +1790,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l35",
           "kind": "lesson",
           "title": "L",
@@ -1745,6 +1798,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l36",
           "kind": "lesson",
           "title": "L",
@@ -1752,6 +1806,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l37",
           "kind": "lesson",
           "title": "L",
@@ -1759,6 +1814,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l38",
           "kind": "lesson",
           "title": "L",
@@ -1766,6 +1822,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l39",
           "kind": "lesson",
           "title": "L",
@@ -1773,6 +1830,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l40",
           "kind": "lesson",
           "title": "L",
@@ -1780,6 +1838,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l41",
           "kind": "lesson",
           "title": "L",
@@ -1787,6 +1846,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l42",
           "kind": "lesson",
           "title": "L",
@@ -1794,6 +1854,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l43",
           "kind": "lesson",
           "title": "L",
@@ -1801,6 +1862,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l44",
           "kind": "lesson",
           "title": "L",
@@ -1808,6 +1870,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l45",
           "kind": "lesson",
           "title": "L",
@@ -1815,6 +1878,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l46",
           "kind": "lesson",
           "title": "L",
@@ -1822,6 +1886,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l47",
           "kind": "lesson",
           "title": "L",
@@ -1829,6 +1894,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l48",
           "kind": "lesson",
           "title": "L",
@@ -1836,6 +1902,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l49",
           "kind": "lesson",
           "title": "L",
@@ -1843,6 +1910,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l50",
           "kind": "lesson",
           "title": "L",
@@ -1850,6 +1918,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l51",
           "kind": "lesson",
           "title": "L",
@@ -1857,6 +1926,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l52",
           "kind": "lesson",
           "title": "L",
@@ -1864,6 +1934,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l53",
           "kind": "lesson",
           "title": "L",
@@ -1871,6 +1942,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l54",
           "kind": "lesson",
           "title": "L",
@@ -1878,6 +1950,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l55",
           "kind": "lesson",
           "title": "L",
@@ -1885,6 +1958,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l56",
           "kind": "lesson",
           "title": "L",
@@ -1892,6 +1966,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l57",
           "kind": "lesson",
           "title": "L",
@@ -1899,6 +1974,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l58",
           "kind": "lesson",
           "title": "L",
@@ -1906,6 +1982,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l59",
           "kind": "lesson",
           "title": "L",
@@ -1913,6 +1990,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l60",
           "kind": "lesson",
           "title": "L",
@@ -1920,6 +1998,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l61",
           "kind": "lesson",
           "title": "L",
@@ -1927,6 +2006,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l62",
           "kind": "lesson",
           "title": "L",
@@ -1934,6 +2014,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l63",
           "kind": "lesson",
           "title": "L",
@@ -1941,6 +2022,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l64",
           "kind": "lesson",
           "title": "L",
@@ -1948,6 +2030,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l65",
           "kind": "lesson",
           "title": "L",
@@ -1955,6 +2038,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l66",
           "kind": "lesson",
           "title": "L",
@@ -1962,6 +2046,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l67",
           "kind": "lesson",
           "title": "L",
@@ -1969,6 +2054,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l68",
           "kind": "lesson",
           "title": "L",
@@ -1976,6 +2062,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l69",
           "kind": "lesson",
           "title": "L",
@@ -1983,6 +2070,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l70",
           "kind": "lesson",
           "title": "L",
@@ -1990,6 +2078,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l71",
           "kind": "lesson",
           "title": "L",
@@ -1997,6 +2086,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l72",
           "kind": "lesson",
           "title": "L",
@@ -2004,6 +2094,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l73",
           "kind": "lesson",
           "title": "L",
@@ -2011,6 +2102,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l74",
           "kind": "lesson",
           "title": "L",
@@ -2018,6 +2110,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l75",
           "kind": "lesson",
           "title": "L",
@@ -2025,6 +2118,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l76",
           "kind": "lesson",
           "title": "L",
@@ -2032,6 +2126,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l77",
           "kind": "lesson",
           "title": "L",
@@ -2039,6 +2134,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l78",
           "kind": "lesson",
           "title": "L",
@@ -2046,6 +2142,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l79",
           "kind": "lesson",
           "title": "L",
@@ -2053,6 +2150,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l80",
           "kind": "lesson",
           "title": "L",
@@ -2060,6 +2158,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l81",
           "kind": "lesson",
           "title": "L",
@@ -2067,6 +2166,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l82",
           "kind": "lesson",
           "title": "L",
@@ -2074,6 +2174,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l83",
           "kind": "lesson",
           "title": "L",
@@ -2081,6 +2182,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l84",
           "kind": "lesson",
           "title": "L",
@@ -2088,6 +2190,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l85",
           "kind": "lesson",
           "title": "L",
@@ -2095,6 +2198,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l86",
           "kind": "lesson",
           "title": "L",
@@ -2102,6 +2206,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l87",
           "kind": "lesson",
           "title": "L",
@@ -2109,6 +2214,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l88",
           "kind": "lesson",
           "title": "L",
@@ -2116,6 +2222,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l89",
           "kind": "lesson",
           "title": "L",
@@ -2123,6 +2230,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l90",
           "kind": "lesson",
           "title": "L",
@@ -2130,6 +2238,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l91",
           "kind": "lesson",
           "title": "L",
@@ -2137,6 +2246,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l92",
           "kind": "lesson",
           "title": "L",
@@ -2144,6 +2254,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l93",
           "kind": "lesson",
           "title": "L",
@@ -2151,6 +2262,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l94",
           "kind": "lesson",
           "title": "L",
@@ -2158,6 +2270,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l95",
           "kind": "lesson",
           "title": "L",
@@ -2165,6 +2278,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l96",
           "kind": "lesson",
           "title": "L",
@@ -2172,6 +2286,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l97",
           "kind": "lesson",
           "title": "L",
@@ -2179,6 +2294,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l98",
           "kind": "lesson",
           "title": "L",
@@ -2186,6 +2302,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l99",
           "kind": "lesson",
           "title": "L",
@@ -2193,6 +2310,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l100",
           "kind": "lesson",
           "title": "L",
@@ -2200,6 +2318,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l101",
           "kind": "lesson",
           "title": "L",
@@ -2207,6 +2326,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l102",
           "kind": "lesson",
           "title": "L",
@@ -2214,6 +2334,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l103",
           "kind": "lesson",
           "title": "L",
@@ -2221,6 +2342,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l104",
           "kind": "lesson",
           "title": "L",
@@ -2228,6 +2350,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l105",
           "kind": "lesson",
           "title": "L",
@@ -2235,6 +2358,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l106",
           "kind": "lesson",
           "title": "L",
@@ -2242,6 +2366,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l107",
           "kind": "lesson",
           "title": "L",
@@ -2249,6 +2374,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l108",
           "kind": "lesson",
           "title": "L",
@@ -2256,6 +2382,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l109",
           "kind": "lesson",
           "title": "L",
@@ -2263,6 +2390,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l110",
           "kind": "lesson",
           "title": "L",
@@ -2270,6 +2398,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l111",
           "kind": "lesson",
           "title": "L",
@@ -2277,6 +2406,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l112",
           "kind": "lesson",
           "title": "L",
@@ -2284,6 +2414,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l113",
           "kind": "lesson",
           "title": "L",
@@ -2291,6 +2422,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l114",
           "kind": "lesson",
           "title": "L",
@@ -2298,6 +2430,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l115",
           "kind": "lesson",
           "title": "L",
@@ -2305,6 +2438,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l116",
           "kind": "lesson",
           "title": "L",
@@ -2312,6 +2446,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l117",
           "kind": "lesson",
           "title": "L",
@@ -2319,6 +2454,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l118",
           "kind": "lesson",
           "title": "L",
@@ -2326,6 +2462,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l119",
           "kind": "lesson",
           "title": "L",
@@ -2333,6 +2470,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l120",
           "kind": "lesson",
           "title": "L",
@@ -2340,6 +2478,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l121",
           "kind": "lesson",
           "title": "L",
@@ -2347,6 +2486,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l122",
           "kind": "lesson",
           "title": "L",
@@ -2354,6 +2494,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l123",
           "kind": "lesson",
           "title": "L",
@@ -2361,6 +2502,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l124",
           "kind": "lesson",
           "title": "L",
@@ -2368,6 +2510,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l125",
           "kind": "lesson",
           "title": "L",
@@ -2375,6 +2518,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l126",
           "kind": "lesson",
           "title": "L",
@@ -2382,6 +2526,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l127",
           "kind": "lesson",
           "title": "L",
@@ -2389,6 +2534,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l128",
           "kind": "lesson",
           "title": "L",
@@ -2396,6 +2542,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l129",
           "kind": "lesson",
           "title": "L",
@@ -2403,6 +2550,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l130",
           "kind": "lesson",
           "title": "L",
@@ -2410,6 +2558,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l131",
           "kind": "lesson",
           "title": "L",
@@ -2417,6 +2566,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l132",
           "kind": "lesson",
           "title": "L",
@@ -2424,6 +2574,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l133",
           "kind": "lesson",
           "title": "L",
@@ -2431,6 +2582,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l134",
           "kind": "lesson",
           "title": "L",
@@ -2438,6 +2590,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l135",
           "kind": "lesson",
           "title": "L",
@@ -2445,6 +2598,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l136",
           "kind": "lesson",
           "title": "L",
@@ -2452,6 +2606,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l137",
           "kind": "lesson",
           "title": "L",
@@ -2459,6 +2614,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l138",
           "kind": "lesson",
           "title": "L",
@@ -2466,6 +2622,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l139",
           "kind": "lesson",
           "title": "L",
@@ -2473,6 +2630,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l140",
           "kind": "lesson",
           "title": "L",
@@ -2480,6 +2638,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l141",
           "kind": "lesson",
           "title": "L",
@@ -2487,6 +2646,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l142",
           "kind": "lesson",
           "title": "L",
@@ -2494,6 +2654,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l143",
           "kind": "lesson",
           "title": "L",
@@ -2501,6 +2662,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l144",
           "kind": "lesson",
           "title": "L",
@@ -2508,6 +2670,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l145",
           "kind": "lesson",
           "title": "L",
@@ -2515,6 +2678,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l146",
           "kind": "lesson",
           "title": "L",
@@ -2522,6 +2686,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l147",
           "kind": "lesson",
           "title": "L",
@@ -2529,6 +2694,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l148",
           "kind": "lesson",
           "title": "L",
@@ -2536,6 +2702,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l149",
           "kind": "lesson",
           "title": "L",
@@ -2543,6 +2710,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l150",
           "kind": "lesson",
           "title": "L",
@@ -2550,6 +2718,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l151",
           "kind": "lesson",
           "title": "L",
@@ -2557,6 +2726,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l152",
           "kind": "lesson",
           "title": "L",
@@ -2564,6 +2734,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l153",
           "kind": "lesson",
           "title": "L",
@@ -2571,6 +2742,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l154",
           "kind": "lesson",
           "title": "L",
@@ -2578,6 +2750,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l155",
           "kind": "lesson",
           "title": "L",
@@ -2585,6 +2758,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l156",
           "kind": "lesson",
           "title": "L",
@@ -2592,6 +2766,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l157",
           "kind": "lesson",
           "title": "L",
@@ -2599,6 +2774,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l158",
           "kind": "lesson",
           "title": "L",
@@ -2606,6 +2782,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l159",
           "kind": "lesson",
           "title": "L",
@@ -2613,6 +2790,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l160",
           "kind": "lesson",
           "title": "L",
@@ -2620,6 +2798,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l161",
           "kind": "lesson",
           "title": "L",
@@ -2627,6 +2806,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l162",
           "kind": "lesson",
           "title": "L",
@@ -2634,6 +2814,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l163",
           "kind": "lesson",
           "title": "L",
@@ -2641,6 +2822,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l164",
           "kind": "lesson",
           "title": "L",
@@ -2648,6 +2830,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l165",
           "kind": "lesson",
           "title": "L",
@@ -2655,6 +2838,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l166",
           "kind": "lesson",
           "title": "L",
@@ -2662,6 +2846,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l167",
           "kind": "lesson",
           "title": "L",
@@ -2669,6 +2854,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l168",
           "kind": "lesson",
           "title": "L",
@@ -2676,6 +2862,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l169",
           "kind": "lesson",
           "title": "L",
@@ -2683,6 +2870,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l170",
           "kind": "lesson",
           "title": "L",
@@ -2690,6 +2878,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l171",
           "kind": "lesson",
           "title": "L",
@@ -2697,6 +2886,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l172",
           "kind": "lesson",
           "title": "L",
@@ -2704,6 +2894,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l173",
           "kind": "lesson",
           "title": "L",
@@ -2711,6 +2902,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l174",
           "kind": "lesson",
           "title": "L",
@@ -2718,6 +2910,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l175",
           "kind": "lesson",
           "title": "L",
@@ -2725,6 +2918,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l176",
           "kind": "lesson",
           "title": "L",
@@ -2732,6 +2926,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l177",
           "kind": "lesson",
           "title": "L",
@@ -2739,6 +2934,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l178",
           "kind": "lesson",
           "title": "L",
@@ -2746,6 +2942,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l179",
           "kind": "lesson",
           "title": "L",
@@ -2753,6 +2950,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l180",
           "kind": "lesson",
           "title": "L",
@@ -2760,6 +2958,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l181",
           "kind": "lesson",
           "title": "L",
@@ -2767,6 +2966,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l182",
           "kind": "lesson",
           "title": "L",
@@ -2774,6 +2974,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l183",
           "kind": "lesson",
           "title": "L",
@@ -2781,6 +2982,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l184",
           "kind": "lesson",
           "title": "L",
@@ -2788,6 +2990,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l185",
           "kind": "lesson",
           "title": "L",
@@ -2795,6 +2998,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l186",
           "kind": "lesson",
           "title": "L",
@@ -2802,6 +3006,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l187",
           "kind": "lesson",
           "title": "L",
@@ -2809,6 +3014,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l188",
           "kind": "lesson",
           "title": "L",
@@ -2816,6 +3022,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l189",
           "kind": "lesson",
           "title": "L",
@@ -2823,6 +3030,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l190",
           "kind": "lesson",
           "title": "L",
@@ -2830,6 +3038,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l191",
           "kind": "lesson",
           "title": "L",
@@ -2837,6 +3046,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l192",
           "kind": "lesson",
           "title": "L",
@@ -2844,6 +3054,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l193",
           "kind": "lesson",
           "title": "L",
@@ -2851,6 +3062,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l194",
           "kind": "lesson",
           "title": "L",
@@ -2858,6 +3070,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l195",
           "kind": "lesson",
           "title": "L",
@@ -2865,6 +3078,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l196",
           "kind": "lesson",
           "title": "L",
@@ -2872,6 +3086,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l197",
           "kind": "lesson",
           "title": "L",
@@ -2879,6 +3094,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l198",
           "kind": "lesson",
           "title": "L",
@@ -2886,6 +3102,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l199",
           "kind": "lesson",
           "title": "L",
@@ -2893,6 +3110,7 @@ export default [
         },
         {
           "description": "",
+          "duration": 0,
           "key": "l200",
           "kind": "lesson",
           "title": "L",
@@ -2922,6 +3140,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "",
           "kind": "lesson",
           "title": "Welcome",
@@ -3011,6 +3230,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "Welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -3100,6 +3320,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "-a",
           "kind": "lesson",
           "title": "Welcome",
@@ -3189,6 +3410,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
           "kind": "lesson",
           "title": "Welcome",
@@ -3272,6 +3494,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk",
           "kind": "lesson",
           "title": "Welcome",
@@ -3361,6 +3584,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "ñ",
           "kind": "lesson",
           "title": "Welcome",
@@ -3450,6 +3674,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -3539,6 +3764,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "",
@@ -3628,6 +3854,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -3714,6 +3941,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -3803,6 +4031,7 @@ export default [
       "syllabus": [
         {
           "description": "ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -3881,6 +4110,496 @@ export default [
     }
   },
   {
+    "case": "a lesson of the longest duration",
+    "content": {
+      "settings": {
+        "attempts": 3,
+        "passing_grade": 80,
+        "valid_for_months": 36
+      },
+      "summary": "What everyone who uses the app knows.",
+      "syllabus": [
+        {
+          "description": "The app, at a glance.",
+          "duration": 86400,
+          "key": "welcome",
+          "kind": "lesson",
+          "title": "Welcome",
+          "video": "videos/welcome.mp4"
+        },
+        {
+          "description": "",
+          "draws": 2,
+          "key": "basics",
+          "kind": "quiz",
+          "questions": [
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q1",
+              "multiple": false,
+              "text": "Question q1?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q2",
+              "multiple": false,
+              "text": "Question q2?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q3",
+              "multiple": false,
+              "text": "Question q3?"
+            }
+          ],
+          "title": "The basics"
+        }
+      ],
+      "title": "Using the app"
+    },
+    "published": null,
+    "saved": null
+  },
+  {
+    "case": "too long a lesson",
+    "content": {
+      "settings": {
+        "attempts": 3,
+        "passing_grade": 80,
+        "valid_for_months": 36
+      },
+      "summary": "What everyone who uses the app knows.",
+      "syllabus": [
+        {
+          "description": "The app, at a glance.",
+          "duration": 86401,
+          "key": "welcome",
+          "kind": "lesson",
+          "title": "Welcome",
+          "video": "videos/welcome.mp4"
+        },
+        {
+          "description": "",
+          "draws": 2,
+          "key": "basics",
+          "kind": "quiz",
+          "questions": [
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q1",
+              "multiple": false,
+              "text": "Question q1?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q2",
+              "multiple": false,
+              "text": "Question q2?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q3",
+              "multiple": false,
+              "text": "Question q3?"
+            }
+          ],
+          "title": "The basics"
+        }
+      ],
+      "title": "Using the app"
+    },
+    "published": {
+      "code": "out_of_range",
+      "part": "syllabus[0].duration"
+    },
+    "saved": {
+      "code": "out_of_range",
+      "part": "syllabus[0].duration"
+    }
+  },
+  {
+    "case": "a section before each part",
+    "content": {
+      "settings": {
+        "attempts": 3,
+        "passing_grade": 80,
+        "valid_for_months": 36
+      },
+      "summary": "What everyone who uses the app knows.",
+      "syllabus": [
+        {
+          "key": "start",
+          "kind": "section",
+          "title": "Start"
+        },
+        {
+          "description": "The app, at a glance.",
+          "duration": 0,
+          "key": "welcome",
+          "kind": "lesson",
+          "title": "Welcome",
+          "video": "videos/welcome.mp4"
+        },
+        {
+          "key": "graded",
+          "kind": "section",
+          "title": "Graded"
+        },
+        {
+          "description": "",
+          "draws": 2,
+          "key": "basics",
+          "kind": "quiz",
+          "questions": [
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q1",
+              "multiple": false,
+              "text": "Question q1?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q2",
+              "multiple": false,
+              "text": "Question q2?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q3",
+              "multiple": false,
+              "text": "Question q3?"
+            }
+          ],
+          "title": "The basics"
+        }
+      ],
+      "title": "Using the app"
+    },
+    "published": null,
+    "saved": null
+  },
+  {
+    "case": "a section with a blank title",
+    "content": {
+      "settings": {
+        "attempts": 3,
+        "passing_grade": 80,
+        "valid_for_months": 36
+      },
+      "summary": "What everyone who uses the app knows.",
+      "syllabus": [
+        {
+          "key": "start",
+          "kind": "section",
+          "title": " "
+        },
+        {
+          "description": "The app, at a glance.",
+          "duration": 0,
+          "key": "welcome",
+          "kind": "lesson",
+          "title": "Welcome",
+          "video": "videos/welcome.mp4"
+        },
+        {
+          "description": "",
+          "draws": 2,
+          "key": "basics",
+          "kind": "quiz",
+          "questions": [
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q1",
+              "multiple": false,
+              "text": "Question q1?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q2",
+              "multiple": false,
+              "text": "Question q2?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q3",
+              "multiple": false,
+              "text": "Question q3?"
+            }
+          ],
+          "title": "The basics"
+        }
+      ],
+      "title": "Using the app"
+    },
+    "published": {
+      "code": "empty",
+      "part": "syllabus[0].title"
+    },
+    "saved": {
+      "code": "empty",
+      "part": "syllabus[0].title"
+    }
+  },
+  {
+    "case": "a section's key a lesson has",
+    "content": {
+      "settings": {
+        "attempts": 3,
+        "passing_grade": 80,
+        "valid_for_months": 36
+      },
+      "summary": "What everyone who uses the app knows.",
+      "syllabus": [
+        {
+          "description": "The app, at a glance.",
+          "duration": 0,
+          "key": "welcome",
+          "kind": "lesson",
+          "title": "Welcome",
+          "video": "videos/welcome.mp4"
+        },
+        {
+          "description": "",
+          "draws": 2,
+          "key": "basics",
+          "kind": "quiz",
+          "questions": [
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q1",
+              "multiple": false,
+              "text": "Question q1?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q2",
+              "multiple": false,
+              "text": "Question q2?"
+            },
+            {
+              "choices": [
+                {
+                  "correct": true,
+                  "key": "yes",
+                  "text": "Yes"
+                },
+                {
+                  "correct": false,
+                  "key": "no",
+                  "text": "No"
+                }
+              ],
+              "key": "q3",
+              "multiple": false,
+              "text": "Question q3?"
+            }
+          ],
+          "title": "The basics"
+        },
+        {
+          "key": "welcome",
+          "kind": "section",
+          "title": "Welcome"
+        }
+      ],
+      "title": "Using the app"
+    },
+    "published": {
+      "code": "duplicate_key",
+      "part": "syllabus[2].key"
+    },
+    "saved": {
+      "code": "duplicate_key",
+      "part": "syllabus[2].key"
+    }
+  },
+  {
+    "case": "sections and no quiz",
+    "content": {
+      "settings": {
+        "attempts": 3,
+        "passing_grade": 80,
+        "valid_for_months": 36
+      },
+      "summary": "What everyone who uses the app knows.",
+      "syllabus": [
+        {
+          "description": "The app, at a glance.",
+          "duration": 0,
+          "key": "welcome",
+          "kind": "lesson",
+          "title": "Welcome",
+          "video": "videos/welcome.mp4"
+        },
+        {
+          "key": "later",
+          "kind": "section",
+          "title": "Later"
+        }
+      ],
+      "title": "Using the app"
+    },
+    "published": {
+      "code": "no_quiz",
+      "part": "syllabus"
+    },
+    "saved": null
+  },
+  {
     "case": "a quiz drawing none",
     "content": {
       "settings": {
@@ -3892,6 +4611,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -3981,6 +4701,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -4064,6 +4785,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -4150,6 +4872,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -4239,6 +4962,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -4273,6 +4997,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -4359,6 +5084,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -12914,6 +13640,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -13003,6 +13730,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -13092,6 +13820,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -13176,6 +13905,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -13310,6 +14040,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -13399,6 +14130,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -13488,6 +14220,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -13571,6 +14304,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -13660,6 +14394,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -13749,6 +14484,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",
@@ -13838,6 +14574,7 @@ export default [
       "syllabus": [
         {
           "description": "The app, at a glance.",
+          "duration": 0,
           "key": "welcome",
           "kind": "lesson",
           "title": "Welcome",

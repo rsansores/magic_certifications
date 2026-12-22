@@ -1,14 +1,16 @@
 // Generated from magic_certifications by its test `the_package_knows_the_crates_bounds`: UPDATE_CONTRACT=1 rewrites it.
 
-/** The longest title of a version, a lesson or a quiz, and the longest text of a choice, in characters. */
+/** The longest title of a version, a lesson, a quiz or a section, and the longest text of a choice, in characters. */
 export const LONGEST_TITLE = 255
 /** The longest summary, description or question, in characters. */
 export const LONGEST_TEXT = 10000
-/** The longest key of a lesson, a quiz, a question or a choice. */
+/** The longest key of a lesson, a quiz, a section, a question or a choice. */
 export const LONGEST_KEY = 64
 /** The longest name of a video, in characters. */
 export const LONGEST_VIDEO = 1024
-/** The most lessons and quizzes a syllabus holds. */
+/** The most seconds a lesson says its video lasts. */
+export const LONGEST_DURATION = 86400
+/** The most lessons, quizzes and sections a syllabus holds. */
 export const MOST_ITEMS = 200
 /** The most questions a quiz's pool holds. */
 export const MOST_QUESTIONS = 500
