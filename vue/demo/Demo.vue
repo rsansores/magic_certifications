@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // Every view of the package, over an invented course and an application
-// played in the browser (ts): a learner takes the course and claims
+// played in the browser (host.ts): a learner takes the course and claims
 // the certificate, anyone reads the public registry, an editor writes
-// the next version, and sees how much of the app its videos cover. The look is the demo's own (demo.css).
+// the next version one edit at a time, takes it as a learner would with
+// nothing recorded, and sees how much of the app its videos cover. The
+// look is the demo's own (demo.css).
 import { computed, ref } from 'vue'
 import {
   CertificateCard,
@@ -13,74 +15,141 @@ import {
   GradeClaim,
   LessonPlayer,
   QuizAttempt,
+  courseworkOf,
+  drawQuestions,
+  gradeAnswers,
+  quizzesOf,
+  type Answer,
+  type Attempt,
   type Certificate,
+  type CourseDetails,
+  type Edit,
   type Lesson,
   type QuizOutline,
+  type QuizProgress,
   type Version,
 } from '../src/index.js'
-import {
-  address,
-  claim,
-  confirm,
-  coursework as courseworkOf,
-  coverage as coverageNow,
-  list,
-  progress as progressOf,
-  see,
-  publish,
-  resume,
-  save,
-  search,
-  start,
-  submit,
-  summaries,
-  today as todayOf,
-  verify,
-  versionOf,
-} from './host.js'
+import * as host from './host.js'
 
-type Tab = 'learner' | 'registry' | 'editor' | 'coverage'
+// What the views are handed as it is.
+const { address, claim, saveAnswers, search, verify } = host
+
+type Tab = 'learner' | 'registry' | 'editor' | 'preview' | 'coverage'
 const tab = ref<Tab>('learner')
 const tabs: [Tab, string][] = [
   ['learner', 'A learner'],
   ['registry', 'The public registry'],
   ['editor', 'The course editor'],
+  ['preview', 'The draft, as a learner'],
   ['coverage', 'What the videos cover'],
 ]
 
-const coursework = courseworkOf()
-const progress = ref(progressOf())
-const reread = () => (progress.value = progressOf())
+// What the application read, kept as an application keeps it: each write
+// below asks the host, then reads again what it shows.
+const coursework = host.coursework()
+const progress = ref(host.progress())
+const reread = () => (progress.value = host.progress())
 const lesson = ref<Lesson | null>(null)
 const quizKey = ref<string | null>(null)
 const quiz = computed(() => progress.value.quizzes.find((q) => q.quiz === quizKey.value) ?? null)
+const attempt = ref<Attempt | null>(null)
 const certificate = ref<Certificate | null>(null)
-const today = todayOf()
+const today = host.today()
 
 function watchLesson(picked: Lesson) {
   quizKey.value = null
   lesson.value = picked
-  see(picked)
+  host.see(picked.key)
   reread()
 }
 function take(picked: QuizOutline) {
   lesson.value = null
   quizKey.value = picked.key
+  // An attempt left open is continued where it was left.
+  const open = progress.value.quizzes.find((q) => q.quiz === picked.key)?.open
+  attempt.value = open == null ? null : host.attempt(open)
+}
+async function start() {
+  attempt.value = await host.start(quizKey.value!)
+  reread()
+}
+async function submit(sent: Attempt, answers: Answer[]) {
+  attempt.value = await host.submit(sent, answers)
+  reread()
 }
 function claimed(issued: Certificate) {
   certificate.value = issued
   reread()
 }
-
-const version = ref<Version>(versionOf(2))
-const versions = ref(summaries())
-const edited = (saved: Version) => {
-  version.value = saved
-  versions.value = summaries()
+async function list(shown: Certificate, agree: boolean) {
+  certificate.value = await host.list(shown, agree)
 }
-const open = (number: number) => (version.value = versionOf(number))
 
-const coverage = coverageNow()
+const version = ref<Version>(host.versionOf(2))
+const versions = ref(host.summaries())
+function read(answered: Version) {
+  version.value = answered
+  versions.value = host.summaries()
+}
+const edit = async (change: Edit, revision: number) => read(await host.edit(change, revision))
+const details = async (change: CourseDetails, revision: number) => read(await host.details(change, revision))
+const publish = async (revision: number) => read(await host.publish(revision))
+const open = (number: number) => (version.value = host.versionOf(number))
+
+// The version in the editor, taken as its learner would take it, with no
+// enrollment and nothing recorded: the questions are drawn and graded here,
+// as the crate does.
+const preview = computed(() => courseworkOf(version.value))
+const previewLesson = ref<Lesson | null>(null)
+const previewKey = ref<string | null>(null)
+const previewAttempt = ref<Attempt | null>(null)
+const previewPool = computed(() => quizzesOf(version.value.content).find((q) => q.key === previewKey.value))
+const previewQuiz = computed<QuizProgress | undefined>(
+  () =>
+    previewPool.value && {
+      quiz: previewPool.value.key,
+      title: previewPool.value.title,
+      attempts: 0,
+      attempts_left: version.value.content.settings.attempts,
+      best: null,
+      open: null,
+    },
+)
+function previewWatch(picked: Lesson) {
+  previewKey.value = null
+  previewLesson.value = picked
+}
+function previewTake(picked: QuizOutline) {
+  previewLesson.value = null
+  previewKey.value = picked.key
+  previewAttempt.value = null
+}
+async function previewStart() {
+  const moment = new Date().toISOString()
+  previewAttempt.value = {
+    id: (previewAttempt.value?.id ?? 0) + 1,
+    enrollment: 0,
+    quiz: previewKey.value!,
+    version: version.value.number,
+    number: 1,
+    honor_code_accepted_at: moment,
+    started_at: moment,
+    submitted_at: null,
+    questions: drawQuestions(previewPool.value!, host.random),
+    saved: [],
+    outcome: null,
+  }
+}
+async function previewSubmit(sent: Attempt, answers: Answer[]) {
+  const drawn = sent.questions.map((q) => q.key)
+  const outcome = gradeAnswers(previewPool.value!, drawn, answers)
+  previewAttempt.value = { ...sent, submitted_at: new Date().toISOString(), outcome }
+}
+
+const coverage = ref(host.coverage())
+const confirm = async (key: string) => {
+  coverage.value = await host.confirm(key)
+}
 </script>
 
 <template>
@@ -110,10 +179,11 @@ const coverage = coverageNow()
       <QuizAttempt
         v-else-if="quiz"
         :quiz="quiz"
-        :start="() => start(quiz!.quiz)"
-        :resume="resume"
+        :attempt="attempt"
+        :start="start"
+        :save="saveAnswers"
         :submit="submit"
-        @submitted="reread"
+        @resume="(id) => (attempt = host.attempt(id))"
       />
       <p v-else class="demo-hint">Pick a lesson to watch, or a quiz to take. 80 certifies.</p>
       <GradeClaim
@@ -139,14 +209,30 @@ const coverage = coverageNow()
     <FeatureCoverage :coverage="coverage" :confirm="confirm" />
   </main>
 
+  <main v-else-if="tab === 'preview'" class="demo-learner">
+    <CourseSyllabus :coursework="preview" :progress="null" @watch="previewWatch" @take="previewTake" />
+    <div class="demo-stage">
+      <LessonPlayer v-if="previewLesson" :lesson="previewLesson" :address="address" />
+      <QuizAttempt
+        v-else-if="previewQuiz"
+        :quiz="previewQuiz"
+        :attempt="previewAttempt"
+        :start="previewStart"
+        :submit="previewSubmit"
+      />
+      <p v-else class="demo-hint">
+        Version {{ version.number }} as it is in the editor, with no enrollment: nothing is recorded.
+      </p>
+    </div>
+  </main>
+
   <main v-else>
     <CourseEditor
       :version="version"
       :versions="versions"
-      :save="save"
+      :edit="edit"
+      :details="details"
       :publish="publish"
-      @saved="edited"
-      @published="edited"
       @open="open"
     />
   </main>

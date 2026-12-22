@@ -2,27 +2,25 @@
 // How much of the application's features a version's videos cover: the
 // share, the lessons whose video may be out of date and their
 // confirmation, the features covered with the lessons that cover them, and
-// those none covers. The `feature` slot is the application's — a link to
-// where the feature is described.
+// those none covers. `confirm` asks the application, which gives the
+// coverage again as it is then. The `feature` slot is the application's — a
+// link to where the feature is described.
 import type { Coverage, Feature } from '../core/contract/types.js'
 import type { Messages } from '../core/i18n.js'
 import { useCoverage } from './useCoverage.js'
 
 const props = defineProps<{
   coverage: Coverage | null | undefined
-  confirm?: (lesson: string) => Promise<Coverage>
+  confirm?: (lesson: string) => Promise<unknown>
   locale?: string
   messages?: Messages
 }>()
-const emit = defineEmits<{ confirmed: [coverage: Coverage] }>()
 defineSlots<{ feature?: (props: { feature: Pick<Feature, 'key' | 'title'> }) => unknown }>()
 
 const state = useCoverage(() => props.coverage, {
   confirm: async (lesson) => {
     if (!props.confirm) throw new Error('confirm is no longer given')
-    const answered = await props.confirm(lesson)
-    emit('confirmed', answered)
-    return answered
+    await props.confirm(lesson)
   },
   canConfirm: () => props.confirm != null,
   locale: () => props.locale,

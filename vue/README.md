@@ -24,46 +24,92 @@ version of the crate serializes.
 Every screen is a composable your components call, and a view over it you
 may use as it is:
 
-| View                  | Composable                                        | What it gives                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| --------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CourseSyllabus`      | `useSyllabus(coursework, progress)`               | `rows`, each section's heading, each lesson (`seen`, and the `minutes` its video lasts) and each quiz beside where the learner stands on it (`state`: `not_taken`, `open`, `taken`, `spent`; `canStart`, `canResume`); `groups`, the same steps under their section; `next`, where the learner goes on (none before the progress is read); `status`, `grade`, `passing`                                                                                               |
-| `LessonPlayer`        | `usePlayer(lesson, { address })`                  | `src`, the address `address(lesson)` gave; `state` (`idle`, `loading`, `ready`, `failed`); `onError`, which asks again, once, for an address that expired; `onPlayable`, said once the video plays; `load`                                                                                                                                                                                                                                                            |
-| `QuizAttempt`         | `useQuizAttempt(quiz, { start, resume, submit })` | `phase` (`honor_code`, `resumable`, `answering`, `result`, `spent`); `accepted`, without which `start` asks nothing and says `honor_code`; `attempt`, `choose`, `chosen`, `unanswered`, `submit`, `mark`; `attemptsLeft`; `again`, the honor code again for the next                                                                                                                                                                                                  |
-| `GradeClaim`          | `useGrade(progress, { passing, holder, claim })`  | `grade`, `status`, `passing`; `holder`, the name the certificate prints, checked as the crate checks it (`holderInvalid`); `canClaim`, `claim`, `certificate`                                                                                                                                                                                                                                                                                                         |
-| `CertificateCard`     | `useCertificate(certificate, { today, list })`    | `validity` on the day; `listed`, `canList` — never a revoked one — and `setListed`                                                                                                                                                                                                                                                                                                                                                                                    |
-| `CertificateRegistry` | `useRegistry({ search, verify, size, delay })`    | `query`, asked once the typing stops (`delay`, 300 ms); `refusal`, a search the crate refuses, without asking; `page`, `pages`, `listings`, `total`, `go`, `next`, `previous`; `typed`, the `number` it reads as, `verify`, `verification` and `verifyState` (`not_a_number` without asking, `found`, `not_issued`)                                                                                                                                                   |
-| `CourseEditor`        | `useCourseEditor(version, { save, publish })`     | `draft`, edited in place; `refusal` and `publishRefusal`, what the crate would refuse, before anything is sent, and `refusalAt(part)`; `strayRefusal`, the application's refusal at a part with no field (the version, the course); `idOf(row)`, a row's key as it moves; `addLesson`, `addQuiz`, `addQuestion`, `addChoice`, `move…`, `remove…`, `setCorrect`, `setMultiple`; `save`, `publish`; `readOnly` once published                                           |
-| `FeatureCoverage`     | `useCoverage(coverage, { confirm, canConfirm })`  | `covered`, each feature with the lessons that cover it; `uncovered`; `share`, and `listed`, how many features the application lists — `share` is `null` when it lists none; `stale`, each lesson whose video may be out of date with the features that `changed` and those `gone`, and `staleOf(lesson)`; `confirm(lesson)`, `confirming`, `canConfirm` (whether `confirm` is given and, read each time, the `canConfirm` given), the coverage answered shown at once |
+| View                  | Composable                                                       | What it gives                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| --------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `CourseSyllabus`      | `useSyllabus(coursework, progress)`                              | `rows`, each section's heading, each lesson (`seen`, and the `minutes` its video lasts) and each quiz beside where the learner stands on it (`state`: `not_taken`, `open`, `taken`, `spent`; `attemptsLeft`, `canStart`, `canResume`); `groups`, the same steps under their section; `next`, where the learner goes on; `done`, `steps` and `percent`, how far along; `enrolled`, `status`, `grade`, `passing`                                                                                                                                                                                                           |
+| `LessonPlayer`        | `usePlayer(lesson, { address })`                                 | `lesson` is a lesson or its key; `src`, the address `address(key)` gave, kept while another is asked for (`refreshing`) and `playing`, the lesson it is of; `state` (`idle`, `loading`, `ready`, `failed`); `onError`, which asks again, once, for an address that expired; `onPlayable`, said once the video plays; `load`                                                                                                                                                                                                                                                                                              |
+| `QuizAttempt`         | `useQuizAttempt(quiz, attempt, { start, save, submit })`         | `phase` (`honor_code`, `resumable`, `answering`, `result`, `spent`), from the attempt given; `accepted`, without which `start` asks nothing and says `honor_code`; `answers`, begun from those saved on the attempt, `choose`, `chosen`, `unanswered`; `save` and `dirty`; `submit`, `mark`; `attemptsLeft`; `again`, the honor code again for the next                                                                                                                                                                                                                                                                  |
+| `GradeClaim`          | `useGrade(progress, { passing, holder })`                        | `grade`, `status`, `passing`; `holderInvalid`, the name given checked as the crate checks it; `canClaim`. `useGradeClaim(progress, { passing, holder, claim })` adds the `holder` it keeps, `claim` and `certificate`                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `CertificateCard`     | `useCertificate(certificate, { today, list })`                   | `validity` on the day; `listed`, `canList` — never a revoked one — and `setListed`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `CertificateRegistry` | `useRegistry({ text, page, size, listed, typed, verification })` | `search`, what to ask the crate for, and `refusal`, a text the crate refuses, without asking; `listings`, `total`, `pages`; the `number` `typed` reads as, `verification` and `verifyState` (`idle`, `not_a_number`, `checking`, `found`, `not_issued`). `useRegistrySearch({ search, verify, size, delay })` keeps `query`, asked once the typing stops (`delay`, 300 ms), `page`, `go`, `next`, `previous`, `typed` and `verify`                                                                                                                                                                                       |
+| `CourseEditor`        | `useCourseEditor(version, { edit, details, publish })`           | `content` and `revision`, of the draft given; `addLesson`, `addQuiz`, `addSection`, `setItem`, `remove`, `moveItem`, `moveSection`, `addQuestion`, `setQuestion`, `moveQuestion`, `removeQuestion` and `apply(edit)`, each one `Edit` sent with the revision; `setDetails`, the title, summary and settings; `check(edit)`, what the crate would refuse of one; `refusal`, `refusalAt(part)` and `stale`; `faults` and `faultAt(part)`, every reason it cannot be published; `publish`, `canPublish`; `readOnly` once published                                                                                          |
+| `FeatureCoverage`     | `useCoverage(coverage, { confirm, canConfirm })`                 | `covered`, each feature with the lessons that cover it; `uncovered`; `share`, and `listed`, how many features the application lists — `share` is `null` when it lists none; `stale`, each lesson whose video may be out of date with the features that `changed` and those `gone`, and `staleOf(lesson)`; `confirm(lesson)`, `confirming`, `canConfirm` (whether `confirm` is given and, read each time, the `canConfirm` given). Given `lessons` and `features`: `linked(lesson)`, each feature it covers as it is now; given `confirmFeature`, `link`, `unlink`: one feature of a lesson confirmed, linked or unlinked |
 
-They know no address. Each function you hand one — `address`, `start`,
-`submit`, `claim`, `list`, `search`, `verify`, `save`, `publish`, `confirm` — calls your
-own handler, which calls the crate behind your authorization and answers
-what it serializes. A refusal of the crate's (`{ part, code, reason }`)
-thrown or rejected by one is shown beside its part (`refusal`); anything
-else is `failed`.
+They know no address, and keep nothing your server answered. What the
+application read — the coursework, the progress, the attempt, the draft,
+the coverage, a page of the registry — it hands in, as a value, a ref or a
+getter, and hands in again whenever it reads it again: from a query cache,
+a store, or a `ref` of its own. Each function it hands one — `address`,
+`start`, `save`, `submit`, `list`, `edit`, `details`, `publish`, `confirm` —
+calls its own handler, which calls the crate behind its authorization; what
+that answers is the application's to keep. A composable holds only what is
+no one else's: the answers a learner chose and has not submitted, whether
+the honor code was accepted, whether a call is under way (`busy`), and what
+the last one was refused for. A refusal of the crate's
+(`{ part, code, reason }`) thrown or rejected by a handler is shown beside
+its part (`refusal`); anything else is `failed`.
 
 ```ts
 import { useQuizAttempt } from 'magic_certifications_vue'
 
-const quiz = useQuizAttempt(() => props.quiz, {
-  start: () => api.startAttempt(props.quiz.quiz),
-  resume: (id) => api.attempt(id),
-  submit: (attempt, answers) => api.submitAttempt(attempt.id, answers),
+// `standing` and `attempt` are what the application read, however it reads.
+const quiz = useQuizAttempt(standing, attempt, {
+  start: () => api.startAttempt(props.quiz).then(readAgain),
+  save: (attempt, answers) => api.saveAnswers(attempt.id, answers),
+  submit: (attempt, answers) => api.submitAttempt(attempt.id, answers).then(readAgain),
 })
-// quiz.phase.value === 'honor_code' until quiz.accepted.value is true and quiz.start() is called.
+// quiz.phase.value === 'honor_code' until quiz.accepted.value is true and quiz.start() is called;
+// 'answering' once `attempt` is the open one, 'result' once it is submitted.
 ```
+
+The progress tells three things apart: `undefined`, not read yet, when
+nothing can be started and `next` is none; `null`, a learner with no
+enrollment, who has not started — every quiz can be, with the attempts the
+version allows, `next` is the first step, `done` is 0 and `enrolled` is
+false; and a `Progress`, an enrollment's. `status` is the crate's, of an
+enrollment: none in the two first.
+
+An attempt left open is the application's to read: `phase` is `resumable`
+while the progress says one is open and none is given. Its answers begin
+from those saved on it (`Attempt.saved`); the same attempt read again never
+takes back what the learner chose since. `save()` sends them through
+`save` — on a change, when the page is left, every so often while `dirty` —
+and the `QuizAttempt` view does on each choice when it is given `save`.
+
+An editor sends one edit at a time. Each helper builds an `Edit` — the
+crate's `Content::add`, `set`, `move_item`… by name — works out the draft
+as the crate would leave it, and calls `edit(edit, revision)` only when the
+crate would make it: refused here, the application is not asked, and
+`refusal` says where. A lesson, a quiz, a section or a question is added
+with what the crate needs of it — its title, a question's text and choices
+— under a key made up unless one is given, which the helper answers. The
+title, summary and settings are no item of the syllabus: `setDetails`
+sends them through `details`. A draft saved by someone else since it was
+read is refused with `stale` at `revision`: the application reads it again.
+
+`useRegistry` and `useGrade` only work out: an application that keeps the
+text searched for and the page in its address, and a name in its own form,
+hands them in and makes its own calls. `useRegistrySearch` and
+`useGradeClaim` keep them, and make the calls they are handed: they are
+what the `CertificateRegistry` and `GradeClaim` views draw.
+
+No composable words a date or a number for you: each gives the value, and
+`useSpeech` — which the views use, and every composable also answers
+(`t`, `showGrade`, `showScore`, `showDay`) — is there for an application
+with no words of its own.
 
 A lesson is seen once your application says so: the package calls no
 server, so your player's handler calls the crate's `enrollments::see` when
 the learner opens the lesson (or ends its video — yours to decide) and reads
-the progress again; `seen` and `next` follow it.
+the progress again; `seen`, `done` and `next` follow it.
 
 ### Your own look
 
 The views carry no style. Each draws semantic markup with `mc-*` classes,
 and says every state as a `data-*` attribute — `data-phase`, `data-status`,
 `data-state`, `data-validity`, `data-right`, `data-chosen`,
-`data-invalid`… — for a stylesheet to read; a refusal is
+`data-invalid`, `data-enrolled`, `data-percent`, `data-refreshing`,
+`data-dirty`, `data-stale`… — for a stylesheet to read; a refusal is
 `<p class="mc-refusal" data-part="…" data-code="…">`. A slot draws what is
 yours: the honor code's words (`honorCode`), a player (`player`), a
 certificate's actions (`actions`, its document's download), a video's upload
@@ -91,17 +137,36 @@ no component and no framework.
   or a `QuizOutline`), `Enrollment`, `Progress`, `QuizProgress`,
   `QuizStanding`, `Status`, `Score`, `Attempt`, `AskedQuestion`,
   `AskedChoice`, `Answer`, `Outcome` and `Marked`; and of a certificate's:
-  `Certificate`, `CertificateNumber`, `Validity`, and the public registry's
-  `Listing`, `Listed` and `Verification`; and of the coverage's: `Feature`,
-  `Link`, `LessonFeatures`, `VersionLessons`, `Coverage`, `Covered` and `Stale` — generated from the crate's own,
+  `Certificate`, `CertificateNumber`, `CertificatePage`, `Validity`, and the
+  public registry's `Listing`, `Listed` and `Verification`; and of the
+  coverage's: `Feature`, `Link`, `LessonFeatures`, `LinkedFeature`,
+  `Situation`, `VersionLessons`, `Coverage`, `Covered` and `Stale` — generated from the crate's own,
   so that a change on one side shows on the other.
 - **The bounds** the crate checks a version and a feature against
-  (`LONGEST_TITLE`, `MOST_QUESTIONS`, `LONGEST_FEATURE`, …), its `DEFAULT_SETTINGS`, and `INVALID_CODES`, every
+  (`LONGEST_TITLE`, `MOST_QUESTIONS`, `LONGEST_ADDRESS`, `LONGEST_FEATURE`, …), its `DEFAULT_SETTINGS`, and `INVALID_CODES`, every
   code a refusal has.
 - **`checkContent(content)`** and **`checkPublishable(content)`**: the first
   part of a version the crate would refuse to save, or to publish, and its
   code — `{ part: 'syllabus[1].draws', code: 'draws' }` — or `null`. An
-  editor says it before anything is sent.
+  editor says it before anything is sent. **`publishFaults(content)`** is
+  every reason it cannot be published, in the crate's order: what
+  `checkContent` refuses, alone; otherwise no quiz, each lesson with no
+  video and each quiz drawing more than its pool holds.
+- **A draft edited part by part**, as the crate edits it: `Edit`, one change
+  — `add`, `set`, `remove`, `move_item`, `move_section`, `add_question`,
+  `set_question`, `move_question`, `remove_question` — and
+  `applyEdit(content, edit)`, the content it leaves, a new one, or `null`
+  when the crate would not make it; `editRefusal(content, edit)`, why it
+  would refuse it; `partOf(content, key)` and `questionPart(content, quiz,
+question)`, the part a key names (`syllabus[3]`,
+  `syllabus[3].questions[0]`); and `within(refusal, prefix)`, a refusal's
+  part as a form of that part names its fields (`title`), or `null`.
+- **A draft taken with nothing recorded**, as the crate previews it:
+  `courseworkOf(version)`, a version as its learner reads it;
+  `drawQuestions(quiz, random)`, the questions an attempt would ask, drawn
+  as the crate draws them from the same numbers; and `gradeAnswers(quiz,
+drawn, answers)`, how they go — it throws the crate's refusal for an
+  answer that is none of those questions'.
 - **The grade**, worked out as the crate works it out: `finalGrade(bests)`,
   the plain average of the quizzes' best, a quiz never taken counting as 0;
   `reachableGrade(quizzes)`, `statusOf(quizzes, passing, claimed)`,
@@ -112,16 +177,18 @@ no component and no framework.
   number a person typed — in any case, spaces and dashes anywhere, `I` and
   `L` as `1`, `O` as `0` — as `7KQ-2M9-XA0`, or `null` when its check fails;
   `validityOf(certificate, today)`, `valid` to its last day, `expired` from
-  the next, `revoked` whatever the day; and `expiryOf(issuedOn, months)`.
-  Days are `YYYY-MM-DD`.
+  the next, `revoked` whatever the day; `expiryOf(issuedOn, months)`; and
+  `holderRefusal(name)`, why a name cannot be printed. Days are `YYYY-MM-DD`.
 - **The coverage**, worked out as the crate works it out:
   `coverageOf(lessons, features)`, the features covered and not, the share
-  with one decimal — `null` of a list with none — and the stale lessons.
+  with one decimal — `null` of a list with none — and the stale lessons;
+  `linkedOf(lesson, features)`, each feature a lesson covers as it is now:
+  `unchanged`, `changed`, or `gone`, under the title its link kept.
 - **What the views work from**: `refusalOf(error)`, the crate's refusal in
   what a function threw, or `null`, and `isAt(refused, part)`; an attempt's
-  answers (`blankAnswers`, `choose`, `isChosen`, `unansweredOf`, `markOf`);
-  the registry's `Search` (`searchOf(text, page, size)`, `pagesOf`,
-  `PAGE_SIZE`); the words (`MESSAGES_EN`, `translator(locale, messages)`,
+  answers (`blankAnswers`, `savedAnswers`, `choose`, `isChosen`,
+  `unansweredOf`, `markOf`); the registry's `Search` (`searchOf(text, page,
+size)`, `searchRefusal(text)`, `pagesOf`, `PAGE_SIZE`); the words (`MESSAGES_EN`, `translator(locale, messages)`,
   `formatGrade`, `formatDay`, `normalizeLocale`).
 - `newContent(title)`, `newLesson(content)`, `newQuiz(content)`,
   `newQuestion(quiz)`, `newChoice(question)` and `freshKey`;

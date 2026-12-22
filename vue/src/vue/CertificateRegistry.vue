@@ -7,7 +7,7 @@ import type { Listed, Listing, Verification } from '../core/contract/types.js'
 import type { Messages } from '../core/i18n.js'
 import type { Search } from '../core/registry.js'
 import FieldRefusal from './FieldRefusal.vue'
-import { useRegistry } from './useRegistry.js'
+import { useRegistrySearch } from './useRegistry.js'
 
 const props = defineProps<{
   search: (search: Search) => Promise<Listed>
@@ -22,7 +22,7 @@ defineSlots<{
   verification?: (props: { verification: Verification }) => unknown
 }>()
 
-const registry = useRegistry({
+const registry = useRegistrySearch({
   search: (search) => props.search(search),
   verify: (number) => props.verify(number),
   size: () => props.size,

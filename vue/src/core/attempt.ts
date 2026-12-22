@@ -9,6 +9,20 @@ export function blankAnswers(attempt: Attempt): Answer[] {
   return attempt.questions.map((q) => ({ question: q.key, choices: [] }))
 }
 
+/**
+ * The answers `attempt` is continued from, one for each question it asks, in
+ * its order: what was saved on it while it is open (`Attempt.saved`), what
+ * was chosen once it is submitted (its outcome), and none chosen otherwise.
+ * A choice the question does not offer is left out.
+ */
+export function savedAnswers(attempt: Attempt): Answer[] {
+  const kept: readonly Answer[] = attempt.outcome?.answers ?? attempt.saved
+  return attempt.questions.map((q) => {
+    const chosen = kept.find((a) => a.question === q.key)?.choices ?? []
+    return { question: q.key, choices: q.choices.map((c) => c.key).filter((key) => chosen.includes(key)) }
+  })
+}
+
 /** `answers` with `choice` chosen for `question`: the only one of a single-choice
  * question; added or taken off for a multiple-choice one. */
 export function choose(answers: readonly Answer[], question: AskedQuestion, choice: string): Answer[] {

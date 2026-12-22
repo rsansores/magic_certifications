@@ -5,7 +5,7 @@
 import type { Certificate, Progress } from '../core/contract/types.js'
 import type { Messages } from '../core/i18n.js'
 import FieldRefusal from './FieldRefusal.vue'
-import { useGrade } from './useGrade.js'
+import { useGradeClaim } from './useGrade.js'
 
 const props = defineProps<{
   progress: Progress | null | undefined
@@ -21,7 +21,7 @@ defineSlots<{
   failed?: () => unknown
 }>()
 
-const state = useGrade(() => props.progress, {
+const state = useGradeClaim(() => props.progress, {
   passing: () => props.passing,
   holder: () => props.holder,
   claim: (holder) => props.claim(holder),

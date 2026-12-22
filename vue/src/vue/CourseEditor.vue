@@ -1,32 +1,39 @@
 <script setup lang="ts">
 // A course's version as its editor writes it: its title, summary and
-// settings; its syllabus of sections, lessons and quizzes, in order; each quiz's
-// pool of questions and each question's choices, and which are correct.
-// Each refusal shows beside its part before anything is sent; a published
-// version is read only. Says `saved` and `published` with the version the
-// application answered, and `open` with a version picked in `versions`.
-import type { Content, Version, VersionSummary } from '../core/contract/types.js'
+// settings; its syllabus of sections, lessons and quizzes, in order; each
+// quiz's pool of questions and each question's choices, and which are
+// correct. `version` is the draft the application read: each field changed
+// is sent as one edit (`edit`), the title, summary and settings through
+// `details`, and the application gives the version again as it is then. An
+// edit the crate would refuse is not sent, and says why beside its part;
+// what keeps the draft from being published shows beside its part too. A
+// published version is read only. Says `open` with a version picked in
+// `versions`.
+import { reactive, ref } from 'vue'
+import type { Choice, Item, Question, Quiz, Version, VersionSummary } from '../core/contract/types.js'
+import type { Refusal } from '../core/check.js'
+import { freshKey } from '../core/course.js'
+import type { Edit } from '../core/edit.js'
 import type { Messages } from '../core/i18n.js'
+import { isAt } from '../core/refusal.js'
 import { LONGEST_DURATION, MOST_QUESTIONS } from '../core/contract/limits.js'
 import FieldRefusal from './FieldRefusal.vue'
-import { useCourseEditor } from './useCourseEditor.js'
+import { useCourseEditor, type CourseDetails } from './useCourseEditor.js'
 
 const props = defineProps<{
-  version: Version
+  version: Version | null | undefined
   versions?: VersionSummary[]
-  save: (content: Content) => Promise<Version>
-  publish: (version: Version) => Promise<Version>
+  edit: (edit: Edit, revision: number) => Promise<unknown>
+  details?: (details: CourseDetails, revision: number) => Promise<unknown>
+  publish: (revision: number) => Promise<unknown>
   locale?: string
   messages?: Messages
 }>()
-const emit = defineEmits<{
-  saved: [version: Version]
-  published: [version: Version]
-  open: [number: number]
-}>()
+const emit = defineEmits<{ open: [number: number] }>()
 defineSlots<{
   video?: (props: {
     index: number
+    lesson: string
     video: string
     set: (video: string) => void
     disabled: boolean
@@ -34,51 +41,113 @@ defineSlots<{
 }>()
 
 const editor = useCourseEditor(() => props.version, {
-  save: (content) => props.save(content),
-  publish: (version) => props.publish(version),
+  edit: (edit, revision) => props.edit(edit, revision),
+  // Read each time: the application may give it once mounted.
+  details: (details, revision) => props.details?.(details, revision) ?? Promise.resolve(),
+  publish: (revision) => props.publish(revision),
   locale: () => props.locale,
   messages: () => props.messages,
 })
-const {
-  version: shown,
-  draft,
-  readOnly,
-  dirty,
-  refusal,
-  publishRefusal,
-  canSave,
-  canPublish,
-  busy,
-  failed,
-  strayRefusal,
-  refusalAt,
-  refusalOn,
-  idOf,
-  t,
-} = editor
+const { version: shown, content, readOnly, faults, refusal, stale, busy, failed, canPublish, t } = editor
 
-async function onSave() {
-  const saved = await editor.save()
-  if (saved) emit('saved', saved)
+/** The parts of a version the editor has a field for. */
+const DRAWN = ['title', 'summary', 'settings', 'syllabus']
+/** The last refusal at a part with no field — the version, its revision, the course. */
+const stray = (): Refusal | null => {
+  const refused = refusal.value
+  return refused && !DRAWN.some((part) => isAt(refused.part, part)) ? refused : null
 }
-async function onPublish() {
-  const published = await editor.publish()
-  if (published) emit('published', published)
+/** What is refused about `part` or a part inside it: the last change, or what keeps the draft from being published. */
+const at = (part: string): Refusal | null => editor.refusalAt(part) ?? editor.faultAt(part)
+/** What is refused about `part` itself — a list, not one of its items. */
+const on = (part: string): Refusal | null => {
+  const found = at(part)
+  return found?.part === part ? found : null
 }
-const setVideo = (i: number, video: string) => {
-  const item = draft.syllabus[i]
-  if (item?.kind === 'lesson' && !readOnly.value) item.video = video
+
+const typed = (event: Event) => (event.target as HTMLInputElement).value
+const ticked = (event: Event) => (event.target as HTMLInputElement).checked
+const amount = (event: Event) => Number(typed(event))
+
+const setItem = (item: Item, change: Partial<Item>) => editor.setItem({ ...item, ...change } as Item)
+const setSetting = (name: keyof CourseDetails['settings'], value: number) =>
+  content.value && editor.setDetails({ settings: { ...content.value.settings, [name]: value } })
+const setQuestion = (quiz: Quiz, question: Question, change: Partial<Question>) =>
+  editor.setQuestion(quiz.key, { ...question, ...change })
+const setChoice = (quiz: Quiz, question: Question, k: number, change: Partial<Choice>) =>
+  setQuestion(quiz, question, {
+    choices: question.choices.map((choice, c) => (c === k ? { ...choice, ...change } : choice)),
+  })
+/** Marks choice `k` correct or not; on a single-choice question, the only one correct. */
+const setCorrect = (quiz: Quiz, question: Question, k: number, correct: boolean) =>
+  setQuestion(quiz, question, {
+    choices: question.choices.map((choice, c) =>
+      c === k
+        ? { ...choice, correct }
+        : correct && !question.multiple
+          ? { ...choice, correct: false }
+          : choice,
+    ),
+  })
+/** Makes a question single or multiple choice; single, it keeps only its first correct choice. */
+function setMultiple(quiz: Quiz, question: Question, multiple: boolean) {
+  const first = question.choices.findIndex((choice) => choice.correct)
+  return setQuestion(quiz, question, {
+    multiple,
+    choices: multiple
+      ? question.choices
+      : question.choices.map((choice, c) => (c === first ? choice : { ...choice, correct: false })),
+  })
+}
+const removeChoice = (quiz: Quiz, question: Question, k: number) =>
+  setQuestion(quiz, question, { choices: question.choices.filter((_, c) => c !== k) })
+
+/** What is typed for what is added next, until it is: an item's title, a question, a choice. */
+const adding = ref('')
+const pending = reactive<Record<string, string>>({})
+
+async function addItem(kind: Item['kind']) {
+  const title = adding.value
+  const add = { lesson: editor.addLesson, quiz: editor.addQuiz, section: editor.addSection }[kind]
+  if (await add({ title })) adding.value = ''
+}
+/** Adds a question with two choices to write, the first correct. */
+async function addQuestion(quiz: Quiz) {
+  const text = pending[quiz.key] ?? ''
+  const choices = [1, 2].map((n) => ({
+    key: `choice-${n}`,
+    text: t('editor.choice_n', { n }),
+    correct: n === 1,
+  }))
+  if (await editor.addQuestion(quiz.key, { text, multiple: false, choices })) pending[quiz.key] = ''
+}
+async function addChoice(quiz: Quiz, question: Question) {
+  const slot = `${quiz.key}/${question.key}`
+  const choice = { key: freshKey('choice', question.choices), text: pending[slot] ?? '', correct: false }
+  if (await setQuestion(quiz, question, { choices: [...question.choices, choice] })) pending[slot] = ''
+}
+
+/** Moves a step one place up or down the syllabus: a section among the sections, with what it heads. */
+function move(item: Item, i: number, by: number) {
+  if (item.kind !== 'section') return editor.moveItem(item.key, i + by)
+  const sections = content.value?.syllabus.filter((each) => each.kind === 'section') ?? []
+  return editor.moveSection(item.key, sections.findIndex((each) => each.key === item.key) + by)
 }
 </script>
 
 <template>
-  <section class="mc-editor" :data-read-only="readOnly || undefined" :data-dirty="dirty || undefined">
+  <section
+    class="mc-editor"
+    :data-read-only="readOnly || undefined"
+    :data-busy="busy || undefined"
+    :data-stale="stale || undefined"
+  >
     <nav v-if="versions && versions.length > 0" class="mc-versions" :aria-label="t('editor.versions')">
       <ol>
         <li
           v-for="v in versions"
           :key="v.number"
-          :data-current="v.number === shown.number || undefined"
+          :data-current="v.number === shown?.number || undefined"
           :data-state="v.published_at ? 'published' : 'draft'"
         >
           <button type="button" @click="emit('open', v.number)">
@@ -88,193 +157,245 @@ const setVideo = (i: number, video: string) => {
         </li>
       </ol>
     </nav>
-    <p v-if="readOnly" class="mc-read-only">{{ t('editor.read_only') }}</p>
+    <p v-if="shown && readOnly" class="mc-read-only">{{ t('editor.read_only') }}</p>
 
-    <form class="mc-editor-form" @submit.prevent="onSave">
-      <fieldset class="mc-content" :disabled="readOnly || busy">
-        <label class="mc-field" :data-invalid="refusalAt('title')?.code">
+    <form v-if="content" class="mc-editor-form" @submit.prevent>
+      <fieldset class="mc-content" :disabled="readOnly || busy || !details">
+        <label class="mc-field" :data-invalid="at('title')?.code">
           {{ t('editor.title') }}
-          <input v-model="draft.title" />
+          <input :value="content.title" @change="editor.setDetails({ title: typed($event) })" />
         </label>
-        <FieldRefusal :refusal="refusalAt('title')" :t="t" />
-        <label class="mc-field" :data-invalid="refusalAt('summary')?.code">
+        <FieldRefusal :refusal="at('title')" :t="t" />
+        <label class="mc-field" :data-invalid="at('summary')?.code">
           {{ t('editor.summary') }}
-          <textarea v-model="draft.summary" />
+          <textarea :value="content.summary" @change="editor.setDetails({ summary: typed($event) })" />
         </label>
-        <FieldRefusal :refusal="refusalAt('summary')" :t="t" />
-        <label class="mc-field" :data-invalid="refusalAt('settings.passing_grade')?.code">
+        <FieldRefusal :refusal="at('summary')" :t="t" />
+        <label class="mc-field" :data-invalid="at('settings.passing_grade')?.code">
           {{ t('editor.passing_grade') }}
-          <input v-model.number="draft.settings.passing_grade" type="number" min="1" max="100" />
+          <input
+            :value="content.settings.passing_grade"
+            type="number"
+            min="1"
+            max="100"
+            @change="setSetting('passing_grade', amount($event))"
+          />
         </label>
-        <FieldRefusal :refusal="refusalAt('settings.passing_grade')" :t="t" />
-        <label class="mc-field" :data-invalid="refusalAt('settings.attempts')?.code">
+        <FieldRefusal :refusal="at('settings.passing_grade')" :t="t" />
+        <label class="mc-field" :data-invalid="at('settings.attempts')?.code">
           {{ t('editor.attempts') }}
-          <input v-model.number="draft.settings.attempts" type="number" min="1" />
+          <input
+            :value="content.settings.attempts"
+            type="number"
+            min="1"
+            @change="setSetting('attempts', amount($event))"
+          />
         </label>
-        <FieldRefusal :refusal="refusalAt('settings.attempts')" :t="t" />
-        <label class="mc-field" :data-invalid="refusalAt('settings.valid_for_months')?.code">
+        <FieldRefusal :refusal="at('settings.attempts')" :t="t" />
+        <label class="mc-field" :data-invalid="at('settings.valid_for_months')?.code">
           {{ t('editor.valid_for_months') }}
-          <input v-model.number="draft.settings.valid_for_months" type="number" min="1" />
+          <input
+            :value="content.settings.valid_for_months"
+            type="number"
+            min="1"
+            @change="setSetting('valid_for_months', amount($event))"
+          />
         </label>
-        <FieldRefusal :refusal="refusalAt('settings.valid_for_months')" :t="t" />
+        <FieldRefusal :refusal="at('settings.valid_for_months')" :t="t" />
       </fieldset>
 
       <fieldset class="mc-syllabus-editor" :disabled="readOnly || busy">
         <legend>{{ t('editor.syllabus') }}</legend>
         <ol class="mc-items">
           <li
-            v-for="(item, i) in draft.syllabus"
-            :key="idOf(item)"
+            v-for="(item, i) in content.syllabus"
+            :key="item.key"
             class="mc-item"
             :data-kind="item.kind"
-            :data-invalid="refusalAt(`syllabus[${i}]`)?.code"
+            :data-key="item.key"
+            :data-invalid="at(`syllabus[${i}]`)?.code"
           >
             <span class="mc-step-kind">{{ t(`syllabus.${item.kind}`) }}</span>
-            <label class="mc-field">
-              {{ t('editor.key') }}
-              <input v-model="item.key" />
-            </label>
-            <FieldRefusal :refusal="refusalAt(`syllabus[${i}].key`)" :t="t" />
+            <span class="mc-key">{{ item.key }}</span>
             <label class="mc-field">
               {{ t('editor.title') }}
-              <input v-model="item.title" />
+              <input :value="item.title" @change="setItem(item, { title: typed($event) })" />
             </label>
-            <FieldRefusal :refusal="refusalAt(`syllabus[${i}].title`)" :t="t" />
+            <FieldRefusal :refusal="at(`syllabus[${i}].title`)" :t="t" />
             <template v-if="item.kind !== 'section'">
               <label class="mc-field">
                 {{ t('editor.description') }}
-                <textarea v-model="item.description" />
+                <textarea :value="item.description" @change="setItem(item, { description: typed($event) })" />
               </label>
-              <FieldRefusal :refusal="refusalAt(`syllabus[${i}].description`)" :t="t" />
+              <FieldRefusal :refusal="at(`syllabus[${i}].description`)" :t="t" />
             </template>
 
             <template v-if="item.kind === 'lesson'">
               <slot
                 name="video"
                 :index="i"
+                :lesson="item.key"
                 :video="item.video"
-                :set="(video: string) => setVideo(i, video)"
+                :set="(video: string) => void setItem(item, { video })"
                 :disabled="readOnly || busy"
               >
                 <label class="mc-field">
                   {{ t('editor.video') }}
-                  <input v-model="item.video" />
+                  <input :value="item.video" @change="setItem(item, { video: typed($event) })" />
                 </label>
               </slot>
-              <FieldRefusal :refusal="refusalAt(`syllabus[${i}].video`)" :t="t" />
+              <FieldRefusal :refusal="at(`syllabus[${i}].video`)" :t="t" />
               <label class="mc-field">
                 {{ t('editor.duration') }}
-                <input v-model.number="item.duration" type="number" min="0" :max="LONGEST_DURATION" />
+                <input
+                  :value="item.duration"
+                  type="number"
+                  min="0"
+                  :max="LONGEST_DURATION"
+                  @change="setItem(item, { duration: amount($event) })"
+                />
               </label>
-              <FieldRefusal :refusal="refusalAt(`syllabus[${i}].duration`)" :t="t" />
+              <FieldRefusal :refusal="at(`syllabus[${i}].duration`)" :t="t" />
             </template>
             <template v-else-if="item.kind === 'quiz'">
               <label class="mc-field">
                 {{ t('editor.draws') }}
-                <input v-model.number="item.draws" type="number" min="1" :max="MOST_QUESTIONS" />
+                <input
+                  :value="item.draws"
+                  type="number"
+                  min="1"
+                  :max="MOST_QUESTIONS"
+                  @change="setItem(item, { draws: amount($event) })"
+                />
               </label>
-              <FieldRefusal :refusal="refusalAt(`syllabus[${i}].draws`)" :t="t" />
-              <FieldRefusal :refusal="refusalOn(`syllabus[${i}].questions`)" :t="t" />
+              <FieldRefusal :refusal="at(`syllabus[${i}].draws`)" :t="t" />
+              <FieldRefusal :refusal="on(`syllabus[${i}].questions`)" :t="t" />
               <ol class="mc-questions" :aria-label="t('editor.questions')">
-                <li v-for="(question, j) in item.questions" :key="idOf(question)" class="mc-question-editor">
-                  <label class="mc-field">
-                    {{ t('editor.key') }}
-                    <input v-model="question.key" />
-                  </label>
-                  <FieldRefusal :refusal="refusalAt(`syllabus[${i}].questions[${j}].key`)" :t="t" />
+                <li
+                  v-for="(question, j) in item.questions"
+                  :key="question.key"
+                  class="mc-question-editor"
+                  :data-key="question.key"
+                >
+                  <span class="mc-key">{{ question.key }}</span>
                   <label class="mc-field">
                     {{ t('editor.question') }}
-                    <textarea v-model="question.text" />
+                    <textarea
+                      :value="question.text"
+                      @change="setQuestion(item, question, { text: typed($event) })"
+                    />
                   </label>
-                  <FieldRefusal :refusal="refusalAt(`syllabus[${i}].questions[${j}].text`)" :t="t" />
                   <label class="mc-multiple">
                     <input
                       type="checkbox"
                       :checked="question.multiple"
-                      @change="editor.setMultiple(i, j, ($event.target as HTMLInputElement).checked)"
+                      @change="setMultiple(item, question, ticked($event))"
                     />
                     {{ t('editor.multiple') }}
                   </label>
                   <ul class="mc-choices" :aria-label="t('editor.choices')">
                     <li
                       v-for="(choice, k) in question.choices"
-                      :key="idOf(choice)"
+                      :key="choice.key"
                       class="mc-choice-editor"
+                      :data-key="choice.key"
                       :data-correct="choice.correct || undefined"
                     >
                       <label class="mc-field">
-                        {{ t('editor.key') }}
-                        <input v-model="choice.key" />
-                      </label>
-                      <label class="mc-field">
                         {{ t('editor.choice') }}
-                        <input v-model="choice.text" />
+                        <input
+                          :value="choice.text"
+                          @change="setChoice(item, question, k, { text: typed($event) })"
+                        />
                       </label>
                       <label class="mc-correct">
                         <input
                           type="checkbox"
                           :checked="choice.correct"
-                          @change="editor.setCorrect(i, j, k, ($event.target as HTMLInputElement).checked)"
+                          @change="setCorrect(item, question, k, ticked($event))"
                         />
                         {{ t('editor.correct') }}
                       </label>
-                      <button type="button" class="mc-remove" @click="editor.removeChoice(i, j, k)">
+                      <button type="button" class="mc-remove" @click="removeChoice(item, question, k)">
                         {{ t('editor.remove') }}
                       </button>
-                      <FieldRefusal
-                        :refusal="refusalAt(`syllabus[${i}].questions[${j}].choices[${k}]`)"
-                        :t="t"
-                      />
                     </li>
                   </ul>
-                  <FieldRefusal :refusal="refusalOn(`syllabus[${i}].questions[${j}].choices`)" :t="t" />
-                  <button type="button" class="mc-add" @click="editor.addChoice(i, j)">
+                  <label class="mc-field mc-new">
+                    {{ t('editor.choice') }}
+                    <input v-model="pending[`${item.key}/${question.key}`]" />
+                  </label>
+                  <button type="button" class="mc-add" @click="addChoice(item, question)">
                     {{ t('editor.add_choice') }}
                   </button>
-                  <button type="button" class="mc-move" @click="editor.moveQuestion(i, j, -1)">
+                  <FieldRefusal :refusal="at(`syllabus[${i}].questions[${j}]`)" :t="t" />
+                  <button
+                    type="button"
+                    class="mc-move"
+                    @click="editor.moveQuestion(item.key, question.key, j - 1)"
+                  >
                     {{ t('editor.up') }}
                   </button>
-                  <button type="button" class="mc-move" @click="editor.moveQuestion(i, j, 1)">
+                  <button
+                    type="button"
+                    class="mc-move"
+                    @click="editor.moveQuestion(item.key, question.key, j + 1)"
+                  >
                     {{ t('editor.down') }}
                   </button>
-                  <button type="button" class="mc-remove" @click="editor.removeQuestion(i, j)">
+                  <button
+                    type="button"
+                    class="mc-remove"
+                    @click="editor.removeQuestion(item.key, question.key)"
+                  >
                     {{ t('editor.remove') }}
                   </button>
                 </li>
               </ol>
-              <button type="button" class="mc-add" @click="editor.addQuestion(i)">
+              <label class="mc-field mc-new">
+                {{ t('editor.question') }}
+                <textarea v-model="pending[item.key]" />
+              </label>
+              <button type="button" class="mc-add" @click="addQuestion(item)">
                 {{ t('editor.add_question') }}
               </button>
+              <FieldRefusal :refusal="at(`syllabus[${i}].questions[${item.questions.length}]`)" :t="t" />
             </template>
 
-            <button type="button" class="mc-move" @click="editor.moveItem(i, -1)">
+            <button type="button" class="mc-move" @click="move(item, i, -1)">
               {{ t('editor.up') }}
             </button>
-            <button type="button" class="mc-move" @click="editor.moveItem(i, 1)">
+            <button type="button" class="mc-move" @click="move(item, i, 1)">
               {{ t('editor.down') }}
             </button>
-            <button type="button" class="mc-remove" @click="editor.removeItem(i)">
+            <button type="button" class="mc-remove" @click="editor.remove(item.key)">
               {{ t('editor.remove') }}
             </button>
           </li>
         </ol>
-        <FieldRefusal :refusal="refusalOn('syllabus')" :t="t" />
-        <button type="button" class="mc-add" @click="editor.addLesson()">{{ t('editor.add_lesson') }}</button>
-        <button type="button" class="mc-add" @click="editor.addQuiz()">{{ t('editor.add_quiz') }}</button>
-        <button type="button" class="mc-add" @click="editor.addSection()">
+        <FieldRefusal :refusal="on('syllabus')" :t="t" />
+        <label class="mc-field mc-new">
+          {{ t('editor.title') }}
+          <input v-model="adding" />
+        </label>
+        <button type="button" class="mc-add" @click="addItem('lesson')">{{ t('editor.add_lesson') }}</button>
+        <button type="button" class="mc-add" @click="addItem('quiz')">{{ t('editor.add_quiz') }}</button>
+        <button type="button" class="mc-add" @click="addItem('section')">
           {{ t('editor.add_section') }}
         </button>
+        <FieldRefusal :refusal="editor.refusalAt(`syllabus[${content.syllabus.length}]`)" :t="t" />
       </fieldset>
 
       <div v-if="!readOnly" class="mc-editor-actions">
-        <button type="submit" class="mc-save" :disabled="!canSave">
-          {{ busy ? t('editor.saving') : t('editor.save') }}
-        </button>
-        <button type="button" class="mc-publish" :disabled="!canPublish" @click="onPublish">
+        <button type="button" class="mc-publish" :disabled="!canPublish" @click="editor.publish()">
           {{ busy ? t('editor.publishing') : t('editor.publish') }}
         </button>
-        <FieldRefusal v-if="!refusal" :refusal="publishRefusal" :t="t" />
-        <FieldRefusal :refusal="strayRefusal" :t="t" />
+        <ul v-if="faults.length > 0" class="mc-faults" :data-faults="faults.length">
+          <li v-for="fault in faults" :key="`${fault.part}:${fault.code}`">
+            <FieldRefusal :refusal="fault" :t="t" />
+          </li>
+        </ul>
+        <FieldRefusal :refusal="stray()" :t="t" />
         <p v-if="failed" class="mc-error" role="alert">{{ t('error.failed') }}</p>
       </div>
     </form>

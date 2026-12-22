@@ -1,5 +1,5 @@
 // What a version is checked against before it is written, as the crate
-// checks it (`Content::check` and `Content::check_publishable`): the same
+// checks it (`Content::check` and `Content::publish_faults`): the same
 // bounds, in the same order, refused at the same part with the same code —
 // so that an editor says what the server would refuse before it is sent.
 
@@ -141,18 +141,28 @@ export function checkContent(content: Content): Refusal | null {
 }
 
 /**
- * The first part of `content` that cannot be published, and why — what
- * `checkContent` refuses; a syllabus with no quiz; then, in the order of the
- * syllabus, a lesson with no video and a quiz drawing more questions than
- * its pool holds. Null when it can be.
+ * Every reason `content` cannot be published, as the crate's
+ * `Content::publish_faults`: what `checkContent` refuses, alone — a content
+ * that cannot be saved is read no further; otherwise a syllabus with no
+ * quiz, then, in the order of the syllabus, each lesson with no video and
+ * each quiz drawing more questions than its pool holds. None when it can be.
  */
-export function checkPublishable(content: Content): Refusal | null {
-  return first(() => {
-    checkAll(content)
-    if (!content.syllabus.some((item) => item.kind === 'quiz')) refuse('syllabus', 'no_quiz')
-    content.syllabus.forEach((item, i) => {
-      if (item.kind === 'lesson' && BLANK.test(item.video)) refuse(`syllabus[${i}].video`, 'no_video')
-      if (item.kind === 'quiz' && item.draws > item.questions.length) refuse(`syllabus[${i}].draws`, 'draws')
-    })
+export function publishFaults(content: Content): Refusal[] {
+  const refused = checkContent(content)
+  if (refused) return [refused]
+  const faults: Refusal[] = []
+  if (!content.syllabus.some((item) => item.kind === 'quiz'))
+    faults.push({ part: 'syllabus', code: 'no_quiz' })
+  content.syllabus.forEach((item, i) => {
+    if (item.kind === 'lesson' && BLANK.test(item.video))
+      faults.push({ part: `syllabus[${i}].video`, code: 'no_video' })
+    if (item.kind === 'quiz' && item.draws > item.questions.length)
+      faults.push({ part: `syllabus[${i}].draws`, code: 'draws' })
   })
+  return faults
+}
+
+/** The first of `publishFaults(content)`: why `content` cannot be published; null when it can be. */
+export function checkPublishable(content: Content): Refusal | null {
+  return publishFaults(content)[0] ?? null
 }

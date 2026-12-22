@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // A certificate as its holder sees it: its number, name, course and days,
 // whether it is valid, and the holder's consent to the public registry,
-// which they turn on and off. The `actions` slot is the application's —
+// which they turn on and off: `list` asks the application, which gives the
+// certificate again as it answered it. The `actions` slot is the application's —
 // the download of its document, a link to its verification.
 import type { Certificate } from '../core/contract/types.js'
 import type { Messages } from '../core/i18n.js'
@@ -10,7 +11,7 @@ import { useCertificate } from './useCertificate.js'
 const props = defineProps<{
   certificate: Certificate | null | undefined
   today: string
-  list?: (certificate: Certificate, listed: boolean) => Promise<Certificate>
+  list?: (certificate: Certificate, listed: boolean) => Promise<unknown>
   locale?: string
   messages?: Messages
 }>()

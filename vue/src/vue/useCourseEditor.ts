@@ -1,229 +1,246 @@
-// A course's version as its editor writes it: the draft, checked as the
-// crate checks it before anything is sent — what it would refuse to save,
-// and what it would refuse to publish, at the same part with the same
-// code — its syllabus of lessons and quizzes under their sections, each
-// quiz's pool and each question's choices; saved and published through the application. A
-// published version is read only: it never changes.
+// A course's draft as its editor writes it, one change at a time: a lesson,
+// a quiz, a section or a question added, replaced, moved or removed, each
+// sent as one `Edit` with the revision the draft was read at, so that a
+// draft someone else saved meanwhile is not written over. Each is worked
+// out here first as the crate would make it, and one it would refuse is
+// not sent: the refusal is said at its part.
+//
+// The draft is the one given — the application reads it, and reads it again
+// after each change. Nothing of it is kept here: only whether a change is
+// under way, and what the last one was refused for. A published version is
+// read only: it never changes.
 
-import { computed, reactive, ref, toRaw, toValue, watch, type MaybeRefOrGetter } from 'vue'
-import type { Content, Invalid, Item, Question, Quiz, Version } from '../core/contract/types.js'
-import { checkContent, checkPublishable, type Refusal } from '../core/check.js'
-import { isPublished, newChoice, newLesson, newQuestion, newQuiz, newSection } from '../core/course.js'
-import { isAt } from '../core/refusal.js'
+import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import type {
+  Content,
+  Invalid,
+  Item,
+  Lesson,
+  Question,
+  Quiz,
+  Section,
+  Settings,
+  Version,
+} from '../core/contract/types.js'
+import { checkContent, publishFaults, type Refusal } from '../core/check.js'
+import { freshKey, isPublished } from '../core/course.js'
+import { applyEdit, editRefusal, type Edit } from '../core/edit.js'
+import { isAt, refusalOf } from '../core/refusal.js'
 import { useSpeech, type Speech } from './i18n.js'
-import { useWork } from './work.js'
 
-export interface CourseEditorOptions extends Speech {
-  /** Saves the draft's content: the application's handler over the crate's `courses::save`, answering the version saved. */
-  save: (content: Content) => Promise<Version>
-  /** Publishes the draft saved: the application's handler over the crate's `courses::publish`, answering the version published. */
-  publish: (version: Version) => Promise<Version>
+/** What a version says of itself beside its syllabus: no item of it, so no `Edit` writes it. */
+export interface CourseDetails {
+  title: string
+  summary: string
+  settings: Settings
 }
 
-const copy = (content: Content): Content => structuredClone(toRaw(content))
-/** The parts of a version the editor has a field for. */
-const DRAWN = ['title', 'summary', 'settings', 'syllabus']
+export interface CourseEditorOptions extends Speech {
+  /**
+   * Makes one edit on the draft read at `revision`: the application's
+   * handler over the crate's `courses::edit`, which calls the `Content`
+   * function `edit.op` names (`add`, `set`, `move_item`…) — one endpoint
+   * for every edit, or one for each. The draft is then read again.
+   */
+  edit: (edit: Edit, revision: number) => Promise<unknown>
+  /**
+   * Writes the draft's title, summary and settings, read at `revision`:
+   * the application's handler over the crate's `courses::edit`, setting
+   * those of its `Content`. Without it, `setDetails` writes nothing.
+   */
+  details?: (details: CourseDetails, revision: number) => Promise<unknown>
+  /** Publishes the draft read at `revision`: the application's handler over the crate's `courses::publish`. */
+  publish: (revision: number) => Promise<unknown>
+}
 
-export function useCourseEditor(version: MaybeRefOrGetter<Version>, options: CourseEditorOptions) {
+/** What a new lesson is given: its title at least, the crate refusing one without. */
+export type NewLesson = Partial<Lesson> & { title: string }
+/** What a new quiz is given: its title at least. Its pool starts empty, and it draws one question. */
+export type NewQuiz = Partial<Quiz> & { title: string }
+/** What a new section is given: its title at least. */
+export type NewSection = Partial<Section> & { title: string }
+/** What a new question is given: all but its key, which is made up unless one is given. */
+export type NewQuestion = Omit<Question, 'key'> & { key?: string }
+
+export function useCourseEditor(
+  version: MaybeRefOrGetter<Version | null | undefined>,
+  options: CourseEditorOptions,
+) {
   const said = useSpeech(options)
-  const { busy, refusal: answered, failed, run } = useWork()
-  /** The version as the application last answered it. */
-  const saved = ref<Version>(toValue(version))
-  const draft = reactive<Content>(copy(saved.value.content))
-  let seeded = JSON.stringify(saved.value.content)
-  /** What the application was last sent, while its refusal stands. */
-  let sent: string | null = null
+  const current = computed(() => toValue(version) ?? null)
+  const content = computed<Content | null>(() => current.value?.content ?? null)
+  /** The revision the draft given was read at, which every change sends back. */
+  const revision = computed(() => current.value?.revision ?? null)
+  /** Whether nothing can be changed: the version is published, or none is given. */
+  const readOnly = computed(() => current.value == null || isPublished(current.value))
 
-  /** A row's identity while it is edited, whatever its key or place: items, questions and choices move. */
-  const ids = new WeakMap<object, number>()
-  let lastId = 0
-  const idOf = (row: object): number => {
-    const raw = toRaw(row)
-    let id = ids.get(raw)
-    if (id == null) ids.set(raw, (id = ++lastId))
-    return id
-  }
+  /** Whether a change is under way: one at a time. */
+  const busy = ref(false)
+  /** Why the last change was refused: by the crate's own check, here, before anything was sent, or by the application. */
+  const refusal = ref<Refusal | Invalid | null>(null)
+  /** Whether the last change failed for anything but a refusal — the application did, or it named what the draft no longer has. */
+  const failed = ref(false)
+  /** Whether the draft was saved since it was read: the application reads it again, and the change is made anew. */
+  const stale = computed(() => refusal.value?.code === 'stale')
 
-  /** Gives each row of `fresh` the identity of the row of `old` with its key, so a save remounts no row. */
-  function carry<T extends { key: string }>(
-    old: readonly T[],
-    fresh: readonly T[],
-    within?: (was: T, now: T) => void,
-  ): void {
-    const byKey = new Map(old.map((row) => [row.key, toRaw(row)]))
-    for (const row of fresh) {
-      const was = byKey.get(row.key)
-      const id = was && ids.get(was)
-      if (!was || id == null) continue
-      byKey.delete(row.key)
-      ids.set(toRaw(row), id)
-      within?.(was, row)
-    }
-  }
-
-  function seed(from: Version): void {
-    saved.value = from
-    seeded = JSON.stringify(from.content)
-    const fresh = copy(from.content)
-    carry(toRaw(draft).syllabus, fresh.syllabus, (was, now) => {
-      if (was.kind === 'quiz' && now.kind === 'quiz')
-        carry(was.questions, now.questions, (question, same) => carry(question.choices, same.choices))
-    })
-    Object.assign(draft, fresh)
-    answered.value = null
-    sent = null
-  }
-  // Another version, or the same one changed by someone else, is edited afresh.
+  // Another version is another draft: what the last one was refused for is not about it.
   watch(
-    () => toValue(version),
-    (given) => seed(given),
-  )
-
-  // The application's refusal is about what it was sent: a change to the draft answers it.
-  watch(
-    () => JSON.stringify(draft),
-    (now) => {
-      if (sent != null && now !== sent) answered.value = null
+    () => `${current.value?.course}/${current.value?.number}`,
+    () => {
+      refusal.value = null
+      failed.value = false
     },
   )
 
-  const readOnly = computed(() => isPublished(saved.value))
-  const dirty = computed(() => JSON.stringify(draft) !== seeded)
-  /** What the crate would refuse to save, before it is sent. */
-  const refusal = computed<Refusal | null>(() => checkContent(draft))
-  /** What the crate would refuse to publish, before it is sent. */
-  const publishRefusal = computed<Refusal | null>(() => checkPublishable(draft))
-  /** What the application answered the last save or publish was refused for, until the draft changes. */
-  const serverRefusal = computed<Invalid | null>(() => answered.value)
-  /** The application's refusal at a part the draft has no field for — the version, the course. */
-  const strayRefusal = computed<Invalid | null>(() => {
-    const refused = serverRefusal.value
-    return refused && !DRAWN.some((part) => isAt(refused.part, part)) ? refused : null
-  })
-  /** The refusal about `part` or a part inside it — the check's, the application's answer, or what publishing would refuse there. */
+  /** Every reason the draft cannot be published, as the crate's `Content::publish_faults`: none when it can be. */
+  const faults = computed<Refusal[]>(() => (content.value ? publishFaults(content.value) : []))
+  /** The first reason the draft cannot be published about `part` or a part inside it. */
+  const faultAt = (part: string): Refusal | null => faults.value.find((f) => isAt(f.part, part)) ?? null
+  /** The last refusal, when it is about `part` or a part inside it. */
   const refusalAt = (part: string): Refusal | null =>
-    [refusal.value, serverRefusal.value, publishRefusal.value].find((r) => r != null && isAt(r.part, part)) ??
-    null
+    refusal.value && isAt(refusal.value.part, part) ? refusal.value : null
+  const canPublish = computed(() => !readOnly.value && faults.value.length === 0 && !busy.value)
 
-  /** The refusal about `part` itself — a list, not one of its items. */
-  const refusalOn = (part: string): Refusal | null =>
-    [refusal.value, serverRefusal.value].find((r) => r != null && r.part === part) ?? null
+  /** Why the crate would refuse `edit` on the draft as it is; null when it would not. A form asks before it sends. */
+  const check = (edit: Edit): Refusal | null => (content.value ? editRefusal(content.value, edit) : null)
 
-  const canSave = computed(() => !readOnly.value && dirty.value && refusal.value == null && !busy.value)
-  const canPublish = computed(() => !readOnly.value && publishRefusal.value == null && !busy.value)
-
-  const quizAt = (i: number): Quiz | null => {
-    const item = draft.syllabus[i]
-    return item?.kind === 'quiz' ? item : null
-  }
-  const questionAt = (i: number, j: number): Question | null => quizAt(i)?.questions[j] ?? null
-  const editing = (change: () => void) => {
-    if (!readOnly.value) change()
-  }
-  function moveIn<T>(list: T[], from: number, by: number): void {
-    const to = from + by
-    if (from < 0 || from >= list.length || to < 0 || to >= list.length) return
-    const [moved] = list.splice(from, 1)
-    list.splice(to, 0, moved as T)
+  /** Calls the application with the revision read, one call at a time. Whether it did what was asked. */
+  async function send(call: (revision: number) => Promise<unknown>): Promise<boolean> {
+    const read = revision.value
+    if (read == null) return false
+    busy.value = true
+    try {
+      await call(read)
+      return true
+    } catch (error) {
+      refusal.value = refusalOf(error)
+      failed.value = refusal.value == null
+      return false
+    } finally {
+      busy.value = false
+    }
   }
 
-  const addLesson = () => editing(() => draft.syllabus.push(newLesson(draft)))
-  const addQuiz = () => editing(() => draft.syllabus.push(newQuiz(draft)))
-  const addSection = () => editing(() => draft.syllabus.push(newSection(draft)))
-  const removeItem = (i: number) => editing(() => draft.syllabus.splice(i, 1))
-  const moveItem = (i: number, by: number) => editing(() => moveIn<Item>(draft.syllabus, i, by))
-  const addQuestion = (i: number) =>
-    editing(() => {
-      const quiz = quizAt(i)
-      quiz?.questions.push(newQuestion(quiz))
-    })
-  const removeQuestion = (i: number, j: number) => editing(() => quizAt(i)?.questions.splice(j, 1))
-  const moveQuestion = (i: number, j: number, by: number) =>
-    editing(() => {
-      const quiz = quizAt(i)
-      if (quiz) moveIn(quiz.questions, j, by)
-    })
-  const addChoice = (i: number, j: number) =>
-    editing(() => {
-      const question = questionAt(i, j)
-      question?.choices.push(newChoice(question))
-    })
-  const removeChoice = (i: number, j: number, k: number) =>
-    editing(() => questionAt(i, j)?.choices.splice(k, 1))
-  /** Marks choice `k` correct or not; on a single-choice question, the only one correct. */
-  const setCorrect = (i: number, j: number, k: number, correct: boolean) =>
-    editing(() => {
-      const question = questionAt(i, j)
-      if (!question?.choices[k]) return
-      question.choices.forEach((choice, c) => {
-        if (c === k) choice.correct = correct
-        else if (correct && !question.multiple) choice.correct = false
-      })
-    })
-  /** Makes a question single or multiple choice; single, it keeps only its first correct choice. */
-  const setMultiple = (i: number, j: number, multiple: boolean) =>
-    editing(() => {
-      const question = questionAt(i, j)
-      if (!question) return
-      question.multiple = multiple
-      if (multiple) return
-      let kept = false
-      question.choices.forEach((choice) => {
-        if (choice.correct && kept) choice.correct = false
-        kept ||= choice.correct
-      })
-    })
-
-  /** Saves the draft; refused, without asking the application, at what the crate would refuse. */
-  async function save(): Promise<Version | undefined> {
-    if (readOnly.value || busy.value) return undefined
-    if (refusal.value) return undefined
-    const content = copy(draft)
-    sent = JSON.stringify(content)
-    const version = await run(() => options.save(content))
-    if (version) seed(version)
-    return version
+  /** Whether a change may be made now; the last refusal is forgotten when it may. */
+  function ready(): boolean {
+    if (readOnly.value || busy.value) return false
+    refusal.value = null
+    failed.value = false
+    return true
   }
 
-  /** Publishes the draft, saving it first when it changed; refused, without asking the application, at what the crate would refuse to publish. */
-  async function publish(): Promise<Version | undefined> {
-    if (readOnly.value || busy.value || publishRefusal.value) return undefined
-    if (dirty.value && !(await save())) return undefined
-    sent = JSON.stringify(draft)
-    const published = await run(() => options.publish(saved.value))
-    if (published) seed(published)
-    return published
+  /**
+   * Makes `edit`: worked out on the draft as the crate would first, and
+   * sent only when the crate would make it — refused here otherwise, the
+   * application not asked. Whether the application made it.
+   */
+  async function apply(edit: Edit): Promise<boolean> {
+    const draft = content.value
+    if (!draft || !ready()) return false
+    if (!applyEdit(draft, edit)) {
+      refusal.value = editRefusal(draft, edit)
+      failed.value = refusal.value == null
+      return false
+    }
+    // Handed plain, whatever it was built from: an application sends it, or clones it, as it is.
+    const plain = JSON.parse(JSON.stringify(edit)) as Edit
+    return send((read) => options.edit(plain, read))
+  }
+
+  /** Adds `item` last, under a key made up from `prefix` unless it has one. The key, or null when it was not added. */
+  async function add(item: Item, prefix: string): Promise<string | null> {
+    const key = item.key || freshKey(prefix, content.value?.syllabus ?? [])
+    return (await apply({ op: 'add', item: { ...item, key } })) ? key : null
+  }
+
+  /** Adds a lesson last: its key made up unless one is given, no video and no duration unless given. Its key, or null when it was not added. */
+  const addLesson = ({ key = '', title, description = '', video = '', duration = 0 }: NewLesson) =>
+    add({ kind: 'lesson', key, title, description, video, duration }, 'lesson')
+  /** Adds a quiz last: its pool empty and one question drawn unless given. Its key, or null when it was not added. */
+  const addQuiz = ({ key = '', title, description = '', draws = 1, questions = [] }: NewQuiz) =>
+    add({ kind: 'quiz', key, title, description, draws, questions }, 'quiz')
+  /** Adds a section last. Its key, or null when it was not added. */
+  const addSection = ({ key = '', title }: NewSection) => add({ kind: 'section', key, title }, 'section')
+  /** Replaces the lesson, quiz or section of `item`'s key and kind, where it is. */
+  const setItem = (item: Item) => apply({ op: 'set', item })
+  /** Removes the lesson, quiz or section `key`: a section alone, what it headed staying. */
+  const remove = (key: string) => apply({ op: 'remove', key })
+  /** Moves the lesson or quiz `key` to `position`, from 0, among those of `section`, or in the whole syllabus when none. */
+  const moveItem = (key: string, position: number, section: string | null = null) =>
+    apply({ op: 'move_item', key, position, section })
+  /** Moves the section `key`, with what it heads, to `position`, from 0, among the sections. */
+  const moveSection = (key: string, position: number) => apply({ op: 'move_section', key, position })
+
+  /** Adds a question last to the pool of the quiz `quiz`, under a key made up unless one is given. Its key, or null when it was not added. */
+  async function addQuestion(quiz: string, question: NewQuestion): Promise<string | null> {
+    const pool = content.value?.syllabus.find((item) => item.kind === 'quiz' && item.key === quiz)
+    const key = question.key || freshKey('question', pool?.kind === 'quiz' ? pool.questions : [])
+    return (await apply({ op: 'add_question', quiz, question: { ...question, key } })) ? key : null
+  }
+  /** Replaces the question of `question`'s key in the pool of the quiz `quiz`, where it is. */
+  const setQuestion = (quiz: string, question: Question) => apply({ op: 'set_question', quiz, question })
+  /** Moves the question `question` of the quiz `quiz` to `position`, from 0, in its pool. */
+  const moveQuestion = (quiz: string, question: string, position: number) =>
+    apply({ op: 'move_question', quiz, question, position })
+  /** Removes the question `question` from the pool of the quiz `quiz`. */
+  const removeQuestion = (quiz: string, question: string) => apply({ op: 'remove_question', quiz, question })
+
+  /** Whether `setDetails` writes: the draft can be changed, and `details` is given. */
+  const canSetDetails = computed(() => !readOnly.value && options.details != null)
+
+  /**
+   * Writes the title, the summary or the settings — those given, the rest
+   * as the draft has them — through `details`; refused here, the
+   * application not asked, at what the crate would refuse. Whether the
+   * application wrote them.
+   */
+  async function setDetails(change: Partial<CourseDetails>): Promise<boolean> {
+    const draft = content.value
+    const call = options.details
+    if (!draft || !call || !ready()) return false
+    const { title, summary, settings } = { ...draft, ...change }
+    const details: CourseDetails = { title, summary, settings: { ...settings } }
+    refusal.value = checkContent({ ...draft, ...details })
+    if (refusal.value) return false
+    return send((read) => call(details, read))
+  }
+
+  /** Publishes the draft; refused here, the application not asked, at the first reason it cannot be. Whether the application published it. */
+  async function publish(): Promise<boolean> {
+    if (!ready()) return false
+    refusal.value = faults.value[0] ?? null
+    if (refusal.value) return false
+    return send((read) => options.publish(read))
   }
 
   return {
-    version: saved,
-    draft,
+    version: current,
+    content,
+    revision,
     readOnly,
-    dirty,
+    faults,
+    faultAt,
     refusal,
-    publishRefusal,
-    serverRefusal,
-    strayRefusal,
     refusalAt,
-    idOf,
-    refusalOn,
-    canSave,
-    canPublish,
+    stale,
     busy,
     failed,
+    canPublish,
+    canSetDetails,
+    check,
+    apply,
     addLesson,
     addQuiz,
     addSection,
-    removeItem,
+    setItem,
+    remove,
     moveItem,
+    moveSection,
     addQuestion,
-    removeQuestion,
+    setQuestion,
     moveQuestion,
-    addChoice,
-    removeChoice,
-    setCorrect,
-    setMultiple,
-    save,
+    removeQuestion,
+    setDetails,
     publish,
     ...said,
   }

@@ -1,10 +1,10 @@
-import { effectScope, nextTick } from 'vue'
+import { effectScope, nextTick, ref } from 'vue'
 import { describe, expect, it, vi } from 'vitest'
 import listed from '../core/contract/fixtures/listed.js'
 import verifications from '../core/contract/fixtures/verifications.js'
 import type { Listed, Verification } from '../core/contract/types.js'
 import type { Search } from '../core/registry.js'
-import { useRegistry } from './useRegistry.js'
+import { useRegistry, useRegistrySearch } from './useRegistry.js'
 
 const settle = async () => {
   await nextTick()
@@ -21,7 +21,7 @@ function registryOf(
   const searches: Search[] = []
   const numbers: string[] = []
   const registry = effectScope().run(() =>
-    useRegistry({
+    useRegistrySearch({
       delay: 0,
       ...more,
       search: async (search) => {
@@ -38,7 +38,7 @@ function registryOf(
   return { registry, searches, numbers }
 }
 
-describe('useRegistry', () => {
+describe('useRegistrySearch', () => {
   it('lists the first page, and pages through what it found', async () => {
     const { registry, searches } = registryOf()
     await settle()
@@ -81,9 +81,32 @@ describe('useRegistry', () => {
     expect(registry.verifyState.value).toBe('not_a_number')
 
     const none = registryOf(null)
+    expect(none.registry.verifyState.value).toBe('idle')
     none.registry.typed.value = '7KQ-2M9-XA0'
+    expect(none.registry.number.value).toBe('7KQ-2M9-XA0')
+    expect(none.registry.verifyState.value).toBe('idle')
     await none.registry.verify()
     expect(none.registry.verifyState.value).toBe('not_issued')
+  })
+
+  it('says a number is being checked until the application answers, and that it failed when it does', async () => {
+    let answer!: (reason: Error) => void
+    const registry = effectScope().run(() =>
+      useRegistrySearch({
+        search: async () => listed as Listed,
+        verify: () => new Promise((_, reject) => (answer = reject)),
+      }),
+    )!
+    registry.typed.value = '7KQ-2M9-XA0'
+    const verifying = registry.verify()
+    expect(registry.verifyState.value).toBe('checking')
+    answer(new Error('down'))
+    await verifying
+    expect(registry.verifyState.value).toBe('failed')
+    registry.typed.value = ''
+    expect(registry.verifyState.value).toBe('idle')
+    await registry.verify()
+    expect(registry.verifyState.value).toBe('not_a_number')
   })
 
   it('counts the pages it can ask for, above the most a page lists', async () => {
@@ -126,5 +149,66 @@ describe('useRegistry', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('useRegistry', () => {
+  const found = verifications[0] as Verification
+
+  it('reads the page it is given, and asks nothing', () => {
+    const page = ref(2)
+    const text = ref(' ana ')
+    const given = ref<Listed | undefined>(undefined)
+    const registry = effectScope().run(() => useRegistry({ text, page, size: 10, listed: given }))!
+    expect(registry.search.value).toEqual({ text: 'ana', offset: 10, limit: 10 })
+    expect([registry.listings.value, registry.total.value, registry.pages.value]).toEqual([[], 0, 1])
+    given.value = listed as Listed
+    expect(registry.total.value).toBe(21)
+    expect(registry.pages.value).toBe(3)
+    expect(registry.listings.value[0]?.holder).toBe('Ana Pérez')
+    page.value = 1
+    text.value = ''
+    expect(registry.search.value).toEqual({ text: '', offset: 0, limit: 10 })
+  })
+
+  it('searches for everything, on the first page of twenty, when it is given nothing', () => {
+    const registry = effectScope().run(() => useRegistry())!
+    expect(registry.search.value).toEqual({ text: '', offset: 0, limit: 20 })
+    expect(registry.refusal.value).toBeNull()
+    expect(registry.verifyState.value).toBe('idle')
+    expect(registry.number.value).toBeNull()
+  })
+
+  it('says a search the crate would refuse, and gives none to ask for', () => {
+    const text = ref('a'.repeat(256))
+    const registry = effectScope().run(() => useRegistry({ text }))!
+    expect(registry.refusal.value).toEqual({ part: 'search', code: 'too_long' })
+    expect(registry.search.value).toBeNull()
+    text.value = 'a'.repeat(255)
+    expect(registry.refusal.value).toBeNull()
+    expect(registry.search.value?.text).toHaveLength(255)
+  })
+
+  it('reads the number typed, and where its verification stands, from what it is given', () => {
+    const typed = ref<string | null>(null)
+    const verification = ref<Verification | null | undefined>(undefined)
+    const registry = effectScope().run(() => useRegistry({ typed, verification }))!
+    expect([registry.number.value, registry.verifyState.value]).toEqual([null, 'idle'])
+    typed.value = '7kq 2m9 xa5'
+    expect([registry.number.value, registry.verifyState.value]).toEqual([null, 'not_a_number'])
+    typed.value = '7kq 2m9 xao'
+    expect([registry.number.value, registry.verifyState.value]).toEqual(['7KQ-2M9-XA0', 'checking'])
+    verification.value = null
+    expect(registry.verifyState.value).toBe('not_issued')
+    verification.value = found
+    expect(registry.verifyState.value).toBe('found')
+    expect(registry.verification.value?.holder).toBe('Ana Pérez')
+  })
+
+  it('takes no verification of another number for the one typed', () => {
+    const registry = effectScope().run(() => useRegistry({ typed: '000-000-000', verification: found }))!
+    expect(registry.number.value).toBe('000-000-000')
+    expect(registry.verification.value).toBeNull()
+    expect(registry.verifyState.value).toBe('checking')
   })
 })

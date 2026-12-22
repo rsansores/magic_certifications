@@ -6,11 +6,11 @@ import type {
   Answer,
   Attempt,
   Certificate,
-  Content,
   Coursework,
+  CourseDetails,
   Coverage,
+  Edit,
   Feature,
-  Lesson,
   Listed,
   Progress,
   QuizProgress,
@@ -19,20 +19,25 @@ import type {
   Verification,
   Version,
   VersionSummary,
-} from '../src/core/index.js'
+} from '../src/index.js'
 import {
+  applyEdit,
   bestOf,
   checkContent,
-  checkPublishable,
+  courseworkOf,
   coverageOf,
+  drawQuestions,
+  editRefusal,
   expiryOf,
   finalGrade,
+  gradeAnswers,
   parseNumber,
   lessonsOf,
+  publishFaults,
   quizzesOf,
   statusOf,
   validityOf,
-} from '../src/core/index.js'
+} from '../src/index.js'
 import { content } from './course.js'
 
 const now = () => new Date().toISOString()
@@ -40,12 +45,20 @@ export const today = () => new Date().toISOString().slice(0, 10)
 const pause = () => new Promise((resolve) => setTimeout(resolve, 250))
 
 const versions: Version[] = [
-  { course: 1, number: 1, created_at: '2026-12-01T09:00:00Z', published_at: '2026-12-02T10:30:00Z', content },
+  {
+    course: 1,
+    number: 1,
+    created_at: '2026-12-01T09:00:00Z',
+    published_at: '2026-12-02T10:30:00Z',
+    revision: 1,
+    content,
+  },
   {
     course: 1,
     number: 2,
     created_at: '2026-12-10T16:00:00Z',
     published_at: null,
+    revision: 1,
     content: structuredClone({ ...content, title: 'Using Notes, revised' }),
   },
 ]
@@ -88,27 +101,7 @@ function drawNumber(): string {
 const refused = (part: string, code: string, reason: string) => ({ part, code, reason })
 
 // The learner's side.
-export function coursework(): Coursework {
-  const { title, summary, settings, syllabus } = published.content
-  return {
-    course: 1,
-    version: 1,
-    title,
-    summary,
-    settings,
-    syllabus: syllabus.map((item) =>
-      item.kind !== 'quiz'
-        ? item
-        : {
-            kind: 'quiz',
-            key: item.key,
-            title: item.title,
-            description: item.description,
-            draws: item.draws,
-          },
-    ),
-  }
-}
+export const coursework = (): Coursework => courseworkOf(published)
 
 export function progress(): Progress {
   const settings = published.content.settings
@@ -125,6 +118,7 @@ export function progress(): Progress {
     }
   })
   const grade = claimed?.grade ?? finalGrade(quizzes.map((q) => q.best))
+  const lessons = lessonsOf(published.content).map((lesson) => lesson.key)
   return {
     enrollment: {
       id: 1,
@@ -136,9 +130,9 @@ export function progress(): Progress {
       grade: claimed?.grade ?? null,
     },
     quizzes,
-    seen: lessonsOf(published.content)
-      .map((lesson) => lesson.key)
-      .filter((key) => seen.has(key)),
+    seen: lessons.filter((key) => seen.has(key)),
+    done: lessons.filter((key) => seen.has(key)).length + quizzes.filter((q) => q.attempts > 0).length,
+    steps: lessons.length + quizzes.length,
     grade,
     status: statusOf(quizzes, settings.passing_grade, claimed != null),
   }
@@ -148,19 +142,24 @@ export function progress(): Progress {
 const seen = new Set<string>()
 
 /** Says the learner has seen `lesson`, as a handler over `enrollments::see` would. */
-export function see(lesson: Lesson): void {
-  seen.add(lesson.key)
+export function see(lesson: string): void {
+  seen.add(lesson)
 }
 
-export async function address(lesson: Lesson): Promise<Address> {
+/** The address of a lesson's video, of any version: the editor's preview plays the draft's. */
+export async function address(key: string): Promise<Address> {
   await pause()
+  const lesson = versions.flatMap((v) => lessonsOf(v.content)).find((l) => l.key === key)
+  if (!lesson?.video) throw new Error(`no video for ${key}`)
   return { url: lesson.video, expires_at: new Date(Date.now() + 15 * 60_000).toISOString() }
 }
+
+/** A number below `bound`, as the crate's `Random` gives one. */
+export const random = (bound: number) => Math.floor(Math.random() * bound)
 
 export async function start(quiz: string): Promise<Attempt> {
   await pause()
   const pool = quizzesOf(published.content).find((q) => q.key === quiz)!
-  const drawn = [...pool.questions].sort(() => Math.random() - 0.5).slice(0, pool.draws)
   const attempt: Attempt = {
     id: attempts.length + 1,
     enrollment: 1,
@@ -170,39 +169,39 @@ export async function start(quiz: string): Promise<Attempt> {
     honor_code_accepted_at: now(),
     started_at: now(),
     submitted_at: null,
-    questions: drawn.map((q) => ({
-      key: q.key,
-      text: q.text,
-      multiple: q.multiple,
-      choices: q.choices.map((c) => ({ key: c.key, text: c.text })),
-    })),
+    questions: drawQuestions(pool, random),
+    saved: [],
     outcome: null,
   }
   attempts.push(attempt)
   return structuredClone(attempt)
 }
 
-export async function resume(id: number): Promise<Attempt> {
-  await pause()
+export function attempt(id: number): Attempt {
   return structuredClone(attempts.find((a) => a.id === id)!)
+}
+
+/** Keeps what was chosen so far on an open attempt, as a handler over `enrollments::save` would. */
+export async function saveAnswers(sent: Attempt, answers: Answer[]): Promise<Attempt> {
+  await pause()
+  const attempt = attempts.find((a) => a.id === sent.id)!
+  if (attempt.outcome) throw refused('attempt', 'submitted', 'was submitted')
+  attempt.saved = structuredClone(answers)
+  return structuredClone(attempt)
 }
 
 export async function submit(sent: Attempt, answers: Answer[]): Promise<Attempt> {
   await pause()
   const attempt = attempts.find((a) => a.id === sent.id)!
   const pool = quizzesOf(published.content).find((q) => q.key === attempt.quiz)!
-  const marked = attempt.questions.map((asked) => {
-    const question = pool.questions.find((q) => q.key === asked.key)!
-    const chosen = answers.find((a) => a.question === asked.key)?.choices ?? []
-    const correct = question.choices.filter((c) => c.correct).map((c) => c.key)
-    const right = chosen.length === correct.length && correct.every((c) => chosen.includes(c))
-    return { question: asked.key, choices: chosen, right }
-  })
+  // Throws the crate's refusal for an answer that is none of the attempt's.
+  attempt.outcome = gradeAnswers(
+    pool,
+    attempt.questions.map((q) => q.key),
+    answers,
+  )
   attempt.submitted_at = now()
-  attempt.outcome = {
-    score: { correct: marked.filter((m) => m.right).length, asked: marked.length },
-    answers: marked,
-  }
+  attempt.saved = []
   return structuredClone(attempt)
 }
 
@@ -292,20 +291,43 @@ export function summaries(): VersionSummary[] {
 export const versionOf = (number: number): Version =>
   structuredClone(versions.find((v) => v.number === number)!)
 
-export async function save(saved: Content): Promise<Version> {
-  await pause()
+/** The draft, when it is still as it was read: as `courses::edit` refuses a stale revision. */
+function draftAt(revision: number): Version {
   const draft = versions.find((v) => v.published_at == null)
   if (!draft) throw refused('version', 'published', 'is published')
-  const invalid = checkContent(saved)
-  if (invalid) throw refused(invalid.part, invalid.code, 'is refused')
-  draft.content = structuredClone(saved)
+  if (draft.revision !== revision) throw refused('revision', 'stale', 'was saved since it was read')
+  return draft
+}
+
+/** Makes one edit on the draft, as a handler over `courses::edit` would. */
+export async function edit(change: Edit, revision: number): Promise<Version> {
+  await pause()
+  const draft = draftAt(revision)
+  const next = applyEdit(draft.content, change)
+  if (!next) {
+    const invalid = editRefusal(draft.content, change)
+    throw invalid ? refused(invalid.part, invalid.code, 'is refused') : new Error('nothing of that key')
+  }
+  draft.content = next
+  draft.revision++
   return structuredClone(draft)
 }
 
-export async function publish(version: Version): Promise<Version> {
+export async function details(change: CourseDetails, revision: number): Promise<Version> {
   await pause()
-  const draft = versions.find((v) => v.number === version.number)!
-  const invalid = checkPublishable(draft.content)
+  const draft = draftAt(revision)
+  const next = { ...draft.content, ...structuredClone(change) }
+  const invalid = checkContent(next)
+  if (invalid) throw refused(invalid.part, invalid.code, 'is refused')
+  draft.content = next
+  draft.revision++
+  return structuredClone(draft)
+}
+
+export async function publish(revision: number): Promise<Version> {
+  await pause()
+  const draft = draftAt(revision)
+  const invalid = publishFaults(draft.content)[0]
   if (invalid) throw refused(invalid.part, invalid.code, 'is refused')
   draft.published_at = now()
   return structuredClone(draft)
@@ -326,14 +348,14 @@ const lessons: LessonFeatures[] = [
     lesson: 'writing',
     title: 'Writing a note',
     features: [
-      { feature: 'notes/tags.feature', fingerprint: 't1' },
-      { feature: 'notes/write.feature', fingerprint: 'w2' },
+      { feature: 'notes/tags.feature', fingerprint: 't1', title: 'Tag a note' },
+      { feature: 'notes/write.feature', fingerprint: 'w2', title: 'Write a note' },
     ],
   },
   {
     lesson: 'sharing',
     title: 'Sharing a note',
-    features: [{ feature: 'notes/share.feature', fingerprint: 'h1' }],
+    features: [{ feature: 'notes/share.feature', fingerprint: 'h1', title: 'Share a note' }],
   },
 ]
 
@@ -342,9 +364,10 @@ export const coverage = (): Coverage => coverageOf(lessons, features)
 export async function confirm(key: string): Promise<Coverage> {
   await pause()
   const lesson = lessons.find((l) => l.lesson === key)!
-  const listed = new Map(features.map((f) => [f.key, f.fingerprint]))
-  lesson.features = lesson.features
-    .filter((l) => listed.has(l.feature))
-    .map((l) => ({ feature: l.feature, fingerprint: listed.get(l.feature)! }))
+  const listed = new Map(features.map((f) => [f.key, f]))
+  lesson.features = lesson.features.flatMap((l) => {
+    const feature = listed.get(l.feature)
+    return feature ? [{ feature: feature.key, fingerprint: feature.fingerprint, title: feature.title }] : []
+  })
   return coverage()
 }

@@ -13,25 +13,33 @@ const fresh: QuizProgress = {
   best: null,
   open: null,
 }
-const started: Attempt = { ...open, id: 1, number: 1 } as Attempt
+const started: Attempt = { ...(open as Attempt), id: 1, number: 1, saved: [] }
+const submitted = (sent: Attempt): Attempt => ({ ...(attempt as Attempt), id: sent.id, number: sent.number })
 
-function quizOf(progress: QuizProgress, host: { submitted?: Answer[][]; starts?: number } = {}) {
+// An application as it wires the composable: it holds what it read, and
+// each write reads it again.
+function quizOf(progress: QuizProgress, given: Attempt | null = null) {
   const quiz = ref(progress)
+  const shown = ref<Attempt | null | undefined>(given)
+  const host = { starts: 0, saved: [] as Answer[][], submitted: [] as Answer[][] }
   const scope = effectScope()
   const state = scope.run(() =>
-    useQuizAttempt(quiz, {
+    useQuizAttempt(quiz, shown, {
       start: async () => {
-        host.starts = (host.starts ?? 0) + 1
-        return { ...structuredClone(started), number: quiz.value.attempts + 1 }
+        host.starts++
+        const number = quiz.value.attempts + 1
+        shown.value = { ...structuredClone(started), id: number, number }
       },
-      resume: async (id) => ({ ...(structuredClone(open) as Attempt), id }),
+      save: async (_, answers) => {
+        host.saved.push(answers)
+      },
       submit: async (sent, answers) => {
-        ;(host.submitted ??= []).push(answers)
-        return { ...(attempt as Attempt), id: sent.id, number: sent.number }
+        host.submitted.push(answers)
+        shown.value = submitted(sent)
       },
     }),
   )!
-  return { quiz, state, host, scope }
+  return { quiz, shown, state, host, scope }
 }
 
 describe('useQuizAttempt', () => {
@@ -40,18 +48,30 @@ describe('useQuizAttempt', () => {
     expect(state.phase.value).toBe('honor_code')
     expect(state.attemptsLeft.value).toBe(3)
     expect(state.canStart.value).toBe(false)
-    await state.start()
-    expect(host.starts).toBeUndefined()
+    expect(await state.start()).toBe(false)
+    expect(host.starts).toBe(0)
     expect(state.refusal.value).toMatchObject({ part: 'honor_code', code: 'honor_code' })
     expect(state.phase.value).toBe('honor_code')
 
     state.accepted.value = true
     expect(state.canStart.value).toBe(true)
-    await state.start()
+    expect(await state.start()).toBe(true)
     expect(host.starts).toBe(1)
     expect(state.refusal.value).toBeNull()
     expect(state.phase.value).toBe('answering')
     expect(state.unanswered.value).toBe(2)
+  })
+
+  it('shows nothing of an attempt the application has not given', async () => {
+    const quiz = ref(fresh)
+    const state = effectScope().run(() =>
+      useQuizAttempt(quiz, undefined, { start: async () => started, submit: async () => attempt }),
+    )!
+    state.accepted.value = true
+    expect(await state.start()).toBe(true)
+    // What `start` answered is the application's to give: nothing is kept of it here.
+    expect(state.attempt.value).toBeNull()
+    expect(state.phase.value).toBe('honor_code')
   })
 
   it('submits the choices chosen, then shows the result and one attempt fewer', async () => {
@@ -62,14 +82,18 @@ describe('useQuizAttempt', () => {
     state.choose('q2', 'no')
     expect(state.chosen('q2', 'no')).toBe(true)
     expect(state.unanswered.value).toBe(1)
-    const result = await state.submit()
+    expect(await state.submit()).toBe(true)
+    await nextTick()
     expect(host.submitted).toEqual([[{ question: 'q2', choices: ['no'] }]])
-    expect(result?.outcome?.score).toEqual({ correct: 1, asked: 2 })
+    expect(state.attempt.value?.outcome?.score).toEqual({ correct: 1, asked: 2 })
     expect(state.phase.value).toBe('result')
     expect(state.mark('q1')?.right).toBe(false)
     expect(state.attemptsLeft.value).toBe(2)
-    state.choose('q2', 'yes')
-    expect(state.chosen('q2', 'yes')).toBe(false)
+    expect(state.unanswered.value).toBe(0)
+    // A result shows what was chosen, and takes no other choice.
+    expect(state.chosen('q1', 'no')).toBe(true)
+    state.choose('q1', 'yes')
+    expect(state.chosen('q1', 'yes')).toBe(false)
   })
 
   it('asks for the honor code again before the next attempt, and keeps the count until the application reads it', async () => {
@@ -80,11 +104,17 @@ describe('useQuizAttempt', () => {
     state.again()
     expect(state.phase.value).toBe('honor_code')
     expect(state.accepted.value).toBe(false)
+    expect(state.attempt.value).toBeNull()
     // Not read again yet: one fewer than the application said.
     expect(state.attemptsLeft.value).toBe(2)
     // Read again once it counted: the application's count.
     quiz.value = { ...fresh, attempts: 1, attempts_left: 2, best: { correct: 1, asked: 2 } }
     expect(state.attemptsLeft.value).toBe(2)
+    // The next attempt is the one shown, though the one left is given no more.
+    state.accepted.value = true
+    await state.start()
+    expect(state.phase.value).toBe('answering')
+    expect(state.attempt.value?.number).toBe(2)
   })
 
   it('offers no other attempt after the last', async () => {
@@ -103,29 +133,43 @@ describe('useQuizAttempt', () => {
     expect(state.attemptsLeft.value).toBe(0)
   })
 
-  it('continues an attempt left open, with the same questions, without the honor code again', async () => {
-    const { state, host } = quizOf({ ...fresh, attempts: 1, attempts_left: 2, open: 2 })
+  it('says an attempt is left open until the application gives it, then continues it without the honor code', async () => {
+    const { state, shown, host } = quizOf({ ...fresh, attempts: 1, attempts_left: 2, open: 2 }, null)
     expect(state.phase.value).toBe('resumable')
-    await state.resume()
-    expect(host.starts).toBeUndefined()
+    shown.value = structuredClone(open) as Attempt
+    await nextTick()
+    expect(host.starts).toBe(0)
     expect(state.attempt.value?.id).toBe(2)
     expect(state.attempt.value?.questions.map((q) => q.key)).toEqual(['q2', 'q3'])
     expect(state.phase.value).toBe('answering')
   })
 
+  it('shows a submitted attempt the application gives, as its result', () => {
+    const { state } = quizOf(
+      { ...fresh, attempts: 1, attempts_left: 2, best: { correct: 1, asked: 2 } },
+      attempt as Attempt,
+    )
+    expect(state.phase.value).toBe('result')
+    expect(state.attemptsLeft.value).toBe(2)
+    expect(state.mark('q3')?.right).toBe(true)
+  })
+
+  it('takes no attempt of another quiz for this one’s', () => {
+    const { state } = quizOf(fresh, { ...(open as Attempt), quiz: 'advanced' })
+    expect(state.attempt.value).toBeNull()
+    expect(state.phase.value).toBe('honor_code')
+  })
+
   it('says why the application refused, or that it failed', async () => {
-    const quiz = ref(fresh)
     let answer: unknown = { part: 'quiz', code: 'attempts_spent', reason: 'no attempt is left' }
-    const scope = effectScope()
-    const state = scope.run(() =>
-      useQuizAttempt(quiz, {
+    const state = effectScope().run(() =>
+      useQuizAttempt(fresh, null, {
         start: () => Promise.reject(answer),
-        resume: () => Promise.reject(answer),
         submit: () => Promise.reject(answer),
       }),
     )!
     state.accepted.value = true
-    await state.start()
+    expect(await state.start()).toBe(false)
     expect(state.refusal.value?.code).toBe('attempts_spent')
     expect(state.failed.value).toBe(false)
     answer = new Error('down')
@@ -143,5 +187,107 @@ describe('useQuizAttempt', () => {
     expect(state.attempt.value).toBeNull()
     expect(state.accepted.value).toBe(false)
     expect(state.phase.value).toBe('honor_code')
+  })
+})
+
+describe('the answers of an open attempt', () => {
+  const standing: QuizProgress = { ...fresh, attempts: 1, attempts_left: 2, open: 2 }
+
+  it('start from those saved on it', () => {
+    const { state } = quizOf(standing, open as Attempt)
+    expect(state.phase.value).toBe('answering')
+    expect(state.answers.value).toEqual([
+      { question: 'q2', choices: ['yes'] },
+      { question: 'q3', choices: [] },
+    ])
+    expect(state.chosen('q2', 'yes')).toBe(true)
+    expect(state.unanswered.value).toBe(1)
+    expect(state.dirty.value).toBe(false)
+  })
+
+  it('keep what the learner chose since, when the same attempt is read again', async () => {
+    const { state, shown } = quizOf(standing, open as Attempt)
+    state.choose('q2', 'no')
+    state.choose('q3', 'yes')
+    // Read again, as saved elsewhere meanwhile, or as it was.
+    shown.value = { ...(open as Attempt), saved: [{ question: 'q3', choices: ['no'] }] }
+    await nextTick()
+    shown.value = structuredClone(open) as Attempt
+    await nextTick()
+    expect(state.chosen('q2', 'no')).toBe(true)
+    expect(state.chosen('q3', 'yes')).toBe(true)
+    expect(state.dirty.value).toBe(true)
+  })
+
+  it('are those of another attempt once another is given', async () => {
+    const { state, shown } = quizOf(standing, open as Attempt)
+    state.choose('q3', 'yes')
+    shown.value = { ...(open as Attempt), id: 3, saved: [{ question: 'q3', choices: ['no'] }] }
+    await nextTick()
+    expect(state.answers.value).toEqual([
+      { question: 'q2', choices: [] },
+      { question: 'q3', choices: ['no'] },
+    ])
+    expect(state.dirty.value).toBe(false)
+  })
+
+  it('are saved through the application, as they are then, and are not dirty once they are', async () => {
+    const { state, host } = quizOf(standing, open as Attempt)
+    expect(await state.save()).toBe(true)
+    state.choose('q3', 'no')
+    expect(state.dirty.value).toBe(true)
+    expect(await state.save()).toBe(true)
+    expect(host.saved.at(-1)).toEqual([
+      { question: 'q2', choices: ['yes'] },
+      { question: 'q3', choices: ['no'] },
+    ])
+    expect(state.dirty.value).toBe(false)
+    expect(host.submitted).toEqual([])
+    expect(state.phase.value).toBe('answering')
+    // What the application is handed is plain: it can be cloned, or sent, as it is.
+    expect(structuredClone(host.saved.at(-1))).toEqual(host.saved.at(-1))
+  })
+
+  it('stay dirty when the application refuses to save them, and when one was chosen while it saved', async () => {
+    let answer!: () => void
+    const refused = { part: 'attempt', code: 'submitted', reason: 'was submitted' }
+    const calls: Array<'held' | 'refused'> = ['held', 'refused']
+    const state = effectScope().run(() =>
+      useQuizAttempt(standing, open as Attempt, {
+        start: async () => undefined,
+        submit: async () => undefined,
+        save: () =>
+          calls.shift() === 'held'
+            ? new Promise<void>((resolve) => (answer = resolve))
+            : Promise.reject(refused),
+      }),
+    )!
+    state.choose('q3', 'yes')
+    const saving = state.save()
+    expect(state.saving.value).toBe(true)
+    // A save under way is not asked again.
+    expect(await state.save()).toBe(false)
+    state.choose('q3', 'no')
+    answer()
+    expect(await saving).toBe(true)
+    expect(state.dirty.value).toBe(true)
+    expect(await state.save()).toBe(false)
+    expect(state.refusal.value?.code).toBe('submitted')
+    expect(state.dirty.value).toBe(true)
+  })
+
+  it('are not saved without a save of the application’s, nor once submitted', async () => {
+    const bare = effectScope().run(() =>
+      useQuizAttempt(standing, open as Attempt, {
+        start: async () => undefined,
+        submit: async () => undefined,
+      }),
+    )!
+    bare.choose('q3', 'yes')
+    expect(await bare.save()).toBe(false)
+    const { state, host } = quizOf({ ...fresh, attempts: 1, attempts_left: 2 }, attempt as Attempt)
+    expect(state.dirty.value).toBe(false)
+    expect(await state.save()).toBe(false)
+    expect(host.saved).toEqual([])
   })
 })

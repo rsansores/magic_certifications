@@ -4,7 +4,8 @@ import open from './contract/fixtures/open.js'
 import invalid from './contract/fixtures/invalid.js'
 import draft from './contract/fixtures/draft.js'
 import type { Attempt, AskedQuestion, Content } from './contract/types.js'
-import { blankAnswers, choose, isChosen, markOf, unansweredOf } from './attempt.js'
+import { blankAnswers, choose, isChosen, markOf, savedAnswers, unansweredOf } from './attempt.js'
+import { holderRefusal } from './certificate.js'
 import { checkContent, checkPublishable } from './check.js'
 import {
   freshKey,
@@ -19,7 +20,7 @@ import {
 import { formatDay, formatGrade, MESSAGES_EN, normalizeLocale, translator } from './i18n.js'
 import { INVALID_CODES } from './contract/codes.js'
 import { isAt, refusalOf } from './refusal.js'
-import { pagesOf, searchOf } from './registry.js'
+import { pagesOf, searchOf, searchRefusal } from './registry.js'
 
 const multiple: AskedQuestion = {
   key: 'colours',
@@ -40,6 +41,26 @@ describe('an attempt answered', () => {
       { question: 'q3', choices: [] },
     ])
     expect(unansweredOf(open as Attempt, answers)).toBe(2)
+  })
+
+  it('is continued from the answers saved on it, and read from its outcome once submitted', () => {
+    expect(savedAnswers(open as Attempt)).toEqual([
+      { question: 'q2', choices: ['yes'] },
+      { question: 'q3', choices: [] },
+    ])
+    expect(savedAnswers({ ...(open as Attempt), saved: [] })).toEqual(blankAnswers(open as Attempt))
+    expect(savedAnswers(attempt as Attempt)).toEqual(
+      attempt.outcome!.answers.map(({ question, choices }) => ({ question, choices })),
+    )
+    // What the attempt does not ask or offer is left out.
+    const stray = [
+      { question: 'q2', choices: ['maybe', 'no'] },
+      { question: 'q9', choices: ['yes'] },
+    ]
+    expect(savedAnswers({ ...(open as Attempt), saved: stray })[0]).toEqual({
+      question: 'q2',
+      choices: ['no'],
+    })
   })
 
   it('takes one choice of a single-choice question, the last chosen', () => {
@@ -155,6 +176,16 @@ describe('the public registry’s pages', () => {
     expect(searchOf(' ana ', 1)).toEqual({ text: 'ana', offset: 0, limit: 20 })
     expect(searchOf('', 3, 10)).toEqual({ text: '', offset: 20, limit: 10 })
     expect(searchOf('', 0, 500)).toEqual({ text: '', offset: 0, limit: 100 })
+  })
+
+  it('refuses a search, and a holder’s name, as the crate checks them', () => {
+    expect(searchRefusal(' ana ')).toBeNull()
+    expect(searchRefusal('')).toBeNull()
+    expect(searchRefusal('a'.repeat(256))).toEqual({ part: 'search', code: 'too_long' })
+    expect(searchRefusal('a\0')).toEqual({ part: 'search', code: 'character' })
+    expect(holderRefusal('Ana Pérez')).toBeNull()
+    expect(holderRefusal(' ')).toEqual({ part: 'holder', code: 'empty' })
+    expect(holderRefusal('x'.repeat(256))).toEqual({ part: 'holder', code: 'too_long' })
   })
 
   it('counts at least one page', () => {
