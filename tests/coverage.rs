@@ -207,7 +207,7 @@ async fn a_lesson_is_stale_until_its_video_is_confirmed(pool: PgPool) {
     )
     .await
     .unwrap();
-    courses::publish(&mut conn, course, 1).await.unwrap();
+    courses::publish(&mut conn, course, 1, None).await.unwrap();
 
     // The application changed `a` and no longer lists `gone`.
     let now = list(&[("a", "a2"), ("b", "b1")]);
@@ -238,7 +238,7 @@ async fn a_published_version_s_lessons_are_linked_like_a_draft_s(pool: PgPool) {
     coverage::link(&mut conn, course, 1, "orders", &list(&[("a", "a1")]))
         .await
         .unwrap();
-    courses::publish(&mut conn, course, 1).await.unwrap();
+    courses::publish(&mut conn, course, 1, None).await.unwrap();
 
     let linked = coverage::link(
         &mut conn,
@@ -284,7 +284,7 @@ async fn the_next_draft_copies_the_links_and_a_save_lets_a_removed_lesson_s_go(p
     coverage::link(&mut conn, course, 1, "billing", &list(&[("b", "b1")]))
         .await
         .unwrap();
-    courses::publish(&mut conn, course, 1).await.unwrap();
+    courses::publish(&mut conn, course, 1, None).await.unwrap();
 
     let next = courses::open_draft(&mut conn, course).await.unwrap();
     assert_eq!(next.number, 2);
@@ -326,7 +326,7 @@ async fn every_version_s_lessons_are_read_at_once(pool: PgPool) {
     coverage::link(&mut conn, course, 1, "orders", &list(&[("a", "a1")]))
         .await
         .unwrap();
-    courses::publish(&mut conn, course, 1).await.unwrap();
+    courses::publish(&mut conn, course, 1, None).await.unwrap();
     let next = courses::open_draft(&mut conn, course).await.unwrap();
     let mut fewer = next.content.clone();
     fewer.syllabus.retain(|item| item.key() != "orders");
@@ -489,7 +489,7 @@ async fn a_lesson_is_linked_unlinked_and_confirmed_one_feature_at_a_time(pool: P
     );
 
     // A published version's lesson, as a draft's.
-    courses::publish(&mut conn, id, 1).await.unwrap();
+    courses::publish(&mut conn, id, 1, None).await.unwrap();
     coverage::link_feature(&mut conn, id, 1, "billing", &other)
         .await
         .unwrap();
@@ -589,7 +589,7 @@ async fn a_link_keeps_its_feature_s_title_and_says_how_it_is_now(pool: PgPool) {
         ]
     );
     // The next draft's links keep their titles too.
-    courses::publish(&mut conn, id, 1).await.unwrap();
+    courses::publish(&mut conn, id, 1, None).await.unwrap();
     courses::open_draft(&mut conn, id).await.unwrap();
     let copied = coverage::lessons(&mut conn, id, 2).await.unwrap();
     assert_eq!(situations(&copied[0]), situations(&linked));
@@ -613,4 +613,52 @@ async fn a_link_keeps_its_feature_s_title_and_says_how_it_is_now(pool: PgPool) {
         .situations(&now)
         .iter()
         .all(|l| l.situation == Situation::Unchanged));
+}
+
+/// How many features the lesson `orders` is linked to.
+async fn covered(conn: &mut sqlx::PgConnection) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM magic_certifications.lesson_features WHERE lesson = 'orders'",
+    )
+    .fetch_one(conn)
+    .await
+    .unwrap()
+}
+
+#[sqlx::test]
+async fn a_lesson_already_covering_the_most_features_is_linked_to_no_other(pool: PgPool) {
+    use magic_certifications::limits::MOST_FEATURES;
+
+    let (mut conn, course) = draft(&pool).await;
+    sqlx::query(
+        "INSERT INTO magic_certifications.lesson_features \
+                (course_id, number, lesson, feature, fingerprint, title) \
+         SELECT $1, 1, 'orders', 'f' || n, 'a1', 'F' FROM generate_series(1, $2) n",
+    )
+    .bind(course.0)
+    .bind(i32::try_from(MOST_FEATURES).unwrap())
+    .execute(&mut *conn)
+    .await
+    .unwrap();
+    // One more is refused, and what was written for it is not kept.
+    let more = Feature::new("one-more", "One more", "a1");
+    assert_eq!(
+        refused(coverage::link_feature(&mut conn, course, 1, "orders", &more).await),
+        ("features".to_owned(), InvalidCode::TooMany)
+    );
+    assert_eq!(
+        usize::try_from(covered(&mut conn).await).unwrap(),
+        MOST_FEATURES
+    );
+
+    // One it covers already is linked again, to its fingerprint of now.
+    let known = Feature::new("f1", "F", "a2");
+    let linked = coverage::link_feature(&mut conn, course, 1, "orders", &known)
+        .await
+        .unwrap();
+    assert_eq!(linked.features.len(), MOST_FEATURES);
+    assert_eq!(
+        usize::try_from(covered(&mut conn).await).unwrap(),
+        MOST_FEATURES
+    );
 }

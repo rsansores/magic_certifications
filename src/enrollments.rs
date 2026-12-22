@@ -846,8 +846,9 @@ impl Quiz {
     /// Grades `answers` to the questions of the keys `drawn`, in their
     /// order, as [`submit`] grades an attempt that drew them: right is
     /// exactly the correct choices, and a question left unanswered is
-    /// wrong. A key the pool does not hold asks nothing, as in an attempt.
-    /// It records nothing.
+    /// wrong. A key the pool does not hold asks nothing, as in an attempt,
+    /// and neither does a key given again: no attempt asks a question
+    /// twice. It records nothing.
     ///
     /// # Errors
     ///
@@ -869,12 +870,12 @@ impl Quiz {
     }
 }
 
-/// The questions of `quiz` of the keys `keys`, in their order.
+/// The questions of `quiz` of the keys `keys`, in their order, each once.
 fn asked<'a, K: AsRef<str>>(quiz: &'a Quiz, keys: &[K]) -> Vec<&'a Question> {
-    let pool: HashMap<&str, &Question> =
+    let mut pool: HashMap<&str, &Question> =
         quiz.questions.iter().map(|q| (q.key.as_str(), q)).collect();
     keys.iter()
-        .filter_map(|key| pool.get(key.as_ref()).copied())
+        .filter_map(|key| pool.remove(key.as_ref()))
         .collect()
 }
 

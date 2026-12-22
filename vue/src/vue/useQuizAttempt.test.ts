@@ -276,6 +276,92 @@ describe('the answers of an open attempt', () => {
     expect(state.dirty.value).toBe(true)
   })
 
+  it('are refused of the attempt they were saved on, and of no other: not of its result, nor of the next', async () => {
+    const refused = { part: 'attempt', code: 'submitted', reason: 'was submitted' }
+    const shown = ref<Attempt | null>(open as Attempt)
+    const state = effectScope().run(() =>
+      useQuizAttempt(standing, shown, {
+        start: async () => undefined,
+        submit: async () => undefined,
+        save: () => Promise.reject(refused),
+      }),
+    )!
+    state.choose('q3', 'yes')
+    expect(await state.save()).toBe(false)
+    expect(state.refusal.value?.code).toBe('submitted')
+    // The attempt is given submitted: what its save was refused for is not about its result.
+    shown.value = submitted(open as Attempt)
+    await nextTick()
+    expect(state.phase.value).toBe('result')
+    expect(state.refusal.value).toBeNull()
+    expect(state.failed.value).toBe(false)
+
+    // A save that fails for anything else, then another attempt: nothing failed about it.
+    const other = ref<Attempt | null>(open as Attempt)
+    const failing = effectScope().run(() =>
+      useQuizAttempt(standing, other, {
+        start: async () => undefined,
+        submit: async () => undefined,
+        save: () => Promise.reject(new Error('offline')),
+      }),
+    )!
+    failing.choose('q3', 'yes')
+    await failing.save()
+    expect(failing.failed.value).toBe(true)
+    other.value = { ...(open as Attempt), id: (open as Attempt).id + 1 }
+    await nextTick()
+    expect(failing.failed.value).toBe(false)
+  })
+
+  it('are not refused by a save that lands once the attempt was submitted', async () => {
+    let land!: (refusal: unknown) => void
+    const refused = { part: 'attempt', code: 'submitted', reason: 'was submitted' }
+    const shown = ref<Attempt | null>(open as Attempt)
+    const state = effectScope().run(() =>
+      useQuizAttempt(standing, shown, {
+        start: async () => undefined,
+        submit: async (sent) => {
+          shown.value = submitted(sent)
+        },
+        save: () => new Promise<void>((_, reject) => (land = reject)),
+      }),
+    )!
+    state.choose('q3', 'yes')
+    const saving = state.save()
+    expect(await state.submit()).toBe(true)
+    await nextTick()
+    expect(state.phase.value).toBe('result')
+    land(refused)
+    expect(await saving).toBe(false)
+    expect(state.refusal.value).toBeNull()
+    expect(state.failed.value).toBe(false)
+  })
+
+  it('are submitted once, and saved no more, when the application answers before it gives the attempt again', async () => {
+    const shown = ref<Attempt | null>(open as Attempt)
+    const host = { saved: 0, submitted: 0 }
+    const state = effectScope().run(() =>
+      useQuizAttempt(standing, shown, {
+        start: async () => undefined,
+        // It answers, and has not read the attempt again yet.
+        submit: async () => void host.submitted++,
+        save: async () => void host.saved++,
+      }),
+    )!
+    state.choose('q3', 'yes')
+    expect(state.canSubmit.value).toBe(true)
+    expect(await state.submit()).toBe(true)
+    expect(state.phase.value).toBe('answering')
+    expect(state.canSubmit.value).toBe(false)
+    expect(await state.submit()).toBe(false)
+    expect(await state.save()).toBe(false)
+    expect(host).toEqual({ saved: 0, submitted: 1 })
+    // Given again as submitted, it is the result.
+    shown.value = submitted(open as Attempt)
+    await nextTick()
+    expect(state.phase.value).toBe('result')
+  })
+
   it('are not saved without a save of the application’s, nor once submitted', async () => {
     const bare = effectScope().run(() =>
       useQuizAttempt(standing, open as Attempt, {

@@ -43,6 +43,7 @@ const {
   attemptsLeft,
   phase,
   canStart,
+  canSubmit,
   busy,
   dirty,
   refusal,
@@ -53,12 +54,20 @@ const {
 } = quizAttempt
 
 /** Chooses, and saves what is chosen when the application saves: again while a choice was made during a save. */
-async function onChoose(question: string, choice: string) {
+let saved: Promise<void> = Promise.resolve()
+function onChoose(question: string, choice: string) {
   quizAttempt.choose(question, choice)
   if (!props.save) return
-  while (dirty.value && (await quizAttempt.save())) {
-    // What was chosen meanwhile is saved next.
-  }
+  saved = saved.then(async () => {
+    while (dirty.value && (await quizAttempt.save())) {
+      // What was chosen meanwhile is saved next.
+    }
+  })
+}
+/** Submits once the save under way has landed, so that none lands on an attempt already submitted. */
+async function onSubmit() {
+  await saved
+  await quizAttempt.submit()
 }
 </script>
 
@@ -95,7 +104,7 @@ async function onChoose(question: string, choice: string) {
       class="mc-attempt"
       :data-attempt="shown.number"
       :data-dirty="dirty || undefined"
-      @submit.prevent="quizAttempt.submit()"
+      @submit.prevent="onSubmit()"
     >
       <fieldset
         v-for="(question, i) in shown.questions"
@@ -105,7 +114,7 @@ async function onChoose(question: string, choice: string) {
         :data-right="
           quizAttempt.mark(question.key) ? String(quizAttempt.mark(question.key)!.right) : undefined
         "
-        :disabled="phase === 'result' || busy"
+        :disabled="phase === 'result' || !canSubmit"
       >
         <legend class="mc-question-text">
           <span class="mc-question-number">{{
@@ -138,7 +147,7 @@ async function onChoose(question: string, choice: string) {
         <p v-if="unanswered > 0" class="mc-unanswered" :data-unanswered="unanswered">
           {{ t('quiz.unanswered', { n: unanswered }) }}
         </p>
-        <button type="submit" class="mc-submit" :disabled="busy">
+        <button type="submit" class="mc-submit" :disabled="!canSubmit">
           {{ busy ? t('quiz.submitting') : t('quiz.submit') }}
         </button>
       </template>

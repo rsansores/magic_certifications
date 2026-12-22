@@ -4,7 +4,8 @@
 // each confirmed once someone watched it again — on a published version
 // too, since a confirmation records a fact about the video, not a change
 // to the course. The coverage is the one given: every function that writes
-// calls the application, which reads it again.
+// calls the application, and resolves once it read the coverage — and the
+// lessons, when it gives them — again.
 
 import { computed, ref, toValue, type MaybeRefOrGetter } from 'vue'
 import type { Coverage, Feature, LessonFeatures, LinkedFeature, Stale } from '../core/contract/types.js'
@@ -17,7 +18,7 @@ export interface CoverageOptions extends Speech {
   lessons?: MaybeRefOrGetter<readonly LessonFeatures[] | null | undefined>
   /** The application's list of features, as it is now. */
   features?: MaybeRefOrGetter<readonly Feature[] | null | undefined>
-  /** Confirms that a lesson's video still shows what the application does: the application's handler over the crate's `coverage::confirm`. */
+  /** Confirms that a lesson's video still shows what the application does: the application's handler over the crate's `coverage::confirm`. It resolves once the coverage was read again, as each function below does. */
   confirm?: (lesson: string) => Promise<unknown>
   /** Whether a lesson can be confirmed now, read each time: by default, whether `confirm` is given. */
   canConfirm?: MaybeRefOrGetter<boolean>

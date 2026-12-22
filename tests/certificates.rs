@@ -18,7 +18,7 @@ const TODAY: Date = date!(2026 - 12 - 15);
 /// One quiz of one question, its first choice right, valid 12 months.
 async fn course(conn: &mut PoolConnection<Postgres>) -> CourseId {
     let draft = courses::create(conn, &content()).await.unwrap();
-    courses::publish(conn, draft.course, draft.number)
+    courses::publish(conn, draft.course, draft.number, None)
         .await
         .unwrap();
     draft.course
@@ -559,7 +559,7 @@ async fn the_registry_is_paged_bounded_and_searched_ignoring_case_and_accents(po
     }
     assert_eq!(
         refused(registry::listed(&mut conn, &Search::new("a".repeat(256)), TODAY).await),
-        ("search".into(), InvalidCode::TooLong)
+        ("text".into(), InvalidCode::TooLong)
     );
     let page = registry::listed(&mut conn, &Search::new("").page(0, 100), TODAY)
         .await
@@ -775,6 +775,6 @@ async fn the_staff_search_every_certificate_valid_or_not_listed_or_not(pool: PgP
     );
     assert_eq!(
         refused(certificates::search(&mut conn, &Search::new("x".repeat(256))).await),
-        ("search".into(), InvalidCode::TooLong)
+        ("text".into(), InvalidCode::TooLong)
     );
 }

@@ -485,7 +485,10 @@ pub struct Verification {
 /// ```
 ///
 /// It is read from a query as it is, each part optional:
-/// `?text=perez&offset=20&limit=10`.
+/// `?text=perez&offset=20&limit=10`. Its text holds at most
+/// [`LONGEST_SEARCH`](crate::limits::LONGEST_SEARCH) characters, and a
+/// page lists from 1 to [`MOST_LISTED`](crate::limits::MOST_LISTED),
+/// [`DEFAULT_LISTED`](crate::limits::DEFAULT_LISTED) when it is not said.
 ///
 /// ```
 /// use magic_certifications::Search;
@@ -555,13 +558,13 @@ impl Search {
     ///
     /// # Errors
     ///
-    /// At `search` when its text is longer than
+    /// At `text` when its text is longer than
     /// [`LONGEST_SEARCH`](crate::limits::LONGEST_SEARCH) characters or holds
     /// U+0000, or at `limit` with [`InvalidCode::OutOfRange`] when it is not
     /// from 1 to [`MOST_LISTED`](crate::limits::MOST_LISTED).
     pub fn check(&self) -> Result<(), Invalid> {
         use crate::limits::{LONGEST_SEARCH, MOST_LISTED};
-        crate::check::text("search", &self.text, LONGEST_SEARCH, false)?;
+        crate::check::text("text", &self.text, LONGEST_SEARCH, false)?;
         if !(1..=MOST_LISTED).contains(&self.limit) {
             return Err(Invalid::new(
                 "limit",

@@ -233,10 +233,14 @@ pub async fn of_learner(conn: &mut PgConnection, learner: &str) -> Result<Vec<Ce
 /// empty text finds every one. Who may read it is the application's to
 /// say: each certificate comes whole, with its learner and its grade.
 ///
-/// A number is matched exactly; a name's words, anywhere in it, each a
-/// `LIKE` of its own, so the trigram index
-/// [`registry::listed`](crate::registry::listed) names serves this search
-/// too.
+/// A page is read in the order of the index `certificates_search`, the
+/// rows of the page and those before it, and no more: every certificate
+/// is not sorted for each. Counting them is one scan of the certificates,
+/// which a search by name is too until it has found its page: a name's
+/// words are matched anywhere in it, each a `LIKE` of its own, so the
+/// trigram index [`registry::listed`](crate::registry::listed) names
+/// serves this search too, where there are many. A number is matched
+/// exactly.
 ///
 /// # Errors
 ///
@@ -244,35 +248,39 @@ pub async fn of_learner(conn: &mut PgConnection, learner: &str) -> Result<Vec<Ce
 pub async fn search(conn: &mut PgConnection, search: &Search) -> Result<CertificatePage, Error> {
     search.check()?;
     let (patterns, number) = search.terms();
+    // Those found: every word in the folded name, or the number.
+    let found = |query: &mut QueryBuilder<'_, Postgres>| {
+        query.push(" WHERE (true");
+        for pattern in &patterns {
+            query.push(" AND c.search LIKE ").push_bind(pattern.clone());
+        }
+        query.push(") OR c.number = ").push_bind(number.clone());
+    };
     // One statement: the total, and the page beside it (none past the last
-    // page), as the registry reads its own.
+    // page). The page is cut before its enrollments are joined, in the
+    // order of the index, so that it reads no certificate past its last.
     let mut query = QueryBuilder::<Postgres>::new(
-        "WITH matches AS ( \
-             SELECT c.id, c.number, c.enrollment_id, e.learner, e.course_id, \
-                    e.number AS version, c.title, c.holder, e.grade, c.issued_on, c.expires_on, \
-                    c.listed_at, c.revoked_at, c.revocation, c.search \
-             FROM magic_certifications.certificates c \
-             JOIN magic_certifications.enrollments e ON e.id = c.enrollment_id \
-             WHERE (true",
+        "SELECT total.n, c.id, c.number, c.enrollment_id, e.learner, e.course_id, \
+                e.number, c.title, c.holder, e.grade, c.issued_on, c.expires_on, \
+                c.listed_at, c.revoked_at, c.revocation \
+         FROM (SELECT count(*) AS n FROM magic_certifications.certificates c",
     );
-    for pattern in patterns {
-        query.push(" AND c.search LIKE ").push_bind(pattern);
-    }
+    found(&mut query);
+    query.push(
+        ") total \
+         LEFT JOIN LATERAL (SELECT * FROM magic_certifications.certificates c",
+    );
+    found(&mut query);
     query
-        .push(") OR c.number = ")
-        .push_bind(number)
-        .push(
-            ") \
-         SELECT total.n, page.id, page.number, page.enrollment_id, page.learner, \
-                page.course_id, page.version, page.title, page.holder, page.grade, \
-                page.issued_on, page.expires_on, page.listed_at, page.revoked_at, page.revocation \
-         FROM (SELECT count(*) AS n FROM matches) total \
-         LEFT JOIN LATERAL (SELECT * FROM matches ORDER BY search, number LIMIT ",
-        )
+        .push(" ORDER BY c.search, c.number LIMIT ")
         .push_bind(i64::from(search.limit))
         .push(" OFFSET ")
         .push_bind(i64::from(search.offset))
-        .push(") page ON true ORDER BY page.search, page.number");
+        .push(
+            ") c ON true \
+         LEFT JOIN magic_certifications.enrollments e ON e.id = c.enrollment_id \
+         ORDER BY c.search, c.number",
+        );
     let rows = query.build().fetch_all(&mut *conn).await?;
     let total: i64 = rows.first().map_or(Ok(0), |row| row.try_get(0))?;
     let mut certificates = Vec::with_capacity(rows.len());

@@ -36,7 +36,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             ),
         )));
     let draft = courses::create(&mut tx, &content).await?;
-    let published = courses::publish(&mut tx, draft.course, draft.number).await?;
+    let published = courses::publish(&mut tx, draft.course, draft.number, None).await?;
     println!(
         "course {}: version {} published",
         published.course, published.number

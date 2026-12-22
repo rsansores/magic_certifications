@@ -9,7 +9,14 @@
 ALTER TABLE magic_certifications.versions
     ADD COLUMN revision int NOT NULL DEFAULT 1 CHECK (revision > 0);
 COMMENT ON COLUMN magic_certifications.versions.revision IS
-    'How many times it was written: 1 when it is opened, one more each time its draft is saved. An editor sends back the one it read, and a draft saved since is not written over.';
+    'The write of its course''s drafts that left it as it is (courses.revision then): one more each time its draft is saved. An editor sends back the one it read, and a draft saved since is not written over, nor published.';
+
+-- The count is the course's, not the draft's: a draft discarded and
+-- opened again under the same number never takes a revision it had.
+ALTER TABLE magic_certifications.courses
+    ADD COLUMN revision int NOT NULL DEFAULT 1 CHECK (revision > 0);
+COMMENT ON COLUMN magic_certifications.courses.revision IS
+    'How many times a draft of it was written, the opening of each counted: the revision of the last one written. It only grows, so that no two states of a version number''s drafts share a revision.';
 
 ALTER TABLE magic_certifications.attempts
     ADD COLUMN saved jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(saved) = 'array');
@@ -21,6 +28,7 @@ ALTER TABLE magic_certifications.lesson_features
 COMMENT ON COLUMN magic_certifications.lesson_features.title IS
     'The feature''s title when the lesson was linked to it or its video was last confirmed, for when the application no longer lists the feature; empty for a link older than this column, until then.';
 
--- Every certificate, as the application's staff search them: by the
--- holder's folded name in its order, whatever its validity.
+-- Every certificate, as the application's staff page through them: in
+-- the order of the holder's folded name, whatever its validity, a page
+-- read off the index without sorting them all.
 CREATE INDEX certificates_search ON magic_certifications.certificates (search, number);

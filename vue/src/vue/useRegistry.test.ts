@@ -26,7 +26,7 @@ function registryOf(
       ...more,
       search: async (search) => {
         searches.push(search)
-        if (search.text === 'refused') throw { part: 'search', code: 'character', reason: 'holds U+0000' }
+        if (search.text === 'refused') throw { part: 'text', code: 'character', reason: 'holds U+0000' }
         return listed as Listed
       },
       verify: async (number) => {
@@ -125,7 +125,7 @@ describe('useRegistrySearch', () => {
     await settle()
     registry.query.value = 'a'.repeat(256)
     await settle()
-    expect(registry.refusal.value).toEqual({ part: 'search', code: 'too_long' })
+    expect(registry.refusal.value).toEqual({ part: 'text', code: 'too_long' })
     expect(searches).toHaveLength(1)
     registry.query.value = 'refused'
     await settle()
@@ -182,7 +182,7 @@ describe('useRegistry', () => {
   it('says a search the crate would refuse, and gives none to ask for', () => {
     const text = ref('a'.repeat(256))
     const registry = effectScope().run(() => useRegistry({ text }))!
-    expect(registry.refusal.value).toEqual({ part: 'search', code: 'too_long' })
+    expect(registry.refusal.value).toEqual({ part: 'text', code: 'too_long' })
     expect(registry.search.value).toBeNull()
     text.value = 'a'.repeat(255)
     expect(registry.refusal.value).toBeNull()

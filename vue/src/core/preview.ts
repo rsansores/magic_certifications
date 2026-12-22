@@ -88,7 +88,8 @@ function checkAnswers(asked: readonly Question[], answers: readonly Answer[]): v
  */
 export function gradeAnswers(quiz: Quiz, drawn: readonly string[], answers: readonly Answer[]): Outcome {
   const pool = new Map(quiz.questions.map((q) => [q.key, q]))
-  const asked = drawn.flatMap((key) => pool.get(key) ?? [])
+  // A key the pool does not hold asks nothing, nor one given again.
+  const asked = [...new Set(drawn)].flatMap((key) => pool.get(key) ?? [])
   checkAnswers(asked, answers)
   const marked = asked.map((question): Marked => {
     const choices = answers.find((a) => a.question === question.key)?.choices ?? []

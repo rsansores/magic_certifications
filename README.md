@@ -125,11 +125,15 @@ overwrite each other and none depends on a position that moved meanwhile.
 application gives each the handler it likes, and decides before it who may
 make it.
 
-Every write of a draft counts its **revision** (`Version::revision`, from
-1). An editor that sends the revision it read is refused with `stale` at
-`revision` when the draft was written since, rather than writing over what
-it has not seen; one that sends none writes over it, as `courses::save`
-does.
+Every write of a draft gives it the next **revision**
+(`Version::revision`): a number that only grows, counted by the course, so
+that a draft discarded and opened again under its number never takes one
+it had. An editor that sends the revision it read is refused with `stale`
+at `revision` when the draft was written since, rather than writing over
+what it has not seen; one that sends none writes over it, as
+`courses::save` does. `courses::publish` takes the revision too: a version
+never changes once published, so what is published is the draft its
+publisher read, or nothing.
 
 ```rust,no_run
 use magic_certifications::{courses, CourseId, Error, Item, Lesson};
@@ -146,6 +150,42 @@ assert_eq!(draft.revision, revision + 1);
 # }
 ```
 
+The revision is the draft's, not a part's: an edit decided on an older
+reading is refused whatever part was written since. An application that
+would rather let two people work on different parts at once sends no
+revision to the crate, and compares the part itself in the closure, which
+runs on the draft as it is stored, under its lock — the editor sends the
+part as it read it beside the part as it wants it:
+
+```rust,no_run
+use magic_certifications::{courses, CourseId, Error, Item};
+
+/// Your handler's own error: the crate's, or the part changed since.
+enum Refused {
+    Crate(Error),
+    Changed,
+}
+impl From<Error> for Refused {
+    fn from(error: Error) -> Self {
+        Self::Crate(error)
+    }
+}
+
+# async fn run(pool: sqlx::PgPool, course: CourseId, read: Item, wanted: Item) -> Result<(), Refused> {
+let mut conn = pool.acquire().await.map_err(Error::from)?;
+courses::edit(&mut conn, course, 1, None, |content| {
+    // Someone changed this lesson since: theirs is kept. Another part
+    // changed meanwhile is no reason to refuse.
+    if content.syllabus.iter().find(|item| item.key() == read.key()) != Some(&read) {
+        return Err(Refused::Changed);
+    }
+    Ok(content.set(wanted)?)
+})
+.await?;
+# Ok(())
+# }
+```
+
 | A handler of yours                | calls                       | and answers                          |
 | --------------------------------- | --------------------------- | ------------------------------------ |
 | list the courses                  | `courses::courses`          | `Course[]`                           |
@@ -153,7 +193,7 @@ assert_eq!(draft.revision, revision + 1);
 | read a course, its versions, one  | `courses::course`, `courses::versions`, `courses::version` | `Course`, `VersionSummary[]`, `Version` |
 | save the draft                    | `courses::save`             | `Version`, or `Invalid` (422)        |
 | change a part of the draft        | `courses::edit`, with `Content::add`, `set`, `move_item`… | `Version`, or `Invalid` (409 `stale` / 422) |
-| publish the draft                 | `courses::publish`          | `Version`, or `Invalid` (409 / 422)  |
+| publish the draft                 | `courses::publish`          | `Version`, or `Invalid` (409, `stale` too / 422) |
 | open the next draft               | `courses::open_draft`       | `Version`, or `Invalid` (409)        |
 | discard the draft                 | `courses::discard`          | `Version` (as it was), or `Invalid` (409) |
 | open version 1 again              | `courses::open_first`       | `Version`, or `Invalid` (409 / 422)  |
@@ -281,7 +321,7 @@ use magic_certifications::{courses, enrollments, CourseId};
 
 # async fn run(pool: sqlx::PgPool, course: CourseId, draft: i32) -> Result<(), magic_certifications::Error> {
 let mut tx = pool.begin().await?;
-courses::publish(&mut tx, course, draft).await?;
+courses::publish(&mut tx, course, draft, None).await?;
 let moved = enrollments::advance(&mut tx, course).await?;
 tx.commit().await?;
 println!("{} enrollments now take the newest version", moved.len());
@@ -340,8 +380,11 @@ application's to say.
 Your staff find a certificate among all of them (`certificates::search`):
 a page of every certificate issued — listed or not, valid, expired or
 revoked — whose holder's name holds the words of a `Search`, or whose
-number it is, ordered by name, with how many there are in all. It shows
-what the registry never does, so who may call it is yours to say.
+number it is, ordered by name, with how many there are in all. A page is
+read in the order of an index, without sorting every certificate; counting
+them, and a search by name, scan the certificates once, which a trigram
+index on `search` spares where there are many (see `registry::listed`). It
+shows what the registry never does, so who may call it is yours to say.
 
 The **registry** is two reads that take no identity, for a page anyone
 opens, and neither shows a grade:

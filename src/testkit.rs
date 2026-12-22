@@ -80,7 +80,7 @@ pub fn content(title: &str) -> Content {
 /// As [`courses::create`] and [`courses::publish`].
 pub async fn published(conn: &mut PgConnection, content: &Content) -> Result<Version, Error> {
     let draft = courses::create(conn, content).await?;
-    courses::publish(conn, draft.course, draft.number).await
+    courses::publish(conn, draft.course, draft.number, None).await
 }
 
 /// `learner` enrolled in the course `course`, in its newest version

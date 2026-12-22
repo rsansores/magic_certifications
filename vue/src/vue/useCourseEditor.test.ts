@@ -171,8 +171,9 @@ describe('useCourseEditor', () => {
     expect(editor.busy.value).toBe(false)
     current.value = drafted(edits.content, 7)
     await nextTick()
-    // The same version read again: what was refused still says so, until the next change.
-    expect(editor.stale.value).toBe(true)
+    // Read again, it is another state of the draft: nothing is stale about it.
+    expect(editor.stale.value).toBe(false)
+    expect(editor.refusal.value).toBeNull()
     await editor.remove('orders')
     expect(sent.edits.map(([, revision]) => revision)).toEqual([3, 7])
   })
@@ -187,6 +188,82 @@ describe('useCourseEditor', () => {
     expect(await editor.remove('orders')).toBe(false)
     expect(editor.refusal.value).toBeNull()
     expect(editor.failed.value).toBe(true)
+  })
+
+  it('sends no position the crate cannot take: a whole number from 0, where the crate would put it', async () => {
+    const { editor, sent, current } = editorOf(drafted(edits.content))
+    const quiz = edits.content.syllabus[3]!
+    if (quiz.kind !== 'quiz') throw new Error('a quiz')
+    const last = quiz.questions.length - 1
+    // Before the first is the first; past the last, the last; a fraction, the place it falls in.
+    expect(await editor.moveItem('orders', -3)).toBe(true)
+    expect(await editor.moveItem('orders', 99, 'start')).toBe(true)
+    expect(await editor.moveItem('welcome', 2.7)).toBe(true)
+    expect(await editor.moveSection('further', -1)).toBe(true)
+    expect(await editor.moveQuestion('basics', quiz.questions[0]!.key, Number.NaN)).toBe(true)
+    expect(await editor.moveQuestion('basics', quiz.questions[0]!.key, -1)).toBe(true)
+    expect(sent.edits.map(([edit]) => edit)).toEqual([
+      { op: 'move_item', key: 'orders', position: 0, section: null },
+      { op: 'move_item', key: 'orders', position: 1, section: 'start' },
+      { op: 'move_item', key: 'welcome', position: 2, section: null },
+      { op: 'move_section', key: 'further', position: 0 },
+      { op: 'move_question', quiz: 'basics', question: quiz.questions[0]!.key, position: last },
+      { op: 'move_question', quiz: 'basics', question: quiz.questions[0]!.key, position: 0 },
+    ])
+    for (const [edit] of sent.edits) {
+      if (!('position' in edit)) throw new Error('a move')
+      expect(Number.isInteger(edit.position) && edit.position >= 0).toBe(true)
+    }
+    expect(current.value!.revision).toBe(3 + sent.edits.length)
+  })
+
+  it('sends nothing for an edit that leaves the draft as it is: the first moved up, the last down, a field set to what it holds', async () => {
+    const { editor, sent, current } = editorOf(drafted(edits.content))
+    const quiz = edits.content.syllabus[3]!
+    if (quiz.kind !== 'quiz') throw new Error('a quiz')
+    expect(await editor.moveItem('welcome', -1)).toBe(true)
+    expect(await editor.moveItem('welcome', 0)).toBe(true)
+    expect(await editor.moveItem('recap', 99)).toBe(true)
+    expect(await editor.moveSection('start', -1)).toBe(true)
+    expect(await editor.moveSection('further', 99)).toBe(true)
+    expect(await editor.moveQuestion('basics', quiz.questions[0]!.key, -1)).toBe(true)
+    expect(await editor.moveQuestion('basics', quiz.questions.at(-1)!.key, 99)).toBe(true)
+    expect(await editor.setItem(structuredClone(edits.content.syllabus[2]!))).toBe(true)
+    expect(sent.edits).toEqual([])
+    expect(current.value!.revision).toBe(3)
+    expect(editor.refusal.value).toBeNull()
+    expect(editor.failed.value).toBe(false)
+  })
+
+  it('publishes the draft at the revision it was read at, and says it is publishing only then', async () => {
+    let answer!: () => void
+    const { editor, sent } = editorOf(
+      drafted(verdicts[0]!.content, 9),
+      () => new Promise<void>((r) => (answer = r)),
+    )
+    const publishing = editor.publish()
+    expect(editor.publishing.value).toBe(true)
+    answer()
+    expect(await publishing).toBe(true)
+    expect(sent.published).toEqual([9])
+    expect(editor.publishing.value).toBe(false)
+    const editing = editorOf(drafted(edits.content), () => new Promise<void>(() => {}))
+    void editing.editor.remove('orders')
+    expect(editing.editor.busy.value).toBe(true)
+    expect(editing.editor.publishing.value).toBe(false)
+  })
+
+  it('says a draft written since it was read was not published, as the crate refuses it', async () => {
+    const stale = { part: 'revision', code: 'stale', reason: 'was saved since it was read' }
+    const { editor, sent, current } = editorOf(drafted(verdicts[0]!.content, 9), () => Promise.reject(stale))
+    expect(await editor.publish()).toBe(false)
+    expect(sent.published).toEqual([9])
+    expect(editor.stale.value).toBe(true)
+    expect(editor.readOnly.value).toBe(false)
+    // Read again, it is the draft someone else left: nothing is stale about it, and it is theirs to read.
+    current.value = drafted(verdicts[0]!.content, 10)
+    await nextTick()
+    expect(editor.stale.value).toBe(false)
   })
 
   it('makes one change at a time', async () => {

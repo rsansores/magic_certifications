@@ -8,6 +8,12 @@
 // calling the application, which reads again what it gave. It holds only
 // what is not the server's: whether the honor code was accepted, the
 // answers chosen so far, and the last refusal.
+//
+// `start` and `submit` resolve once the application read again and the
+// attempt given is the one they left — the attempt started, the attempt
+// submitted. Should one resolve sooner, nothing is sent twice: an attempt
+// submitted is not submitted nor saved again while it is still the one
+// given as open.
 
 import { computed, ref, shallowRef, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import type { Answer, Attempt, Invalid, QuizProgress } from '../core/contract/types.js'
@@ -19,11 +25,11 @@ import { useWork } from './work.js'
 export type AttemptPhase = 'honor_code' | 'resumable' | 'answering' | 'result' | 'spent'
 
 export interface QuizAttemptOptions extends Speech {
-  /** Starts an attempt, the honor code accepted: the application's handler over the crate's `enrollments::start`. The attempt started is then the one given. */
+  /** Starts an attempt, the honor code accepted: the application's handler over the crate's `enrollments::start`. It resolves once the attempt started is the one given, and the progress was read again. */
   start: () => Promise<unknown>
-  /** Saves the answers chosen so far on the open attempt: the application's handler over the crate's `enrollments::save`. Without it, `save` does nothing. */
+  /** Saves the answers chosen so far on the open attempt: the application's handler over the crate's `enrollments::save`. Nothing has to be read again for it: the answers are kept here. Without it, `save` does nothing. */
   save?: (attempt: Attempt, answers: Answer[]) => Promise<unknown>
-  /** Submits the attempt with its answers: the application's handler over the crate's `enrollments::submit`. The attempt submitted is then the one given. */
+  /** Submits the attempt with its answers: the application's handler over the crate's `enrollments::submit`. It resolves once the attempt given is the submitted one, with its outcome, and the progress was read again. */
   submit: (attempt: Attempt, answers: Answer[]) => Promise<unknown>
 }
 
@@ -48,6 +54,8 @@ export function useQuizAttempt(
   const left = ref<number | null>(null)
   /** The honor code not accepted, said without asking the application. */
   const unaccepted = ref<Invalid | null>(null)
+  /** The attempt the application submitted, until it is given as submitted: it is not sent again. */
+  const sent = ref<number | null>(null)
 
   /** The attempt given, when it is one of this quiz. */
   const given = computed(() => {
@@ -68,9 +76,20 @@ export function useQuizAttempt(
       left.value = null
       unaccepted.value = null
       answered.value = null
-      saver.refusal.value = null
+      workFailed.value = false
+      forgetSave()
     },
   )
+  // The honor code accepted, nothing says it is not.
+  watch(accepted, (now) => {
+    if (now) unaccepted.value = null
+  })
+
+  /** What the last save was refused for is about the attempt it was of, and no other. */
+  function forgetSave(): void {
+    saver.refusal.value = null
+    saver.failed.value = false
+  }
 
   // Another attempt is answered from what was saved on it. The same one
   // read again keeps what the learner chose since: a save of theirs, or
@@ -81,6 +100,8 @@ export function useQuizAttempt(
       answers.value = given.value ? savedAnswers(given.value) : []
       kept.value = JSON.stringify(chosenOf(answers.value))
       accepted.value = false
+      sent.value = null
+      forgetSave()
     },
     { immediate: true },
   )
@@ -142,20 +163,37 @@ export function useQuizAttempt(
   async function save(): Promise<boolean> {
     const current = shown.value
     const call = options.save
-    if (phase.value !== 'answering' || !current || !call) return false
-    const sent = chosenOf(answers.value)
-    const saved = await saver.run(async () => (await call(current, sent), true))
-    if (saved && shown.value?.id === current.id) kept.value = JSON.stringify(sent)
+    if (phase.value !== 'answering' || !current || !call || busy.value || sent.value === current.id)
+      return false
+    const chosen = chosenOf(answers.value)
+    const saved = await saver.run(async () => (await call(current, chosen), true))
+    // The attempt was submitted, or another is given, while it was saved:
+    // what the save answered is about an attempt no longer answered.
+    if (shown.value?.id !== current.id || shown.value.outcome || sent.value === current.id) {
+      forgetSave()
+      return false
+    }
+    if (saved) kept.value = JSON.stringify(chosen)
     return saved ?? false
   }
 
   /** Submits the attempt with the answers chosen. Whether the application submitted it. */
   async function submit(): Promise<boolean> {
     const current = shown.value
-    if (phase.value !== 'answering' || !current) return false
-    const sent = chosenOf(answers.value)
-    return (await run(async () => (await options.submit(current, sent), true))) ?? false
+    if (phase.value !== 'answering' || !current || sent.value === current.id) return false
+    const chosen = chosenOf(answers.value)
+    const submitted = (await run(async () => (await options.submit(current, chosen), true))) ?? false
+    if (submitted) {
+      sent.value = current.id
+      forgetSave()
+    }
+    return submitted
   }
+
+  /** Whether `submit` would send the attempt: it is being answered, nothing is running, and it was not sent already. */
+  const canSubmit = computed(
+    () => phase.value === 'answering' && !busy.value && sent.value !== shown.value?.id,
+  )
 
   /** Leaves a result for the honor code of the next attempt, which is accepted again. */
   function again(): void {
@@ -176,6 +214,7 @@ export function useQuizAttempt(
     attemptsLeft,
     phase,
     canStart,
+    canSubmit,
     busy,
     saving: saver.busy,
     dirty,

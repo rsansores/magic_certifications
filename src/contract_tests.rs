@@ -542,10 +542,9 @@ fn the_package_grades_as_the_crate_does() {
     );
 }
 
-/// What a version holds, at each bound and past it: the package refuses
-/// what the crate refuses, at the same part, with the same code.
-#[test]
-fn the_package_refuses_what_the_crate_refuses() {
+/// Versions, most of them refused somewhere: each bound of a version
+/// from both sides, by what it is a case of.
+pub(crate) fn verdict_cases() -> Vec<(&'static str, Content)> {
     type Edit = fn(&mut Content);
     fn quiz(c: &mut Content) -> &mut Quiz {
         match &mut c.syllabus[1] {
@@ -559,7 +558,7 @@ fn the_package_refuses_what_the_crate_refuses() {
             Item::Quiz(_) | Item::Section(_) => unreachable!(),
         }
     }
-    let cases: Vec<(&str, Edit)> = vec![
+    let cases: Vec<(&'static str, Edit)> = vec![
         ("a whole version", |_| {}),
         ("a blank title", |c| c.title = "  ".into()),
         ("the longest title", |c| c.title = "t".repeat(LONGEST_TITLE)),
@@ -703,11 +702,23 @@ fn the_package_refuses_what_the_crate_refuses() {
         }),
         ("nothing at all", |c| c.syllabus.clear()),
     ];
-    let verdicts: Vec<serde_json::Value> = cases
+    cases
         .into_iter()
         .map(|(case, edit)| {
             let mut c = content();
             edit(&mut c);
+            (case, c)
+        })
+        .collect()
+}
+
+/// What a version holds, at each bound and past it: the package refuses
+/// what the crate refuses, at the same part, with the same code.
+#[test]
+fn the_package_refuses_what_the_crate_refuses() {
+    let verdicts: Vec<serde_json::Value> = verdict_cases()
+        .into_iter()
+        .map(|(case, c)| {
             let saved = c.check().err();
             let published = c.check_publishable().err();
             serde_json::json!({

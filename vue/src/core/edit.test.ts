@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import edits from './contract/fixtures/edits.js'
 import { checkContent } from './check.js'
 import type { Content, Item } from './contract/types.js'
-import { applyEdit, editRefusal, partOf, questionPart, within, type Edit } from './edit.js'
+import { applyEdit, editRefusal, partOf, placedEdit, questionPart, within, type Edit } from './edit.js'
 
 const content: Content = edits.content
 const lesson = (key: string, title = 'Lesson'): Item => ({
@@ -132,5 +132,52 @@ describe('within', () => {
     expect(within(at('titles'), 'title')).toBeNull()
     expect(within(at('syllabus[1].title'), 'syllabus[3]')).toBeNull()
     expect(within(at('title'), 'syllabus')).toBeNull()
+  })
+})
+
+describe('placedEdit', () => {
+  const quiz = content.syllabus.find((item) => item.kind === 'quiz' && item.key === 'basics')
+  if (quiz?.kind !== 'quiz') throw new Error('a quiz')
+  const first = quiz.questions[0]!.key
+  const moves: [Edit, number][] = [
+    [{ op: 'move_item', key: 'welcome', position: -1, section: null }, 0],
+    [{ op: 'move_item', key: 'orders', position: -5, section: 'further' }, 0],
+    [{ op: 'move_item', key: 'orders', position: 99, section: 'start' }, 1],
+    [{ op: 'move_item', key: 'recap', position: 2.7, section: null }, 2],
+    [{ op: 'move_item', key: 'welcome', position: Number.NaN, section: null }, 5],
+    [{ op: 'move_item', key: 'welcome', position: Number.POSITIVE_INFINITY, section: null }, 5],
+    [{ op: 'move_section', key: 'further', position: -1 }, 0],
+    [{ op: 'move_section', key: 'start', position: 99 }, 1],
+    [{ op: 'move_question', quiz: 'basics', question: first, position: -1 }, 0],
+    [{ op: 'move_question', quiz: 'basics', question: first, position: 99 }, quiz.questions.length - 1],
+  ]
+
+  it('gives a move the place the crate would put it at: a whole number from 0', () => {
+    for (const [edit, position] of moves) expect(placedEdit(content, edit)).toEqual({ ...edit, position })
+  })
+
+  it('leaves the content as the edit asked for it', () => {
+    for (const [edit] of moves)
+      expect(applyEdit(content, placedEdit(content, edit))).toEqual(applyEdit(content, edit))
+  })
+
+  it('leaves the draft as the crate left it, for every move the crate judged', () => {
+    let judged = 0
+    for (const { edit, after } of edits.edits) {
+      if (!after || !('position' in edit)) continue
+      const placed = placedEdit(content, edit)
+      if (!('position' in placed)) throw new Error('a move')
+      expect(applyEdit(content, placed)).toEqual(after)
+      expect(placed.position).toBeLessThanOrEqual((edit as { position: number }).position)
+      judged++
+    }
+    expect(judged).toBeGreaterThan(5)
+  })
+
+  it('answers any other edit, and one naming what the content has not, as it is', () => {
+    const remove: Edit = { op: 'remove', key: 'orders' }
+    expect(placedEdit(content, remove)).toBe(remove)
+    const unknown: Edit = { op: 'move_item', key: 'nowhere', position: -1, section: null }
+    expect(placedEdit(content, unknown)).toBe(unknown)
   })
 })

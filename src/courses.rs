@@ -218,6 +218,37 @@ pub(crate) async fn share(conn: &mut PgConnection, id: CourseId) -> Result<(), E
         .ok_or(Error::NoCourse(id))
 }
 
+/// Counts a write of a draft of the course `id`, which the caller holds
+/// locked, and answers the revision the draft written takes. The count is
+/// the course's and only grows, so a draft discarded and opened again
+/// under its number never takes a revision it had.
+async fn revise(conn: &mut PgConnection, id: CourseId) -> Result<i32, Error> {
+    Ok(sqlx::query_scalar(
+        "UPDATE magic_certifications.courses SET revision = revision + 1 \
+          WHERE id = $1 RETURNING revision",
+    )
+    .bind(id.0)
+    .fetch_one(&mut *conn)
+    .await?)
+}
+
+/// Refuses `read`, the revision an editor read, when it is no longer
+/// `version`'s: it was written since.
+fn fresh(version: &Version, read: Option<i32>) -> Result<(), Error> {
+    if read.is_some_and(|read| read != version.revision) {
+        return Err(Invalid::new(
+            "revision",
+            InvalidCode::Stale,
+            format!(
+                "is no longer the draft's, which was saved since: it is at revision {}",
+                version.revision
+            ),
+        )
+        .into());
+    }
+    Ok(())
+}
+
 /// Version `number` of the course `id`, which is a draft, the course
 /// locked until the transaction ends.
 pub(crate) async fn draft(
@@ -277,14 +308,16 @@ pub async fn open_draft(conn: &mut PgConnection, id: CourseId) -> Result<Version
             .into());
         }
     };
+    let revision = revise(&mut tx, id).await?;
     let row: VersionRow = sqlx::query_as(
-        "INSERT INTO magic_certifications.versions (course_id, number, content) \
-         VALUES ($1, $2, $3) \
+        "INSERT INTO magic_certifications.versions (course_id, number, content, revision) \
+         VALUES ($1, $2, $3, $4) \
          RETURNING course_id, number, content, created_at, published_at, revision",
     )
     .bind(id.0)
     .bind(number)
     .bind(Json(&content))
+    .bind(revision)
     .fetch_one(&mut *tx)
     .await?;
     // The features its lessons cover, as the version it copies has them.
@@ -322,14 +355,16 @@ pub async fn open_first(
     content.check()?;
     let mut tx = conn.begin().await?;
     lock(&mut tx, id).await?;
+    let revision = revise(&mut tx, id).await?;
     let row: Option<VersionRow> = sqlx::query_as(
-        "INSERT INTO magic_certifications.versions (course_id, number, content) \
-         SELECT $1, 1, $2 WHERE NOT EXISTS \
+        "INSERT INTO magic_certifications.versions (course_id, number, content, revision) \
+         SELECT $1, 1, $2, $3 WHERE NOT EXISTS \
                 (SELECT 1 FROM magic_certifications.versions WHERE course_id = $1) \
          RETURNING course_id, number, content, created_at, published_at, revision",
     )
     .bind(id.0)
     .bind(Json(content))
+    .bind(revision)
     .fetch_optional(&mut *tx)
     .await?;
     let Some(row) = row else {
@@ -438,17 +473,7 @@ where
 {
     let mut tx = conn.begin().await.map_err(Error::from)?;
     let mut version = draft(&mut tx, id, number).await?;
-    if revision.is_some_and(|read| read != version.revision) {
-        return Err(Error::from(Invalid::new(
-            "revision",
-            InvalidCode::Stale,
-            format!(
-                "is no longer the draft's, which was saved since: it is at revision {}",
-                version.revision
-            ),
-        ))
-        .into());
-    }
+    fresh(&version, revision)?;
     let answer = change(&mut version.content)?;
     let saved = write(&mut tx, id, number, &version.content).await?;
     tx.commit().await.map_err(Error::from)?;
@@ -464,14 +489,16 @@ async fn write(
     content: &Content,
 ) -> Result<Version, Error> {
     content.check()?;
+    let revision = revise(&mut *tx, id).await?;
     let row: VersionRow = sqlx::query_as(
-        "UPDATE magic_certifications.versions SET content = $3, revision = revision + 1 \
+        "UPDATE magic_certifications.versions SET content = $3, revision = $4 \
           WHERE course_id = $1 AND number = $2 \
          RETURNING course_id, number, content, created_at, published_at, revision",
     )
     .bind(id.0)
     .bind(number)
     .bind(Json(content))
+    .bind(revision)
     .fetch_one(&mut *tx)
     .await?;
     // A lesson the draft no longer has covers nothing.
@@ -501,7 +528,9 @@ async fn write(
 /// when there is one. Answers the version as it was. A course's only
 /// version, never published, is discarded too: the course is left with no
 /// version, its title empty, until [`open_first`] opens version 1 again
-/// with its content. Since the number is used
+/// with its content. The draft opened next under the number takes a
+/// revision the discarded one never had, so an edit or a publication
+/// decided on the discarded one is refused as stale. Since the number is used
 /// again, rows the application keys by version number beside the crate's
 /// (and the videos it stored for the draft's lessons) are its own to remove
 /// with it.
@@ -532,18 +561,28 @@ pub async fn discard(conn: &mut PgConnection, id: CourseId, number: i32) -> Resu
 /// Publishes version `number` of the course `id`: from now on it never
 /// changes, and a person who starts the course starts it.
 ///
+/// `revision` is the [`Version::revision`] of the draft its publisher
+/// read, when what is published must be what they read: a draft written
+/// since is refused rather than published as someone else left it, which
+/// nothing could undo. With `None` the draft is published as it is.
+///
 /// # Errors
 ///
-/// [`Error::Refused`] when its content is not
+/// [`Error::Refused`] with [`InvalidCode::Stale`] at `revision` when the
+/// draft was written since that revision, when its content is not
 /// [publishable](Content::check_publishable), or with
 /// [`InvalidCode::Published`] at `version` when it is published already;
 /// [`Error::NoVersion`]; [`Error::Database`].
-pub async fn publish(conn: &mut PgConnection, id: CourseId, number: i32) -> Result<Version, Error> {
+pub async fn publish(
+    conn: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+    revision: Option<i32>,
+) -> Result<Version, Error> {
     let mut tx = conn.begin().await?;
-    draft(&mut tx, id, number)
-        .await?
-        .content
-        .check_publishable()?;
+    let draft = draft(&mut tx, id, number).await?;
+    fresh(&draft, revision)?;
+    draft.content.check_publishable()?;
     let row: VersionRow = sqlx::query_as(
         "UPDATE magic_certifications.versions SET published_at = now() \
           WHERE course_id = $1 AND number = $2 \

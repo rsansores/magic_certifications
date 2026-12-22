@@ -13,7 +13,7 @@ import { useWork } from './work.js'
 export interface CertificateOptions extends Speech {
   /** The day validity is read on, `YYYY-MM-DD`: the application's, as the crate takes it. */
   today: MaybeRefOrGetter<string>
-  /** Lists it, or takes it off: the application's handler over the crate's `certificates::list`. The certificate it answers is then the one given. */
+  /** Lists it, or takes it off: the application's handler over the crate's `certificates::list`. It resolves once the certificate given is the one it answered: until then `listed` says what the holder asked for, and what the certificate given says after. */
   list?: (certificate: Certificate, listed: boolean) => Promise<unknown>
 }
 

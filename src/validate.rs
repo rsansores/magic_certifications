@@ -32,7 +32,7 @@ fn refusal(checked: Result<(), Invalid>) -> Result<(), ValidationErrors> {
 }
 
 /// The fields a part of what is validated here starts with.
-const FIELDS: [&str; 17] = [
+const FIELDS: [&str; 16] = [
     "choices",
     "description",
     "draws",
@@ -43,7 +43,6 @@ const FIELDS: [&str; 17] = [
     "multiple",
     "question",
     "questions",
-    "search",
     "settings",
     "summary",
     "syllabus",
@@ -246,16 +245,66 @@ mod tests {
         );
     }
 
+    /// Every refusal the crate's own cases make — a version's, at each of
+    /// its bounds, and each of its parts checked alone — and one of each
+    /// other value validated here: none is filed under the fallback.
     #[test]
     fn every_part_a_check_names_starts_with_a_field_known_here() {
+        use crate::limits::{LONGEST_FEATURE, LONGEST_FINGERPRINT, LONGEST_SEARCH, MOST_LISTED};
+        use crate::{Feature, Search};
+
         assert!(FIELDS.is_sorted());
-        for part in [
-            "title",
-            "syllabus[3].title",
-            "settings.attempts",
-            "choices[0]",
-        ] {
-            assert_ne!(field(part), "part", "{part}");
+        let mut refusals: Vec<Invalid> = Vec::new();
+        for (_, content) in crate::contract_tests::verdict_cases() {
+            refusals.extend(content.check().err());
+            refusals.extend(content.publish_faults());
+            for item in &content.syllabus {
+                refusals.extend(item.check().err());
+                match item {
+                    Item::Lesson(lesson) => refusals.extend(lesson.check().err()),
+                    Item::Section(section) => refusals.extend(section.check().err()),
+                    Item::Quiz(quiz) => {
+                        refusals.extend(quiz.check().err());
+                        refusals.extend(quiz.questions.iter().filter_map(|q| q.check().err()));
+                    }
+                }
+            }
+        }
+        let long = "x".repeat(LONGEST_FEATURE.max(LONGEST_FINGERPRINT).max(LONGEST_SEARCH) + 1);
+        refusals.extend(
+            [
+                Feature::new("", "Orders", "c41a"),
+                Feature::new(long.as_str(), "Orders", "c41a"),
+                Feature::new("orders", " ", "c41a"),
+                Feature::new("orders", "Orders", ""),
+                Feature::new("orders", "Orders", long.as_str()),
+            ]
+            .iter()
+            .map(|feature| feature.check("").unwrap_err()),
+        );
+        refusals.extend(
+            [
+                Search::new(long.as_str()),
+                Search::new("a\0b"),
+                Search::new("").page(0, 0),
+                Search::new("").page(0, MOST_LISTED + 1),
+            ]
+            .iter()
+            .map(|search| search.check().unwrap_err()),
+        );
+        let many: Vec<String> = (0..=MOST_CHOICES).map(|i| format!("c{i}")).collect();
+        refusals.extend(
+            [
+                Answer::new("Q 1", ["yes"]),
+                Answer::new("q1", ["yes", ""]),
+                Answer::new("q1", many.iter().map(String::as_str)),
+            ]
+            .iter()
+            .map(|answer| shape(answer).unwrap_err()),
+        );
+        assert!(refusals.len() > 60, "{}", refusals.len());
+        for refusal in &refusals {
+            assert_ne!(field(refusal.part()), "part", "{}", refusal.part());
         }
         assert_eq!(field("elsewhere[0]"), "part");
     }

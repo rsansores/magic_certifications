@@ -46,7 +46,7 @@ fn content(title: &str) -> Content {
 /// A published course of `content`.
 async fn published(conn: &mut PoolConnection<Postgres>, content: &Content) -> CourseId {
     let draft = courses::create(conn, content).await.unwrap();
-    courses::publish(conn, draft.course, draft.number)
+    courses::publish(conn, draft.course, draft.number, None)
         .await
         .unwrap();
     draft.course
@@ -264,7 +264,7 @@ async fn an_enrollment_keeps_its_version_when_a_newer_one_is_published(pool: PgP
     courses::save(&mut conn, course, draft.number, &second)
         .await
         .unwrap();
-    courses::publish(&mut conn, course, draft.number)
+    courses::publish(&mut conn, course, draft.number, None)
         .await
         .unwrap();
 
@@ -301,7 +301,9 @@ async fn publish_next(conn: &mut PoolConnection<Postgres>, course: CourseId, con
     courses::save(conn, course, draft.number, content)
         .await
         .unwrap();
-    courses::publish(conn, course, draft.number).await.unwrap();
+    courses::publish(conn, course, draft.number, None)
+        .await
+        .unwrap();
 }
 
 #[sqlx::test]
@@ -1055,7 +1057,7 @@ async fn whoever_enrolls_while_a_version_is_published_starts_in_it(pool: PgPool)
 
     // The application publishes and moves its learners in one transaction.
     let mut tx = pool.begin().await.unwrap();
-    courses::publish(&mut tx, course, draft.number)
+    courses::publish(&mut tx, course, draft.number, None)
         .await
         .unwrap();
     let moved = enrollments::advance(&mut tx, course).await.unwrap();
@@ -1108,7 +1110,7 @@ async fn whoever_is_being_enrolled_when_a_version_is_published_is_moved_to_it(po
         let pool = pool.clone();
         async move {
             let mut tx = pool.begin().await.unwrap();
-            courses::publish(&mut tx, course, draft.number)
+            courses::publish(&mut tx, course, draft.number, None)
                 .await
                 .unwrap();
             let moved = enrollments::advance(&mut tx, course).await.unwrap();
@@ -1348,7 +1350,7 @@ async fn who_a_publication_would_move_is_read_before_it_and_locks_no_one(pool: P
     // It is read while the course is being published and a learner is
     // answering, without waiting for either; and neither waits for it.
     let mut publishing = pool.begin().await.unwrap();
-    courses::publish(&mut publishing, course, draft.number)
+    courses::publish(&mut publishing, course, draft.number, None)
         .await
         .unwrap();
     let mut answering = pool.begin().await.unwrap();
@@ -1374,4 +1376,65 @@ async fn who_a_publication_would_move_is_read_before_it_and_locks_no_one(pool: P
             .unwrap(),
         []
     );
+}
+
+#[sqlx::test]
+async fn a_preview_draws_and_grades_as_an_attempt_does(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let content = content("Preview");
+    let course = published(&mut conn, &content).await;
+    let enrolled = enrollments::enroll(&mut conn, course, "ana").await.unwrap();
+    let Item::Quiz(quiz) = &content.syllabus[1] else {
+        unreachable!()
+    };
+    // The same numbers, twice: once for the attempt, once for the preview.
+    let numbers = |seed: usize| {
+        let mut n = seed;
+        move |bound: usize| {
+            n = n.wrapping_mul(31).wrapping_add(7);
+            n % bound.max(1)
+        }
+    };
+    let mut orders = Vec::new();
+    // Every question right, then the first alone, then none answered.
+    for (seed, right) in [(0, 2), (1, 1), (5, 0)] {
+        let attempt = enrollments::start(&mut conn, enrolled.id, "first", true, &mut numbers(seed))
+            .await
+            .unwrap();
+        let drawn = quiz.draw(&mut numbers(seed));
+        assert_eq!(drawn, attempt.questions);
+        let keys: Vec<&str> = drawn.iter().map(|q| q.key.as_str()).collect();
+        orders.push(keys.join(" "));
+
+        // What is no answer to it is refused alike, and grades nothing.
+        let not_asked = ["q1", "q2", "q3"]
+            .into_iter()
+            .find(|key| !keys.contains(key))
+            .unwrap();
+        let wrong = [Answer::new(not_asked, ["yes"])];
+        let previewed = quiz.grade(&keys, &wrong).unwrap_err();
+        assert_eq!(
+            refused(enrollments::submit(&mut conn, attempt.id, &wrong).await),
+            (previewed.part().to_owned(), previewed.code())
+        );
+
+        let answers: Vec<Answer> = keys
+            .iter()
+            .take(right)
+            .map(|key| Answer::new(*key, ["yes"]))
+            .collect();
+        let previewed = quiz.grade(&keys, &answers).unwrap();
+        let submitted = enrollments::submit(&mut conn, attempt.id, &answers)
+            .await
+            .unwrap();
+        assert_eq!(usize::from(previewed.score.correct), right);
+        assert_eq!(Some(previewed), submitted.outcome);
+    }
+    // The numbers did draw differently, or the comparison held nothing.
+    orders.dedup();
+    assert!(orders.len() > 1, "{orders:?}");
+
+    // A key given twice is asked once, as no attempt asks a question twice.
+    let twice = quiz.grade(&["q1", "q1"], &[]).unwrap();
+    assert_eq!((twice.score.asked, twice.answers.len()), (1, 1));
 }

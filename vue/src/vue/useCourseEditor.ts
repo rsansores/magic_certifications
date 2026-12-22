@@ -9,6 +9,12 @@
 // after each change. Nothing of it is kept here: only whether a change is
 // under way, and what the last one was refused for. A published version is
 // read only: it never changes.
+//
+// Each function the application hands in resolves once the version given
+// is the one its write left: the next change is worked out on the draft
+// given then, and sent with its revision. One that resolves sooner leaves
+// the editor a moment on the draft it had, and its next change is refused
+// as stale by the crate.
 
 import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import type {
@@ -24,7 +30,7 @@ import type {
 } from '../core/contract/types.js'
 import { checkContent, publishFaults, type Refusal } from '../core/check.js'
 import { freshKey, isPublished } from '../core/course.js'
-import { applyEdit, editRefusal, type Edit } from '../core/edit.js'
+import { applyEdit, editRefusal, placedEdit, type Edit } from '../core/edit.js'
 import { isAt, refusalOf } from '../core/refusal.js'
 import { useSpeech, type Speech } from './i18n.js'
 
@@ -40,16 +46,27 @@ export interface CourseEditorOptions extends Speech {
    * Makes one edit on the draft read at `revision`: the application's
    * handler over the crate's `courses::edit`, which calls the `Content`
    * function `edit.op` names (`add`, `set`, `move_item`…) — one endpoint
-   * for every edit, or one for each. The draft is then read again.
+   * for every edit, or one for each. It resolves once the draft was read
+   * again and `version` is the one the edit left — not before: the next
+   * edit is worked out on the draft given then, and sent with its
+   * revision. A move's `position` is a whole number from 0, the place the
+   * crate would put it at.
    */
   edit: (edit: Edit, revision: number) => Promise<unknown>
   /**
    * Writes the draft's title, summary and settings, read at `revision`:
    * the application's handler over the crate's `courses::edit`, setting
-   * those of its `Content`. Without it, `setDetails` writes nothing.
+   * those of its `Content`. It resolves once the draft was read again, as
+   * `edit` does. Without it, `setDetails` writes nothing.
    */
   details?: (details: CourseDetails, revision: number) => Promise<unknown>
-  /** Publishes the draft read at `revision`: the application's handler over the crate's `courses::publish`. */
+  /**
+   * Publishes the draft read at `revision`: the application's handler
+   * over the crate's `courses::publish`, given that revision, which
+   * refuses with `stale` a draft written since rather than publish what
+   * its publisher has not read. It resolves once the version was read
+   * again.
+   */
   publish: (revision: number) => Promise<unknown>
 }
 
@@ -76,6 +93,8 @@ export function useCourseEditor(
 
   /** Whether a change is under way: one at a time. */
   const busy = ref(false)
+  /** Whether the change under way is the publication. */
+  const publishing = ref(false)
   /** Why the last change was refused: by the crate's own check, here, before anything was sent, or by the application. */
   const refusal = ref<Refusal | Invalid | null>(null)
   /** Whether the last change failed for anything but a refusal — the application did, or it named what the draft no longer has. */
@@ -83,9 +102,10 @@ export function useCourseEditor(
   /** Whether the draft was saved since it was read: the application reads it again, and the change is made anew. */
   const stale = computed(() => refusal.value?.code === 'stale')
 
-  // Another version is another draft: what the last one was refused for is not about it.
+  // Another version is another draft, and so is this one read again after
+  // a write: what the last change was refused for is not about it.
   watch(
-    () => `${current.value?.course}/${current.value?.number}`,
+    () => `${current.value?.course}/${current.value?.number}/${current.value?.revision}`,
     () => {
       refusal.value = null
       failed.value = false
@@ -132,18 +152,23 @@ export function useCourseEditor(
   /**
    * Makes `edit`: worked out on the draft as the crate would first, and
    * sent only when the crate would make it — refused here otherwise, the
-   * application not asked. Whether the application made it.
+   * application not asked. A move is sent to the place the crate would put
+   * it at (`placedEdit`), and an edit that leaves the draft as it is — the
+   * first moved up, a field set to what it holds — is not sent: there is
+   * nothing to write. Whether the draft is as the edit leaves it.
    */
   async function apply(edit: Edit): Promise<boolean> {
     const draft = content.value
     if (!draft || !ready()) return false
-    if (!applyEdit(draft, edit)) {
+    const next = applyEdit(draft, edit)
+    if (!next) {
       refusal.value = editRefusal(draft, edit)
       failed.value = refusal.value == null
       return false
     }
+    if (JSON.stringify(next) === JSON.stringify(draft)) return true
     // Handed plain, whatever it was built from: an application sends it, or clones it, as it is.
-    const plain = JSON.parse(JSON.stringify(edit)) as Edit
+    const plain = JSON.parse(JSON.stringify(placedEdit(draft, edit))) as Edit
     return send((read) => options.edit(plain, read))
   }
 
@@ -210,7 +235,12 @@ export function useCourseEditor(
     if (!ready()) return false
     refusal.value = faults.value[0] ?? null
     if (refusal.value) return false
-    return send((read) => options.publish(read))
+    publishing.value = true
+    try {
+      return await send((read) => options.publish(read))
+    } finally {
+      publishing.value = false
+    }
   }
 
   return {
@@ -224,6 +254,7 @@ export function useCourseEditor(
     refusalAt,
     stale,
     busy,
+    publishing,
     failed,
     canPublish,
     canSetDetails,

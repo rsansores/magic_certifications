@@ -48,7 +48,19 @@ const editor = useCourseEditor(() => props.version, {
   locale: () => props.locale,
   messages: () => props.messages,
 })
-const { version: shown, content, readOnly, faults, refusal, stale, busy, failed, canPublish, t } = editor
+const {
+  version: shown,
+  content,
+  readOnly,
+  faults,
+  refusal,
+  stale,
+  busy,
+  publishing,
+  failed,
+  canPublish,
+  t,
+} = editor
 
 /** The parts of a version the editor has a field for. */
 const DRAWN = ['title', 'summary', 'settings', 'syllabus']
@@ -127,11 +139,23 @@ async function addChoice(quiz: Quiz, question: Question) {
   if (await setQuestion(quiz, question, { choices: [...question.choices, choice] })) pending[slot] = ''
 }
 
+/** Where a step is among those it moves among, and how many they are: a section among the sections, a lesson or a quiz in the whole syllabus. */
+function placeOf(item: Item, i: number): { at: number; of: number } {
+  const syllabus = content.value?.syllabus ?? []
+  if (item.kind !== 'section') return { at: i, of: syllabus.length }
+  const sections = syllabus.filter((each) => each.kind === 'section')
+  return { at: sections.findIndex((each) => each.key === item.key), of: sections.length }
+}
+/** Whether a step has a place to move to, `by` one up or down: the first goes no further up, the last no further down. */
+function canMove(item: Item, i: number, by: number): boolean {
+  const { at, of } = placeOf(item, i)
+  return at + by >= 0 && at + by < of
+}
 /** Moves a step one place up or down the syllabus: a section among the sections, with what it heads. */
 function move(item: Item, i: number, by: number) {
-  if (item.kind !== 'section') return editor.moveItem(item.key, i + by)
-  const sections = content.value?.syllabus.filter((each) => each.kind === 'section') ?? []
-  return editor.moveSection(item.key, sections.findIndex((each) => each.key === item.key) + by)
+  if (!canMove(item, i, by)) return
+  const to = placeOf(item, i).at + by
+  return item.kind === 'section' ? editor.moveSection(item.key, to) : editor.moveItem(item.key, to)
 }
 </script>
 
@@ -332,6 +356,7 @@ function move(item: Item, i: number, by: number) {
                   <button
                     type="button"
                     class="mc-move"
+                    :disabled="j === 0"
                     @click="editor.moveQuestion(item.key, question.key, j - 1)"
                   >
                     {{ t('editor.up') }}
@@ -339,6 +364,7 @@ function move(item: Item, i: number, by: number) {
                   <button
                     type="button"
                     class="mc-move"
+                    :disabled="j === item.questions.length - 1"
                     @click="editor.moveQuestion(item.key, question.key, j + 1)"
                   >
                     {{ t('editor.down') }}
@@ -362,10 +388,15 @@ function move(item: Item, i: number, by: number) {
               <FieldRefusal :refusal="at(`syllabus[${i}].questions[${item.questions.length}]`)" :t="t" />
             </template>
 
-            <button type="button" class="mc-move" @click="move(item, i, -1)">
+            <button
+              type="button"
+              class="mc-move"
+              :disabled="!canMove(item, i, -1)"
+              @click="move(item, i, -1)"
+            >
               {{ t('editor.up') }}
             </button>
-            <button type="button" class="mc-move" @click="move(item, i, 1)">
+            <button type="button" class="mc-move" :disabled="!canMove(item, i, 1)" @click="move(item, i, 1)">
               {{ t('editor.down') }}
             </button>
             <button type="button" class="mc-remove" @click="editor.remove(item.key)">
@@ -388,7 +419,7 @@ function move(item: Item, i: number, by: number) {
 
       <div v-if="!readOnly" class="mc-editor-actions">
         <button type="button" class="mc-publish" :disabled="!canPublish" @click="editor.publish()">
-          {{ busy ? t('editor.publishing') : t('editor.publish') }}
+          {{ publishing ? t('editor.publishing') : t('editor.publish') }}
         </button>
         <ul v-if="faults.length > 0" class="mc-faults" :data-faults="faults.length">
           <li v-for="fault in faults" :key="`${fault.part}:${fault.code}`">

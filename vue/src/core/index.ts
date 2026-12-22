@@ -29,7 +29,7 @@ export {
 export { INVALID_CODES } from './contract/codes.js'
 export { checkContent, checkPublishable, publishFaults } from './check.js'
 export type { Refusal } from './check.js'
-export { applyEdit, editRefusal, partOf, questionPart, within } from './edit.js'
+export { applyEdit, placedEdit, editRefusal, partOf, questionPart, within } from './edit.js'
 export type { Edit } from './edit.js'
 export { drawQuestions, gradeAnswers, courseworkOf } from './preview.js'
 export {

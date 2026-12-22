@@ -50,7 +50,7 @@
 //!         [Choice::new("records", "Your records", true), Choice::new("nothing", "Nothing", false)],
 //!     ))));
 //! let draft = courses::create(&mut conn, &content).await?;
-//! let published = courses::publish(&mut conn, draft.course, draft.number).await?;
+//! let published = courses::publish(&mut conn, draft.course, draft.number, None).await?;
 //! assert!(published.is_published());
 //! # Ok(())
 //! # }

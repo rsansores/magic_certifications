@@ -129,6 +129,33 @@ export function applyEdit(content: Content, edit: Edit): Content | null {
 }
 
 /**
+ * `edit` as the crate takes it: a move's `position` the place its lesson,
+ * quiz, section or question takes on `content` — a whole number from 0, as
+ * the crate's functions count one, whatever was asked: before the first is
+ * the first, past the last is the last, and a fraction is the place it
+ * falls in. Any other edit, and one that names what the content has not, is
+ * answered as it is. What an editor sends is this, so that no position
+ * leaves it that the crate's types cannot hold.
+ */
+export function placedEdit(content: Content, edit: Edit): Edit {
+  if (edit.op !== 'move_item' && edit.op !== 'move_section' && edit.op !== 'move_question') return edit
+  const syllabus = editedSyllabus(content.syllabus, edit)
+  if (!syllabus) return edit
+  if (edit.op === 'move_item') {
+    const at = syllabus.findIndex((item) => item.key === edit.key)
+    const heading = edit.section == null ? -1 : syllabus.findIndex((item) => item.key === edit.section)
+    return { ...edit, position: at - heading - 1 }
+  }
+  if (edit.op === 'move_section') {
+    const sections = syllabus.filter((item) => item.kind === 'section')
+    return { ...edit, position: sections.findIndex((item) => item.key === edit.key) }
+  }
+  const quiz = syllabus.find((item) => item.kind === 'quiz' && item.key === edit.quiz)
+  const questions = quiz?.kind === 'quiz' ? quiz.questions : []
+  return { ...edit, position: questions.findIndex((q) => q.key === edit.question) }
+}
+
+/**
  * Why the crate would refuse `content` as `edit` leaves it, at the part of
  * the content edited — `syllabus[6].title` for a lesson added seventh with
  * no title; null when it would not, and when the edit names what the content

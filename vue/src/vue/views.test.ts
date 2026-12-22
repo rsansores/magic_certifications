@@ -255,7 +255,7 @@ describe('the states a view shows', () => {
       delay: 0,
       verify: never,
       search: async (search: { text: string }) => {
-        if (search.text === 'refused') throw { part: 'search', code: 'character', reason: 'holds U+0000' }
+        if (search.text === 'refused') throw { part: 'text', code: 'character', reason: 'holds U+0000' }
         return listed as Listed
       },
     })
@@ -266,7 +266,7 @@ describe('the states a view shows', () => {
     input.dispatchEvent(new Event('input'))
     await settle()
     expect(root.querySelector('.mc-search')?.getAttribute('data-invalid')).toBe('character')
-    expect(root.innerHTML).toMatch(/data-part="search" data-code="character"/)
+    expect(root.innerHTML).toMatch(/data-part="text" data-code="character"/)
     expect(root.querySelectorAll('.mc-listing')).toHaveLength(0)
   })
 
@@ -433,6 +433,52 @@ describe('the states a view shows', () => {
     )
   })
 
+  it('the editor: the first goes no further up and the last no further down — a step, a section, a question', async () => {
+    const { root, sent } = editing()
+    const moves = (key: string) => item(root, key).querySelectorAll<HTMLButtonElement>(':scope > .mc-move')
+    const off = (key: string) => [...moves(key)].map((button) => button.disabled)
+    expect(off('welcome')).toEqual([true, false])
+    expect(off('orders')).toEqual([false, false])
+    expect(off('recap')).toEqual([false, true])
+    // A section, among the sections.
+    expect(off('start')).toEqual([true, false])
+    expect(off('further')).toEqual([false, true])
+    const questions = item(root, 'basics').querySelectorAll('.mc-question-editor')
+    const ends = (question: Element) =>
+      [...question.querySelectorAll<HTMLButtonElement>(':scope > .mc-move')].map((button) => button.disabled)
+    expect(ends(questions[0]!)).toEqual([true, false])
+    expect(ends(questions[questions.length - 1]!)).toEqual([false, true])
+    // Asked all the same, nothing is sent.
+    for (const button of [
+      moves('welcome')[0]!,
+      moves('recap')[1]!,
+      moves('start')[0]!,
+      moves('further')[1]!,
+    ]) {
+      button.disabled = false
+      button.click()
+      await settle()
+    }
+    for (const button of [
+      questions[0]!.querySelector<HTMLButtonElement>(':scope > .mc-move')!,
+      questions[questions.length - 1]!.querySelectorAll<HTMLButtonElement>(':scope > .mc-move')[1]!,
+    ]) {
+      button.disabled = false
+      button.click()
+      await settle()
+    }
+    expect(sent).toEqual([])
+    // Every move the view makes is to a whole place from 0.
+    moves('orders')[0]!.click()
+    await settle()
+    questions[1]!.querySelector<HTMLButtonElement>(':scope > .mc-move')!.click()
+    await settle()
+    expect(sent.map(([edit]) => edit)).toEqual([
+      { op: 'move_item', key: 'orders', position: 1, section: null },
+      { op: 'move_question', quiz: 'basics', question: 'q2', position: 0 },
+    ])
+  })
+
   it('the editor: a question’s choices are edited as the question, one correct unless several may be', async () => {
     const { root, sent } = editing()
     const question = () => item(root, 'basics').querySelector('.mc-question-editor[data-key="q1"]')!
@@ -481,7 +527,7 @@ describe('the states a view shows', () => {
     expect(text(taken)).toContain('2 of 2 done')
   })
 
-  it('the player: a lesson by its key alone, and the video kept while the next is asked for', async () => {
+  it('the player: a lesson by its key alone, and no other lesson’s video under this one’s', async () => {
     const answers: Record<string, (a: typeof address) => void> = {}
     const shown = ref<string>('welcome')
     const root = mount(LessonPlayer, () => ({
@@ -496,11 +542,51 @@ describe('the states a view shows', () => {
     expect(root.querySelector('video')?.getAttribute('src')).toBe('https://videos.example/a.mp4')
     shown.value = 'orders'
     await settle()
+    // The address held is the lesson before's: it is not played as this one.
     expect(root.querySelector('.mc-player')?.getAttribute('data-refreshing')).toBe('true')
-    expect(root.querySelector('video')?.getAttribute('src')).toBe('https://videos.example/a.mp4')
+    expect(root.querySelector('.mc-player')?.getAttribute('data-state')).toBe('loading')
+    expect(root.querySelector('.mc-player')?.hasAttribute('data-playing')).toBe(false)
+    expect(root.querySelector('video')).toBeNull()
+    expect(root.querySelector('.mc-loading')).not.toBeNull()
     answers.orders!({ ...address, url: 'https://videos.example/b.mp4' })
     await settle()
     expect(root.querySelector('.mc-player')?.hasAttribute('data-refreshing')).toBe(false)
+    expect(root.querySelector('.mc-player')?.getAttribute('data-playing')).toBe('orders')
+    expect(root.querySelector('video')?.getAttribute('src')).toBe('https://videos.example/b.mp4')
+  })
+
+  it('the player: a lesson’s title is never over another lesson’s video, and its own stays while it is renewed', async () => {
+    const answers: Array<(a: typeof address) => void> = []
+    const blank = { description: '', video: 'v.mp4', duration: 0 }
+    const lessons = {
+      welcome: { ...blank, key: 'welcome', title: 'Welcome' },
+      orders: { ...blank, key: 'orders', title: 'Orders' },
+    }
+    const shown = ref<keyof typeof lessons>('welcome')
+    const past = '2000-01-01T00:00:00Z'
+    const root = mount(LessonPlayer, () => ({
+      lesson: lessons[shown.value],
+      address: () => new Promise((resolve) => answers.push(resolve)),
+    }))
+    await settle()
+    answers.shift()!({ ...address, url: 'https://videos.example/a.mp4', expires_at: past })
+    await settle()
+    // Its own address expired: asked again, the video stays under its title.
+    root.querySelector('video')!.dispatchEvent(new Event('error'))
+    await settle()
+    expect(answers.length).toBe(1)
+    expect(root.querySelector('.mc-player-title')?.textContent).toBe('Welcome')
+    expect(root.querySelector('video')?.getAttribute('src')).toBe('https://videos.example/a.mp4')
+    answers.shift()!({ ...address, url: 'https://videos.example/a2.mp4' })
+    await settle()
+    expect(root.querySelector('video')?.getAttribute('src')).toBe('https://videos.example/a2.mp4')
+    // Another lesson: its title, and no video until its own.
+    shown.value = 'orders'
+    await settle()
+    expect(root.querySelector('.mc-player-title')?.textContent).toBe('Orders')
+    expect(root.querySelector('video')).toBeNull()
+    answers.shift()!({ ...address, url: 'https://videos.example/b.mp4' })
+    await settle()
     expect(root.querySelector('video')?.getAttribute('src')).toBe('https://videos.example/b.mp4')
   })
 

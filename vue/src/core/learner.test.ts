@@ -181,8 +181,8 @@ describe('the public registry’s pages', () => {
   it('refuses a search, and a holder’s name, as the crate checks them', () => {
     expect(searchRefusal(' ana ')).toBeNull()
     expect(searchRefusal('')).toBeNull()
-    expect(searchRefusal('a'.repeat(256))).toEqual({ part: 'search', code: 'too_long' })
-    expect(searchRefusal('a\0')).toEqual({ part: 'search', code: 'character' })
+    expect(searchRefusal('a'.repeat(256))).toEqual({ part: 'text', code: 'too_long' })
+    expect(searchRefusal('a\0')).toEqual({ part: 'text', code: 'character' })
     expect(holderRefusal('Ana Pérez')).toBeNull()
     expect(holderRefusal(' ')).toEqual({ part: 'holder', code: 'empty' })
     expect(holderRefusal('x'.repeat(256))).toEqual({ part: 'holder', code: 'too_long' })
