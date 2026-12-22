@@ -269,7 +269,7 @@ impl core::marker::Unpin for magic_certifications::InvalidCode
 impl core::marker::UnsafeUnpin for magic_certifications::InvalidCode
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::InvalidCode
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::InvalidCode
-pub enum magic_certifications::Item
+#[non_exhaustive] pub enum magic_certifications::Item
 pub magic_certifications::Item::Lesson(magic_certifications::Lesson)
 pub magic_certifications::Item::Quiz(magic_certifications::Quiz)
 pub magic_certifications::Item::Section(magic_certifications::Section)
@@ -330,7 +330,7 @@ impl core::marker::Unpin for magic_certifications::grading::Status
 impl core::marker::UnsafeUnpin for magic_certifications::grading::Status
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::grading::Status
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::grading::Status
-pub enum magic_certifications::Step
+#[non_exhaustive] pub enum magic_certifications::Step
 pub magic_certifications::Step::Lesson(magic_certifications::Lesson)
 pub magic_certifications::Step::Quiz(magic_certifications::QuizOutline)
 pub magic_certifications::Step::Section(magic_certifications::Section)

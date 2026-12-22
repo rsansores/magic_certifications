@@ -103,6 +103,9 @@ pub async fn enroll(
     learner: &str,
 ) -> Result<Enrollment, Error> {
     text("learner", learner, LONGEST_LEARNER, true)?;
+    // Behind a publication under way, and the move that may follow it in
+    // its transaction: enrolled then in what it published.
+    courses::share(conn, id).await?;
     let Some(version) = courses::newest_published(conn, id).await? else {
         return Err(Invalid::new(
             "course",
@@ -369,45 +372,72 @@ pub async fn see(conn: &mut PgConnection, id: EnrollmentId, lesson: &str) -> Res
 /// failed: both are over. One moved keeps its attempts, each graded by the
 /// quiz of the version it was started in, and they count for the quiz of
 /// the same key in the newer version: its best score and the attempts it
-/// has left there, by that version's settings. A quiz the newer version no
-/// longer has stops counting, and one it adds was never taken. An attempt
-/// left open stays open with the questions it drew, and is submitted as it
-/// was started. The lessons seen stay seen, by their key.
+/// has left there, by that version's settings. A key names a quiz for
+/// good: a quiz the newer version no longer has stops counting, one under
+/// a key never used was never taken, and one under a key an older version
+/// used is that quiz again, with the attempts it had — a different quiz
+/// takes a key of its own. An attempt left open stays open with the
+/// questions it drew, is submitted as it was started, and is a chance
+/// still left whatever the newer version allows. The lessons seen stay
+/// seen, by their key.
+///
+/// The final grade is the newer version's — the average of its quizzes, at
+/// its passing grade, with its attempts — so an enrollment moved may no
+/// longer be claimable, or become so, or have failed.
+///
+/// The course is locked until the transaction ends, as a publication
+/// locks it, and [`enroll`] waits for it: no one is left behind in an
+/// older version. Each enrollment that has attempts is read to tell
+/// whether it failed, one at a time: a course with very many learners in
+/// progress holds its lock for as long.
 ///
 /// # Errors
 ///
 /// [`Error::NoCourse`]; [`Error::Database`].
 pub async fn advance(conn: &mut PgConnection, id: CourseId) -> Result<Vec<Enrollment>, Error> {
     let mut tx = conn.begin().await?;
+    // No one is enrolled in an older version meanwhile, nor is another
+    // published.
+    courses::lock(&mut tx, id).await?;
     let Some(newest) = courses::newest_published(&mut tx, id).await? else {
         return Ok(Vec::new());
     };
-    let behind: Vec<i64> = sqlx::query_scalar(
-        "SELECT id FROM magic_certifications.enrollments \
-          WHERE course_id = $1 AND number < $2 AND claimed_at IS NULL \
-          ORDER BY id FOR UPDATE",
+    let behind: Vec<(i64, bool)> = sqlx::query_as(
+        "SELECT e.id, EXISTS (SELECT FROM magic_certifications.attempts a \
+                               WHERE a.enrollment_id = e.id) \
+           FROM magic_certifications.enrollments e \
+          WHERE e.course_id = $1 AND e.number < $2 AND e.claimed_at IS NULL \
+          ORDER BY e.id FOR UPDATE OF e",
     )
     .bind(id.0)
     .bind(newest.number)
     .fetch_all(&mut *tx)
     .await?;
-    let mut moved = Vec::new();
-    for enrollment in behind {
-        let state = State::read(&mut tx, EnrollmentId(enrollment), false).await?;
-        if state.progress().status == Status::Failed {
-            continue;
+    // Only an enrollment with attempts may have failed: the others are
+    // moved unread.
+    let mut moving = Vec::with_capacity(behind.len());
+    for (enrollment, attempted) in behind {
+        let failed = attempted
+            && State::read(&mut tx, EnrollmentId(enrollment), false)
+                .await?
+                .progress()
+                .status
+                == Status::Failed;
+        if !failed {
+            moving.push(enrollment);
         }
-        let row: EnrollmentRow = sqlx::query_as(
-            "UPDATE magic_certifications.enrollments SET number = $2 WHERE id = $1 \
-             RETURNING id, course_id, number, learner, enrolled_at, claimed_at, grade",
-        )
-        .bind(enrollment)
-        .bind(newest.number)
-        .fetch_one(&mut *tx)
-        .await?;
-        moved.push(enrollment_of(row));
     }
+    let rows: Vec<EnrollmentRow> = sqlx::query_as(
+        "UPDATE magic_certifications.enrollments SET number = $2 WHERE id = ANY($1) \
+         RETURNING id, course_id, number, learner, enrolled_at, claimed_at, grade",
+    )
+    .bind(&moving)
+    .bind(newest.number)
+    .fetch_all(&mut *tx)
+    .await?;
     tx.commit().await?;
+    let mut moved: Vec<Enrollment> = rows.into_iter().map(enrollment_of).collect();
+    moved.sort_by_key(|enrollment| enrollment.id.0);
     Ok(moved)
 }
 
@@ -591,6 +621,11 @@ impl State {
                 }
                 None => standing.open = Some(AttemptId(row.0)),
             }
+        }
+        // An attempt left open is one of those left, whatever the version
+        // allows: it was started in one that allowed it.
+        if standing.open.is_some() {
+            standing.attempts_left = standing.attempts_left.max(1);
         }
         standing.best = grading::best(scores);
         standing

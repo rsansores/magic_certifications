@@ -204,6 +204,18 @@ pub(crate) async fn lock(conn: &mut PgConnection, id: CourseId) -> Result<(), Er
         .ok_or(Error::NoCourse(id))
 }
 
+/// Holds the course `id` as it is until the transaction ends, with every
+/// other that holds it so: no write of it ([`lock`]) happens meanwhile, and
+/// one under way is waited for.
+pub(crate) async fn share(conn: &mut PgConnection, id: CourseId) -> Result<(), Error> {
+    sqlx::query("SELECT 1 FROM magic_certifications.courses WHERE id = $1 FOR SHARE")
+        .bind(id.0)
+        .fetch_optional(&mut *conn)
+        .await?
+        .map(|_| ())
+        .ok_or(Error::NoCourse(id))
+}
+
 /// Version `number` of the course `id`, which is a draft, the course
 /// locked until the transaction ends.
 pub(crate) async fn draft(

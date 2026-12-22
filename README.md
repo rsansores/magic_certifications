@@ -201,7 +201,8 @@ and no lesson has to be seen before a quiz is taken.
 An enrollment keeps the version it was enrolled in until you move it. When
 you publish a version and want those still taking the course to take it,
 call `enrollments::advance` — in the transaction that published, if they
-are to change together:
+are to change together; whoever enrolls meanwhile waits for it, and starts
+in the newest:
 
 ```rust,no_run
 use magic_certifications::{courses, enrollments, CourseId};
@@ -222,7 +223,9 @@ a quiz the new version still has, under the same key, is still its best —
 graded as the version the attempt was started in graded it, since those
 were the questions asked — and its attempts still count against the new
 version's allowance; a quiz the new version adds is not taken yet, and one
-it drops no longer counts. An attempt left open is submitted against the
+it drops no longer counts. A key names a quiz for good: bring a key back
+and its quiz is back with the attempts it had, so a different quiz takes a
+key of its own. An attempt left open is submitted against the
 questions it drew, and counts for the same quiz. The lessons seen stay
 seen where the new version keeps their keys. The final grade is the new
 version's — the average of its quizzes, at its passing grade — so an

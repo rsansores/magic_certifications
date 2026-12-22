@@ -105,6 +105,7 @@ describe('a syllabus in sections', () => {
     expect(at({ ...(progress as Progress), seen: ['hello', 'welcome'] })).toBe('basics')
     expect(at({ ...(claimed as Progress), seen: ['hello', 'welcome'] })).toBe('reports')
     expect(at({ ...(claimed as Progress), seen: ['hello', 'welcome', 'reports'] })).toBeNull()
+    expect(at(null)).toBeNull()
   })
 })
 

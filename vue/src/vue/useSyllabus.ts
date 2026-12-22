@@ -113,13 +113,14 @@ export function useSyllabus(
     }
     return out
   })
-  /** The first lesson not seen, or quiz with an attempt to start or continue: where the learner goes on. */
-  const next = computed<SyllabusStep | null>(
-    () =>
-      rows.value.find(
-        (row): row is SyllabusStep =>
-          (row.kind === 'lesson' && !row.seen) || (row.kind === 'quiz' && (row.canStart || row.canResume)),
-      ) ?? null,
+  /** The first lesson not seen, or quiz with an attempt to start or continue: where the learner goes on; none before the progress is read. */
+  const next = computed<SyllabusStep | null>(() =>
+    toValue(progress) == null
+      ? null
+      : (rows.value.find(
+          (row): row is SyllabusStep =>
+            (row.kind === 'lesson' && !row.seen) || (row.kind === 'quiz' && (row.canStart || row.canResume)),
+        ) ?? null),
   )
   /** The final grade, unrounded as the crate gives it; none before the progress is read. */
   const grade = computed(() => toValue(progress)?.grade ?? null)

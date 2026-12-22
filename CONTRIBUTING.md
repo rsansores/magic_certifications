@@ -10,7 +10,8 @@ databases: each test of `tests/` gets a database of its own from
 (`schema::install`), and writes courses there. `tests/courses.rs` holds the
 writes of the crate and of the database alike to what a published version
 is: one that never changes; `tests/enrollments.rs`, a learner's enrollment,
-attempts, claim and failure; `tests/coverage.rs`, the features a lesson
+attempts, claim and failure, the lessons seen, and the enrollments in
+progress moved to a newer version; `tests/coverage.rs`, the features a lesson
 covers, linked, copied to the next draft, confirmed, and a version's
 coverage.
 

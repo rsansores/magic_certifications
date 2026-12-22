@@ -515,6 +515,7 @@ impl From<&Version> for Coursework {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(tag = "kind", rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Step {
     /// A video to watch.
     Lesson(Lesson),

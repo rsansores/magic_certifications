@@ -131,11 +131,22 @@ async fn a_database_of_the_first_version_takes_the_second_step_alone(pool: PgPoo
         .await
         .unwrap()
         .id;
-    // An attempt is written by this build at its own version of the schema.
-    schema::install(&pool).await.unwrap();
-    take(&mut conn, id, "first", 2).await;
-    let progress = enrollments::progress(&mut conn, id).await.unwrap();
-    assert_eq!(progress.quizzes[0].best.map(|s| s.correct), Some(2));
+    // An attempt as the second version keeps it: this build writes one only
+    // in a database of its own version.
+    let attempts: i64 = sqlx::query_scalar(
+        "WITH written AS ( \
+           INSERT INTO magic_certifications.attempts \
+                  (enrollment_id, quiz, number, questions, honor_code_accepted_at, \
+                   submitted_at, answers, correct) \
+           VALUES ($1, 'first', 1, '[\"q1\", \"q2\"]', now(), now(), '[]', 0) \
+           RETURNING 1) \
+         SELECT count(*) FROM written",
+    )
+    .bind(id.0)
+    .fetch_one(&mut *conn)
+    .await
+    .unwrap();
+    assert_eq!(attempts, 1);
 }
 
 #[sqlx::test]
@@ -795,4 +806,221 @@ async fn what_is_not_there_is_named(pool: PgPool) {
         enrollments::submit(&mut conn, magic_certifications::AttemptId(9), &[]).await,
         Err(Error::NoAttempt(_))
     ));
+}
+
+/// What stands of the quizzes of `id`: each one's key, its best as right of
+/// asked, the attempts submitted, those left and whether one is open.
+async fn standing(
+    conn: &mut PoolConnection<Postgres>,
+    id: EnrollmentId,
+) -> (Status, f64, Vec<(String, Option<(u16, u16)>, u8, u8, bool)>) {
+    let progress = enrollments::progress(conn, id).await.unwrap();
+    (
+        progress.status,
+        progress.grade.shown(),
+        progress
+            .quizzes
+            .iter()
+            .map(|q| {
+                (
+                    q.quiz.clone(),
+                    q.best.map(|s| (s.correct, s.asked)),
+                    q.attempts,
+                    q.attempts_left,
+                    q.open.is_some(),
+                )
+            })
+            .collect(),
+    )
+}
+
+#[sqlx::test]
+async fn an_enrollment_moved_stands_by_the_rules_of_the_version_it_takes(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    // Version 1: two quizzes of three attempts each, certifying at 75.
+    let settings = Settings::default().attempts(3).passing_grade(75);
+    let course = published(&mut conn, &content("First").settings(settings)).await;
+    // Another course, which nothing here moves.
+    let other = published(&mut conn, &content("Other")).await;
+    let bob = enrollments::enroll(&mut conn, other, "bob")
+        .await
+        .unwrap()
+        .id;
+    publish_next(&mut conn, other, &content("Other, again")).await;
+
+    let enroll = async |conn: &mut PoolConnection<Postgres>, learner: &str| {
+        enrollments::enroll(conn, course, learner).await.unwrap().id
+    };
+    // Fay: 100 on the first, 0 on the second.
+    let fay = enroll(&mut conn, "fay").await;
+    take(&mut conn, fay, "first", 2).await;
+    take(&mut conn, fay, "second", 0).await;
+    // Gil: 50 twice on the first, and his third attempt left open.
+    let gil = enroll(&mut conn, "gil").await;
+    take(&mut conn, gil, "first", 1).await;
+    take(&mut conn, gil, "first", 1).await;
+    let gils = enrollments::start(&mut conn, gil, "first", true, &mut first)
+        .await
+        .unwrap();
+    // Hal: 0 twice on the first, one attempt left.
+    let hal = enroll(&mut conn, "hal").await;
+    take(&mut conn, hal, "first", 0).await;
+    take(&mut conn, hal, "first", 0).await;
+    assert_eq!(standing(&mut conn, hal).await.0, Status::InProgress);
+
+    // Version 2: the first quiz alone, of two attempts.
+    let mut second = content("Second").settings(settings.attempts(2));
+    second.syllabus.pop();
+    publish_next(&mut conn, course, &second).await;
+    let moved = enrollments::advance(&mut conn, course).await.unwrap();
+    assert_eq!(
+        moved.iter().map(|e| (e.id, e.version)).collect::<Vec<_>>(),
+        [(fay, 2), (gil, 2), (hal, 2)]
+    );
+
+    // Fay now certifies: the quiz she missed is gone.
+    assert_eq!(
+        standing(&mut conn, fay).await,
+        (
+            Status::Claimable,
+            100.0,
+            vec![("first".into(), Some((2, 2)), 1, 1, false)]
+        )
+    );
+    // Gil spent the two attempts version 2 allows, but the one he left open
+    // is still his to submit: he has not failed, and starts no other.
+    assert_eq!(
+        standing(&mut conn, gil).await,
+        (
+            Status::InProgress,
+            50.0,
+            vec![("first".into(), Some((1, 2)), 2, 1, true)]
+        )
+    );
+    assert_eq!(
+        refused(enrollments::start(&mut conn, gil, "first", true, &mut first).await),
+        ("quiz".into(), InvalidCode::AttemptOpen)
+    );
+    enrollments::submit(
+        &mut conn,
+        gils.id,
+        &[Answer::new("q1", ["yes"]), Answer::new("q2", ["yes"])],
+    )
+    .await
+    .unwrap();
+    assert_eq!(
+        standing(&mut conn, gil).await,
+        (
+            Status::Claimable,
+            100.0,
+            vec![("first".into(), Some((2, 2)), 3, 0, false)]
+        )
+    );
+    // He claims in the version he was moved to.
+    let claimed = enrollments::claim(&mut conn, gil).await.unwrap();
+    assert_eq!(
+        (claimed.status, claimed.enrollment.version),
+        (Status::Claimed, 2)
+    );
+    // Hal has no attempt left by version 2, and has failed.
+    assert_eq!(
+        standing(&mut conn, hal).await,
+        (
+            Status::Failed,
+            0.0,
+            vec![("first".into(), Some((0, 2)), 2, 0, false)]
+        )
+    );
+    // The lessons stay open to both, and are seen.
+    for over in [gil, hal] {
+        enrollments::see(&mut conn, over, "welcome").await.unwrap();
+        let progress = enrollments::progress(&mut conn, over).await.unwrap();
+        assert_eq!(progress.seen, ["welcome"]);
+    }
+
+    // Fay takes the first again, in version 2.
+    take(&mut conn, fay, "first", 1).await;
+
+    // Version 3: the second quiz is back under its key, and a third is new.
+    let mut third = content("Third").settings(settings.attempts(2));
+    let Item::Quiz(mut quiz) = third.syllabus[2].clone() else {
+        unreachable!()
+    };
+    quiz.key = "third".into();
+    third.syllabus.push(Item::Quiz(quiz));
+    publish_next(&mut conn, course, &third).await;
+    let moved = enrollments::advance(&mut conn, course).await.unwrap();
+    // Neither the one who claimed nor the one who failed is moved again.
+    assert_eq!(
+        moved.iter().map(|e| (e.id, e.version)).collect::<Vec<_>>(),
+        [(fay, 3)]
+    );
+    for over in [gil, hal] {
+        let enrollment = enrollments::enrollment(&mut conn, over).await.unwrap();
+        assert_eq!(enrollment.version, 2);
+    }
+    // Fay no longer certifies. A key names a quiz for good: the second is
+    // hers again with the attempt she spent on it in version 1, and the
+    // third was never taken. Her attempts were started in two versions.
+    assert_eq!(
+        standing(&mut conn, fay).await,
+        (
+            Status::InProgress,
+            33.3,
+            vec![
+                ("first".into(), Some((2, 2)), 2, 0, false),
+                ("second".into(), Some((0, 2)), 1, 1, false),
+                ("third".into(), None, 0, 2, false),
+            ]
+        )
+    );
+    assert_eq!(
+        enrollments::attempts(&mut conn, fay)
+            .await
+            .unwrap()
+            .iter()
+            .map(|a| (a.quiz.as_str(), a.version))
+            .collect::<Vec<_>>(),
+        [("first", 1), ("second", 1), ("first", 2)]
+    );
+
+    // The other course's learner is where he was.
+    let enrollment = enrollments::enrollment(&mut conn, bob).await.unwrap();
+    assert_eq!(enrollment.version, 1);
+    assert!(matches!(
+        enrollments::advance(&mut conn, CourseId(999)).await,
+        Err(Error::NoCourse(_))
+    ));
+}
+
+#[sqlx::test]
+async fn whoever_enrolls_while_a_version_is_published_starts_in_it(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let course = published(&mut conn, &content("First")).await;
+    let ana = enrollments::enroll(&mut conn, course, "ana")
+        .await
+        .unwrap()
+        .id;
+    let draft = courses::open_draft(&mut conn, course).await.unwrap();
+
+    // The application publishes and moves its learners in one transaction.
+    let mut tx = pool.begin().await.unwrap();
+    courses::publish(&mut tx, course, draft.number)
+        .await
+        .unwrap();
+    let moved = enrollments::advance(&mut tx, course).await.unwrap();
+    assert_eq!(moved.iter().map(|e| e.id).collect::<Vec<_>>(), [ana]);
+
+    // Someone enrolls meanwhile: they wait for it.
+    let waiting = tokio::spawn({
+        let pool = pool.clone();
+        async move {
+            let mut conn = pool.acquire().await.unwrap();
+            enrollments::enroll(&mut conn, course, "bea").await.unwrap()
+        }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(!waiting.is_finished());
+    tx.commit().await.unwrap();
+    assert_eq!(waiting.await.unwrap().version, 2);
 }

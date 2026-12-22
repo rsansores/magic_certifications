@@ -88,6 +88,19 @@ fn versions() -> [Version; 2] {
 
 /// Every fixture is what the crate serializes, and every version of them
 /// checks.
+/// A version stored before a lesson said how long it lasts reads as it did.
+#[test]
+fn a_lesson_stored_without_its_duration_lasts_zero() {
+    let stored = serde_json::json!({
+        "kind": "lesson", "key": "welcome", "title": "Welcome",
+        "description": "", "video": "videos/welcome.mp4",
+    });
+    let Item::Lesson(lesson) = serde_json::from_value(stored).unwrap() else {
+        unreachable!()
+    };
+    assert_eq!(lesson.duration, 0);
+}
+
 #[test]
 fn the_json_the_package_reads_is_the_contract() {
     let [first, second] = versions();

@@ -10,10 +10,15 @@ UPDATE magic_certifications.attempts a
   FROM magic_certifications.enrollments e
  WHERE e.id = a.enrollment_id;
 
-ALTER TABLE magic_certifications.attempts ALTER COLUMN version SET NOT NULL;
+ALTER TABLE magic_certifications.attempts
+    ALTER COLUMN version SET NOT NULL,
+    ADD CHECK (version > 0);
 
 COMMENT ON COLUMN magic_certifications.attempts.version IS
     'The number of the version of the course it was started in, whose quiz it asks and is graded by: its enrollment''s own, unless the enrollment was moved to a newer one since.';
+
+COMMENT ON COLUMN magic_certifications.attempts.quiz IS
+    'The key of the quiz, in the version it was started in; it counts for the quiz of the same key in the version its enrollment takes.';
 
 COMMENT ON TABLE magic_certifications.enrollments IS
     'A learner taking a course: enrolled in the version that was its newest published, which they keep until the application moves the course''s enrollments to a newer one. A learner may be enrolled more than once.';
@@ -32,4 +37,4 @@ COMMENT ON TABLE magic_certifications.lessons_seen IS
 COMMENT ON COLUMN magic_certifications.lessons_seen.enrollment_id IS 'The enrollment whose learner saw it.';
 COMMENT ON COLUMN magic_certifications.lessons_seen.lesson IS
     'The key of the lesson, in the version the enrollment took when it was seen.';
-COMMENT ON COLUMN magic_certifications.lessons_seen.seen_at IS 'When it was first seen.';
+COMMENT ON COLUMN magic_certifications.lessons_seen.seen_at IS 'When it was first seen: kept for whoever reads the table, the crate does not answer it.';
