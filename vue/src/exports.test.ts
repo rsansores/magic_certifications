@@ -10,7 +10,7 @@ const file = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 const contract = file('./core/contract/types.ts')
 const entries = { root: file('./index.ts'), core: file('./core/index.ts') }
 
-const program = ts.createProgram([contract, ...Object.values(entries)], {
+const program = ts.createProgram([contract, file('./core/contract/limits.ts'), ...Object.values(entries)], {
   module: ts.ModuleKind.ESNext,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
   target: ts.ScriptTarget.ES2022,
@@ -45,4 +45,62 @@ describe('the crate’s types', () => {
       expect(wrong).toEqual([])
     })
   }
+})
+
+// Every bound and every code the crate has reaches a host: a new one
+// generated is a new one exported, or this fails.
+describe('the crate’s bounds and codes', () => {
+  const generated = [...exportsOf(file('./core/contract/limits.ts')).keys(), 'INVALID_CODES']
+
+  it('are many', () => {
+    expect(generated.length).toBeGreaterThan(20)
+    expect(generated).toContain('LONGEST_ADDRESS')
+  })
+
+  for (const [entry, path] of Object.entries(entries)) {
+    it(`reach ${entry}`, () => {
+      const exported = exportsOf(path)
+      expect(generated.filter((name) => !exported.has(name))).toEqual([])
+    })
+  }
+})
+
+describe('what the root adds to the core', () => {
+  it('is every name of the core, and the composables and views over them', () => {
+    const root = exportsOf(entries.root)
+    const core = exportsOf(entries.core)
+    expect([...core.keys()].filter((name) => !root.has(name))).toEqual([])
+    for (const name of [
+      'useSyllabus',
+      'usePlayer',
+      'useQuizAttempt',
+      'useGrade',
+      'useGradeClaim',
+      'useCertificate',
+      'useRegistry',
+      'useRegistrySearch',
+      'useCourseEditor',
+      'useCoverage',
+      'useSpeech',
+    ])
+      expect([name, root.has(name), core.has(name)]).toEqual([name, true, false])
+    for (const name of [
+      'Edit',
+      'Situation',
+      'LinkedFeature',
+      'CertificatePage',
+      'applyEdit',
+      'editRefusal',
+      'partOf',
+      'questionPart',
+      'within',
+      'publishFaults',
+      'drawQuestions',
+      'gradeAnswers',
+      'courseworkOf',
+      'linkedOf',
+      'savedAnswers',
+    ])
+      expect([name, core.has(name)]).toEqual([name, true])
+  })
 })

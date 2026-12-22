@@ -3,18 +3,31 @@
 // the lessons whose video may no longer show what the application does,
 // each confirmed once someone watched it again — on a published version
 // too, since a confirmation records a fact about the video, not a change
-// to the course.
+// to the course. The coverage is the one given: every function that writes
+// calls the application, and resolves once it read the coverage — and the
+// lessons, when it gives them — again.
 
-import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
-import type { Coverage, Stale } from '../core/contract/types.js'
+import { computed, ref, toValue, type MaybeRefOrGetter } from 'vue'
+import type { Coverage, Feature, LessonFeatures, LinkedFeature, Stale } from '../core/contract/types.js'
+import { coverageOf, linkedOf } from '../core/coverage.js'
 import { useSpeech, type Speech } from './i18n.js'
 import { useWork } from './work.js'
 
 export interface CoverageOptions extends Speech {
-  /** Confirms that a lesson's video still shows what the application does: the application's handler over the crate's `coverage::confirm`, answering the version's coverage anew. */
-  confirm?: (lesson: string) => Promise<Coverage>
+  /** The version's lessons with the features each covers, as the crate's `coverage::lessons` answers them: what `linked` reads, and what the coverage is worked out from when none is given. */
+  lessons?: MaybeRefOrGetter<readonly LessonFeatures[] | null | undefined>
+  /** The application's list of features, as it is now. */
+  features?: MaybeRefOrGetter<readonly Feature[] | null | undefined>
+  /** Confirms that a lesson's video still shows what the application does: the application's handler over the crate's `coverage::confirm`. It resolves once the coverage was read again, as each function below does. */
+  confirm?: (lesson: string) => Promise<unknown>
   /** Whether a lesson can be confirmed now, read each time: by default, whether `confirm` is given. */
   canConfirm?: MaybeRefOrGetter<boolean>
+  /** Confirms one feature a lesson covers: the application's handler over the crate's `coverage::confirm_feature`. */
+  confirmFeature?: (lesson: string, feature: string) => Promise<unknown>
+  /** Links a lesson to a feature of the application's list: the application's handler over the crate's `coverage::link_feature`. */
+  link?: (lesson: string, feature: string) => Promise<unknown>
+  /** Unlinks a lesson from a feature it covers: the application's handler over the crate's `coverage::unlink_feature`. */
+  unlink?: (lesson: string, feature: string) => Promise<unknown>
 }
 
 export function useCoverage(
@@ -23,13 +36,13 @@ export function useCoverage(
 ) {
   const said = useSpeech(options)
   const { busy, refusal, failed, run } = useWork()
-  /** The coverage as the application last answered it. */
-  const current = ref<Coverage | null>(toValue(coverage) ?? null)
-  watch(
-    () => toValue(coverage),
-    (given) => {
-      current.value = given ?? null
-    },
+  const lessons = computed(() => toValue(options.lessons) ?? null)
+  const features = computed(() => toValue(options.features) ?? null)
+  /** The coverage given; without one, worked out from the lessons and the features given, as the crate works it out. */
+  const current = computed<Coverage | null>(
+    () =>
+      toValue(coverage) ??
+      (lessons.value && features.value ? coverageOf(lessons.value, features.value) : null),
   )
   const covered = computed(() => current.value?.covered ?? [])
   const uncovered = computed(() => current.value?.uncovered ?? [])
@@ -38,7 +51,7 @@ export function useCoverage(
   const share = computed(() => current.value?.share ?? null)
   /** How many features the application lists. */
   const listed = computed(() => covered.value.length + uncovered.value.length)
-  /** The lesson being confirmed, while it is. */
+  /** The lesson being written to, while it is: confirmed, linked or unlinked. */
   const confirming = ref<string | null>(null)
   /** Whether a lesson can be confirmed: never with no `confirm`. */
   const canConfirm = computed(
@@ -48,15 +61,32 @@ export function useCoverage(
   /** Why the lesson `key` is stale; undefined when it is not. */
   const staleOf = (key: string): Stale | undefined => stale.value.find((s) => s.lesson === key)
 
-  /** Confirms the lesson `key`: its video still shows what the application does. */
-  async function confirm(key: string): Promise<void> {
-    if (!options.confirm || !canConfirm.value || !staleOf(key)) return
-    const call = options.confirm
-    confirming.value = key
-    const answered = await run(() => call(key))
-    confirming.value = null
-    if (answered) current.value = answered
+  /** Each feature the lesson `key` covers, as it is now — unchanged, changed or gone; none without the `lessons` and the `features`. */
+  function linked(key: string): LinkedFeature[] {
+    const lesson = lessons.value?.find((l) => l.lesson === key)
+    return lesson && features.value ? linkedOf(lesson, features.value) : []
   }
+
+  async function write(lesson: string, call: (() => Promise<unknown>) | undefined): Promise<boolean> {
+    if (!call || busy.value) return false
+    confirming.value = lesson
+    const done = await run(async () => (await call(), true))
+    confirming.value = null
+    return done ?? false
+  }
+
+  /** Confirms the lesson `key`: its video still shows what the application does. Whether the application did. */
+  const confirm = (key: string): Promise<boolean> =>
+    write(key, canConfirm.value && staleOf(key) ? () => options.confirm!(key) : undefined)
+  /** Confirms the feature `feature` of the lesson `key` alone. */
+  const confirmFeature = (key: string, feature: string): Promise<boolean> =>
+    write(key, options.confirmFeature && (() => options.confirmFeature!(key, feature)))
+  /** Links the lesson `key` to the feature `feature`. */
+  const link = (key: string, feature: string): Promise<boolean> =>
+    write(key, options.link && (() => options.link!(key, feature)))
+  /** Unlinks the lesson `key` from the feature `feature`. */
+  const unlink = (key: string, feature: string): Promise<boolean> =>
+    write(key, options.unlink && (() => options.unlink!(key, feature)))
 
   /** A share, the locale's way, with one decimal. */
   const showShare = (value: number) => said.showGrade(value)
@@ -74,7 +104,11 @@ export function useCoverage(
     refusal,
     failed,
     staleOf,
+    linked,
     confirm,
+    confirmFeature,
+    link,
+    unlink,
     showShare,
     ...said,
   }

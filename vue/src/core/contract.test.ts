@@ -3,6 +3,7 @@ import address from './contract/fixtures/address.js'
 import certificate from './contract/fixtures/certificate.js'
 import { expiries, numbers, validities } from './contract/fixtures/certificates.js'
 import listed from './contract/fixtures/listed.js'
+import page from './contract/fixtures/page.js'
 import verifications from './contract/fixtures/verifications.js'
 import answers from './contract/fixtures/answers.js'
 import attempt from './contract/fixtures/attempt.js'
@@ -19,7 +20,7 @@ import version from './contract/fixtures/version.js'
 import versions from './contract/fixtures/versions.js'
 import { INVALID_CODES } from './contract/codes.js'
 import { expiryOf, parseNumber, validityOf } from './certificate.js'
-import { checkContent, checkPublishable } from './check.js'
+import { checkContent, checkPublishable, publishFaults } from './check.js'
 import { isPublished, lessonsOf, newContent, parseMoment, quizzesOf } from './course.js'
 import {
   bestOf,
@@ -60,6 +61,10 @@ describe('what the crate serializes', () => {
     expect(quizzesOf(draft.content).map((q) => q.key)).toEqual(['basics', 'advanced'])
   })
 
+  it('numbers each writing of a version', () => {
+    expect([draft.revision, version.revision].every((n) => Number.isInteger(n) && n >= 1)).toBe(true)
+  })
+
   it('says which versions are published', () => {
     expect(isPublished(version)).toBe(true)
     expect(isPublished(draft)).toBe(false)
@@ -84,11 +89,21 @@ describe('a version checked', () => {
     }
   })
 
+  it('says every reason a version cannot be published, in the crate’s order', () => {
+    for (const verdict of verdicts)
+      expect([verdict.case, publishFaults(verdict.content)]).toEqual([verdict.case, verdict.faults])
+    expect(verdicts.some((verdict) => verdict.faults.length > 1)).toBe(true)
+    // What cannot be saved is read no further: that refusal, alone.
+    for (const verdict of verdicts.filter((v) => v.saved))
+      expect([verdict.case, verdict.faults]).toEqual([verdict.case, [verdict.saved]])
+  })
+
   it('takes a new version as a draft, and does not publish it', () => {
     const content = newContent('Using the app')
     expect(content.settings).toEqual({ passing_grade: 80, attempts: 3, valid_for_months: 36 })
     expect(checkContent(content)).toBeNull()
     expect(checkPublishable(content)).toEqual({ part: 'syllabus', code: 'no_quiz' })
+    expect(publishFaults(content)).toEqual([{ part: 'syllabus', code: 'no_quiz' }])
   })
 
   it('refuses a setting that is not a whole number', () => {
@@ -130,6 +145,16 @@ describe('a learner', () => {
     ])
     expect(open.outcome).toBeNull()
     expect(answers.map((a) => a.question)).toEqual(['q2', 'q3'])
+  })
+
+  it('continues an open attempt from the answers saved on it, which a submitted one no longer has', () => {
+    expect(open.saved).toEqual([{ question: 'q2', choices: ['yes'] }])
+    expect(attempt.saved).toEqual([])
+  })
+
+  it('reads how far along an enrollment is, in steps', () => {
+    expect([progress.done, progress.steps]).toEqual([2, 2])
+    expect(progress.steps).toBe(coursework.syllabus.length)
   })
 
   it('reads where an enrollment stands', () => {
@@ -195,6 +220,11 @@ describe('a certificate', () => {
 
   it('expires on the day the crate says', () => {
     for (const [issuedOn, months, expiresOn] of expiries) expect(expiryOf(issuedOn, months)).toBe(expiresOn)
+  })
+
+  it('is paged for the application’s staff whole, with how many there are in all', () => {
+    expect(page.certificates).toEqual([certificate])
+    expect(page.total).toBeGreaterThan(page.certificates.length)
   })
 
   it('is listed and verified without its grade', () => {

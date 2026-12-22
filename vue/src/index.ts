@@ -27,14 +27,28 @@ export type {
   QuizAttemptOptions,
   AttemptPhase,
 } from './vue/useQuizAttempt.js'
-export { useGrade } from './vue/useGrade.js'
-export type { Grade, GradeOptions } from './vue/useGrade.js'
+export { useGrade, useGradeClaim } from './vue/useGrade.js'
+export type { Grade, GradeOptions, GradeClaim as GradeClaimState, GradeClaimOptions } from './vue/useGrade.js'
 export { useCertificate } from './vue/useCertificate.js'
 export type { CertificateState, CertificateOptions } from './vue/useCertificate.js'
-export { useRegistry } from './vue/useRegistry.js'
-export type { Registry, RegistryOptions, VerifyState } from './vue/useRegistry.js'
+export { useRegistry, useRegistrySearch } from './vue/useRegistry.js'
+export type {
+  Registry,
+  RegistryOptions,
+  RegistrySearch,
+  RegistrySearchOptions,
+  VerifyState,
+} from './vue/useRegistry.js'
 export { useCourseEditor } from './vue/useCourseEditor.js'
-export type { CourseEditor as CourseEditorState, CourseEditorOptions } from './vue/useCourseEditor.js'
+export type {
+  CourseEditor as CourseEditorState,
+  CourseEditorOptions,
+  CourseDetails,
+  NewLesson,
+  NewQuiz,
+  NewSection,
+  NewQuestion,
+} from './vue/useCourseEditor.js'
 export { useCoverage } from './vue/useCoverage.js'
 export type { CoverageState, CoverageOptions } from './vue/useCoverage.js'
 export { useSpeech } from './vue/i18n.js'

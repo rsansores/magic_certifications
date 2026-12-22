@@ -90,6 +90,14 @@ pub struct Version {
     #[serde(with = "time::serde::rfc3339::option")]
     #[cfg_attr(test, ts(type = "string | null"))]
     pub published_at: Option<OffsetDateTime>,
+    /// Which write of its course's drafts left it as it is: one more each
+    /// time it is saved, and never one a draft of its course had before,
+    /// a discarded one included. An editor sends back the revision it
+    /// read, and a draft saved since is neither written over nor
+    /// published. A published version keeps the revision it was published
+    /// at.
+    #[cfg_attr(feature = "utoipa", schema(minimum = 1))]
+    pub revision: i32,
     /// What it teaches.
     pub content: Content,
 }

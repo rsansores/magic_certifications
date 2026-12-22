@@ -9,11 +9,16 @@ databases: each test of `tests/` gets a database of its own from
 `#[sqlx::test]`, installs the schema `magic_certifications` in it
 (`schema::install`), and writes courses there. `tests/courses.rs` holds the
 writes of the crate and of the database alike to what a published version
-is: one that never changes; `tests/enrollments.rs`, a learner's enrollment,
-attempts, claim and failure, the lessons seen, and the enrollments in
-progress moved to a newer version; `tests/coverage.rs`, the features a lesson
-covers, linked, copied to the next draft, confirmed, and a version's
-coverage.
+is: one that never changes, and a draft edited part by part, two editors at
+once included; `tests/enrollments.rs`, a learner's enrollment,
+attempts, the answers saved on one, claim and failure, the lessons seen,
+and the enrollments in progress moved to a newer version;
+`tests/certificates.rs`, the certificate, the registry and the staff's
+search; `tests/coverage.rs`, the features a lesson covers, linked, copied to
+the next draft, confirmed, each alone or all at once, and a version's
+coverage; `tests/testkit.rs`, the fixtures of the `testkit` feature. A test
+of a schema step installs the steps before it and writes its rows in SQL,
+since the crate's functions read the newest schema.
 
 ```sh
 docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=postgres postgres:18
@@ -55,7 +60,11 @@ when any is not what the crate makes; `UPDATE_CONTRACT=1 cargo test --lib
 contract` writes them anew. Read the difference before committing it: the
 package's type-check holds every fixture to its type, and its tests read
 them — `fixtures/verdicts.ts` is a list of versions and what the crate
-refuses of each, which `checkContent` and `checkPublishable` refuse alike.
+refuses of each, which `checkContent`, `checkPublishable` and
+`publishFaults` refuse alike; `fixtures/edits.ts`, a draft, the edits made
+of it and what the crate left or refused after each, which `applyEdit`
+leaves and refuses alike; `fixtures/preview.ts`, a quiz drawn and graded
+with no enrollment, as `drawQuestions` and `gradeAnswers` do.
 
 ## The public API
 
@@ -96,7 +105,7 @@ no network; it needs [lychee](https://lychee.cli.rs).
   no token left behind by a checkout, no expression injected into a script.
 - **test** — the suite, against PostgreSQL 14 and 18.
 - **no-features** — clippy and the unit tests with no feature on, so that
-  what `utoipa` adds is never what the rest needs.
+  what a feature adds is never what the rest needs.
 - **public-api** — the API against `public-api/`.
 - **msrv** — the crate builds on Rust 1.88.
 - **links** — every link into the repository resolves.

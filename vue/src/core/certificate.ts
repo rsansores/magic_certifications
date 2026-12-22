@@ -3,6 +3,8 @@
 // certificate is valid on a day, and the day it expires. Days are `YYYY-MM-DD`,
 // as the crate writes them, compared as text.
 
+import { textRefusal, type Refusal } from './check.js'
+import { LONGEST_HOLDER } from './contract/limits.js'
 import type { CertificateNumber, Validity } from './contract/types.js'
 
 /** The 32 characters of a number: the digits and the capital letters but I, L, O and U. */
@@ -60,4 +62,9 @@ export function expiryOf(issuedOn: string, months: number): string {
   const last = new Date(Date.UTC(y, m, 0)).getUTCDate()
   const pad = (n: number, width: number) => String(n).padStart(width, '0')
   return `${pad(y, 4)}-${pad(m, 2)}-${pad(Math.min(day, last), 2)}`
+}
+
+/** Why the crate would refuse to print `name` on a certificate, at `holder`: blank, too long, or holding U+0000; null when it would not. */
+export function holderRefusal(name: string): Refusal | null {
+  return textRefusal('holder', name, LONGEST_HOLDER, true)
 }

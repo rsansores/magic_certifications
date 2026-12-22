@@ -23,8 +23,10 @@
 //!
 //! [`courses`]: crate::courses
 
+use crate::check::{Invalid, InvalidCode};
 use crate::courses::{self, lock, version_of};
 use crate::feature::{check_list, Coverage, Feature, LessonFeatures, Link, VersionLessons};
+use crate::limits::MOST_FEATURES;
 use crate::model::{CourseId, Version};
 use crate::Error;
 use sqlx::{Connection, PgConnection};
@@ -49,8 +51,8 @@ async fn lessons_of(
     conn: &mut PgConnection,
     version: &Version,
 ) -> Result<Vec<LessonFeatures>, Error> {
-    let rows: Vec<(String, String, String)> = sqlx::query_as(
-        "SELECT lesson, feature, fingerprint FROM magic_certifications.lesson_features \
+    let rows: Vec<LinkRow> = sqlx::query_as(
+        "SELECT lesson, feature, fingerprint, title FROM magic_certifications.lesson_features \
           WHERE course_id = $1 AND number = $2 ORDER BY lesson, feature",
     )
     .bind(version.course.0)
@@ -60,14 +62,19 @@ async fn lessons_of(
     Ok(syllabus_lessons(version, rows))
 }
 
+/// A link: its lesson, its feature, and the fingerprint and the title it
+/// keeps of it.
+type LinkRow = (String, String, String, String);
+
 /// The lessons of `version` in the order of its syllabus, each with the
-/// links `rows` (lesson, feature, fingerprint) hold for its key.
-fn syllabus_lessons(version: &Version, rows: Vec<(String, String, String)>) -> Vec<LessonFeatures> {
+/// links `rows` hold for its key.
+fn syllabus_lessons(version: &Version, rows: Vec<LinkRow>) -> Vec<LessonFeatures> {
     let mut by_lesson: HashMap<String, Vec<Link>> = HashMap::new();
-    for (lesson, feature, fingerprint) in rows {
+    for (lesson, feature, fingerprint, title) in rows {
         by_lesson.entry(lesson).or_default().push(Link {
             feature,
             fingerprint,
+            title,
         });
     }
     version
@@ -106,11 +113,13 @@ pub async fn lessons_of_course(
         sqlx::types::Json<crate::Content>,
         time::OffsetDateTime,
         Option<time::OffsetDateTime>,
-        sqlx::types::Json<Vec<(String, String, String)>>,
+        i32,
+        sqlx::types::Json<Vec<LinkRow>>,
     );
     let rows: Vec<Row> = sqlx::query_as(
-        "SELECT v.course_id, v.number, v.content, v.created_at, v.published_at, \
-                COALESCE((SELECT jsonb_agg(jsonb_build_array(f.lesson, f.feature, f.fingerprint) \
+        "SELECT v.course_id, v.number, v.content, v.created_at, v.published_at, v.revision, \
+                COALESCE((SELECT jsonb_agg(jsonb_build_array(f.lesson, f.feature, f.fingerprint, \
+                                                             f.title) \
                                            ORDER BY f.lesson, f.feature) \
                             FROM magic_certifications.lesson_features f \
                            WHERE f.course_id = v.course_id AND f.number = v.number), '[]') \
@@ -127,8 +136,9 @@ pub async fn lessons_of_course(
     Ok(rows
         .into_iter()
         .map(
-            |(course, number, content, created_at, published_at, links)| {
-                let version = version_of((course, number, content, created_at, published_at));
+            |(course, number, content, created_at, published_at, revision, links)| {
+                let version =
+                    version_of((course, number, content, created_at, published_at, revision));
                 VersionLessons {
                     number,
                     lessons: syllabus_lessons(&version, links.0),
@@ -150,7 +160,7 @@ async fn lesson_of(
         .title
         .clone();
     let features = sqlx::query_as(
-        "SELECT feature, fingerprint FROM magic_certifications.lesson_features \
+        "SELECT feature, fingerprint, title FROM magic_certifications.lesson_features \
           WHERE course_id = $1 AND number = $2 AND lesson = $3 ORDER BY feature",
     )
     .bind(version.course.0)
@@ -159,9 +169,10 @@ async fn lesson_of(
     .fetch_all(&mut *conn)
     .await?
     .into_iter()
-    .map(|(feature, fingerprint)| Link {
+    .map(|(feature, fingerprint, title)| Link {
         feature,
         fingerprint,
+        title,
     })
     .collect();
     Ok(LessonFeatures {
@@ -180,7 +191,7 @@ async fn lesson_of(
 /// # Errors
 ///
 /// [`Error::Refused`] when `features` holds more than
-/// [`MOST_FEATURES`](crate::limits::MOST_FEATURES), a key twice, or a
+/// [`MOST_FEATURES`], a key twice, or a
 /// feature that does not [check](Feature::check), at `features[i]`;
 /// [`Error::NoVersion`]; [`Error::NoLesson`]; [`Error::Database`].
 pub async fn link(
@@ -192,10 +203,7 @@ pub async fn link(
 ) -> Result<LessonFeatures, Error> {
     check_list("features", features)?;
     let mut tx = conn.begin().await?;
-    let version = locked_version(&mut tx, id, number).await?;
-    if version.lesson(lesson).is_none() {
-        return Err(Error::NoLesson(lesson.to_owned()));
-    }
+    let version = locked_lesson(&mut tx, id, number, lesson).await?;
     sqlx::query(
         "DELETE FROM magic_certifications.lesson_features \
           WHERE course_id = $1 AND number = $2 AND lesson = $3",
@@ -205,26 +213,157 @@ pub async fn link(
     .bind(lesson)
     .execute(&mut *tx)
     .await?;
-    let (keys, fingerprints): (Vec<&str>, Vec<&str>) = features
-        .iter()
-        .map(|f| (f.key.as_str(), f.fingerprint.as_str()))
-        .unzip();
+    let (keys, fingerprints, titles) = columns(features);
     sqlx::query(
         "INSERT INTO magic_certifications.lesson_features \
-                (course_id, number, lesson, feature, fingerprint) \
-         SELECT $1, $2, $3, f.key, f.fingerprint \
-           FROM unnest($4::text[], $5::text[]) AS f (key, fingerprint)",
+                (course_id, number, lesson, feature, fingerprint, title) \
+         SELECT $1, $2, $3, f.key, f.fingerprint, f.title \
+           FROM unnest($4::text[], $5::text[], $6::text[]) AS f (key, fingerprint, title)",
     )
     .bind(id.0)
     .bind(number)
     .bind(lesson)
     .bind(&keys)
     .bind(&fingerprints)
+    .bind(&titles)
     .execute(&mut *tx)
     .await?;
     let linked = lesson_of(&mut tx, &version, lesson).await?;
     tx.commit().await?;
     Ok(linked)
+}
+
+/// The keys, the fingerprints and the titles of `features`, each a column.
+fn columns(features: &[Feature]) -> (Vec<&str>, Vec<&str>, Vec<&str>) {
+    (
+        features.iter().map(|f| f.key.as_str()).collect(),
+        features.iter().map(|f| f.fingerprint.as_str()).collect(),
+        features.iter().map(|f| f.title.as_str()).collect(),
+    )
+}
+
+/// Links the lesson `lesson` of version `number` of the course `id` to
+/// `feature`, one more of those it covers, kept with its fingerprint and
+/// its title of now; the others stay as they are. Linked already, it keeps
+/// those of now, as if its video had been confirmed for it.
+///
+/// # Errors
+///
+/// [`Error::Refused`] when `feature` does not [check](Feature::check), at
+/// `feature.key`, `feature.title` or `feature.fingerprint`, or with
+/// [`InvalidCode::TooMany`] at `features` when the lesson would cover more
+/// than [`MOST_FEATURES`]; [`Error::NoVersion`]; [`Error::NoLesson`];
+/// [`Error::Database`].
+pub async fn link_feature(
+    conn: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+    lesson: &str,
+    feature: &Feature,
+) -> Result<LessonFeatures, Error> {
+    feature.check("feature")?;
+    let mut tx = conn.begin().await?;
+    let version = locked_lesson(&mut tx, id, number, lesson).await?;
+    sqlx::query(
+        "INSERT INTO magic_certifications.lesson_features \
+                (course_id, number, lesson, feature, fingerprint, title) \
+         VALUES ($1, $2, $3, $4, $5, $6) \
+         ON CONFLICT (course_id, number, lesson, feature) \
+         DO UPDATE SET fingerprint = excluded.fingerprint, title = excluded.title",
+    )
+    .bind(id.0)
+    .bind(number)
+    .bind(lesson)
+    .bind(&feature.key)
+    .bind(&feature.fingerprint)
+    .bind(&feature.title)
+    .execute(&mut *tx)
+    .await?;
+    let linked = lesson_of(&mut tx, &version, lesson).await?;
+    if linked.features.len() > MOST_FEATURES {
+        return Err(Invalid::new(
+            "features",
+            InvalidCode::TooMany,
+            format!(
+                "holds {}, and holds {MOST_FEATURES} at most",
+                linked.features.len()
+            ),
+        )
+        .into());
+    }
+    tx.commit().await?;
+    Ok(linked)
+}
+
+/// Unlinks the lesson `lesson` of version `number` of the course `id` from
+/// the feature keyed `feature`: it no longer covers it, and the others
+/// stay as they are. A feature it does not cover changes nothing.
+///
+/// # Errors
+///
+/// [`Error::NoVersion`]; [`Error::NoLesson`]; [`Error::Database`].
+pub async fn unlink_feature(
+    conn: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+    lesson: &str,
+    feature: &str,
+) -> Result<LessonFeatures, Error> {
+    let mut tx = conn.begin().await?;
+    let version = locked_lesson(&mut tx, id, number, lesson).await?;
+    sqlx::query(
+        "DELETE FROM magic_certifications.lesson_features \
+          WHERE course_id = $1 AND number = $2 AND lesson = $3 AND feature = $4",
+    )
+    .bind(id.0)
+    .bind(number)
+    .bind(lesson)
+    .bind(feature)
+    .execute(&mut *tx)
+    .await?;
+    let unlinked = lesson_of(&mut tx, &version, lesson).await?;
+    tx.commit().await?;
+    Ok(unlinked)
+}
+
+/// Confirms that the video of the lesson `lesson`, of version `number` of
+/// the course `id`, still shows what `feature` does, as the application
+/// lists it now: the lesson keeps its fingerprint and its title of now,
+/// and the other features it covers stay as they are — changed, when they
+/// are. A feature the lesson does not cover changes nothing: it is linked
+/// with [`link_feature`]; one the application no longer lists is let go
+/// with [`unlink_feature`].
+///
+/// # Errors
+///
+/// [`Error::Refused`] when `feature` does not [check](Feature::check), at
+/// `feature.key`, `feature.title` or `feature.fingerprint`;
+/// [`Error::NoVersion`]; [`Error::NoLesson`]; [`Error::Database`].
+pub async fn confirm_feature(
+    conn: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+    lesson: &str,
+    feature: &Feature,
+) -> Result<LessonFeatures, Error> {
+    feature.check("feature")?;
+    let mut tx = conn.begin().await?;
+    let version = locked_lesson(&mut tx, id, number, lesson).await?;
+    sqlx::query(
+        "UPDATE magic_certifications.lesson_features SET fingerprint = $5, title = $6 \
+          WHERE course_id = $1 AND number = $2 AND lesson = $3 AND feature = $4",
+    )
+    .bind(id.0)
+    .bind(number)
+    .bind(lesson)
+    .bind(&feature.key)
+    .bind(&feature.fingerprint)
+    .bind(&feature.title)
+    .execute(&mut *tx)
+    .await?;
+    let confirmed = lesson_of(&mut tx, &version, lesson).await?;
+    tx.commit().await?;
+    Ok(confirmed)
 }
 
 /// Confirms that the video of the lesson `lesson`, of version `number` of
@@ -238,7 +377,7 @@ pub async fn link(
 /// # Errors
 ///
 /// [`Error::Refused`] when `features` holds more than
-/// [`MOST_FEATURES`](crate::limits::MOST_FEATURES), a key twice, or a
+/// [`MOST_FEATURES`], a key twice, or a
 /// feature that does not [check](Feature::check), at `features[i]`;
 /// [`Error::NoVersion`]; [`Error::NoLesson`]; [`Error::Database`].
 pub async fn confirm(
@@ -250,14 +389,8 @@ pub async fn confirm(
 ) -> Result<LessonFeatures, Error> {
     check_list("features", features)?;
     let mut tx = conn.begin().await?;
-    let version = locked_version(&mut tx, id, number).await?;
-    if version.lesson(lesson).is_none() {
-        return Err(Error::NoLesson(lesson.to_owned()));
-    }
-    let (keys, fingerprints): (Vec<&str>, Vec<&str>) = features
-        .iter()
-        .map(|f| (f.key.as_str(), f.fingerprint.as_str()))
-        .unzip();
+    let version = locked_lesson(&mut tx, id, number, lesson).await?;
+    let (keys, fingerprints, titles) = columns(features);
     sqlx::query(
         "DELETE FROM magic_certifications.lesson_features \
           WHERE course_id = $1 AND number = $2 AND lesson = $3 AND feature <> ALL ($4::text[])",
@@ -269,16 +402,18 @@ pub async fn confirm(
     .execute(&mut *tx)
     .await?;
     sqlx::query(
-        "UPDATE magic_certifications.lesson_features l SET fingerprint = f.fingerprint \
-           FROM unnest($4::text[], $5::text[]) AS f (key, fingerprint) \
+        "UPDATE magic_certifications.lesson_features l \
+            SET fingerprint = f.fingerprint, title = f.title \
+           FROM unnest($4::text[], $5::text[], $6::text[]) AS f (key, fingerprint, title) \
           WHERE l.course_id = $1 AND l.number = $2 AND l.lesson = $3 AND l.feature = f.key \
-            AND l.fingerprint <> f.fingerprint",
+            AND (l.fingerprint, l.title) IS DISTINCT FROM (f.fingerprint, f.title)",
     )
     .bind(id.0)
     .bind(number)
     .bind(lesson)
     .bind(&keys)
     .bind(&fingerprints)
+    .bind(&titles)
     .execute(&mut *tx)
     .await?;
     let confirmed = lesson_of(&mut tx, &version, lesson).await?;
@@ -301,6 +436,21 @@ async fn locked_version(
     courses::version(tx, id, number).await
 }
 
+/// Version `number` of the course `id`, which has the lesson `lesson`, the
+/// course locked until the transaction ends.
+async fn locked_lesson(
+    tx: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+    lesson: &str,
+) -> Result<Version, Error> {
+    let version = locked_version(tx, id, number).await?;
+    if version.lesson(lesson).is_none() {
+        return Err(Error::NoLesson(lesson.to_owned()));
+    }
+    Ok(version)
+}
+
 /// How much of `features`, the application's list of now, version
 /// `number` of the course `id` covers, and which of its lessons are stale
 /// ([`Coverage::of`]).
@@ -308,7 +458,7 @@ async fn locked_version(
 /// # Errors
 ///
 /// [`Error::Refused`] when `features` holds more than
-/// [`MOST_FEATURES`](crate::limits::MOST_FEATURES), a key twice, or a
+/// [`MOST_FEATURES`], a key twice, or a
 /// feature that does not [check](Feature::check), at `features[i]`;
 /// [`Error::NoVersion`]; [`Error::Database`].
 pub async fn coverage(

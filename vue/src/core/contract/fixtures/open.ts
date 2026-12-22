@@ -42,5 +42,13 @@ export default {
       ]
     }
   ],
+  "saved": [
+    {
+      "question": "q2",
+      "choices": [
+        "yes"
+      ]
+    }
+  ],
   "outcome": null
 } satisfies Attempt

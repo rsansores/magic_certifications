@@ -46,10 +46,48 @@ fn content(title: &str) -> Content {
 /// A published course of `content`.
 async fn published(conn: &mut PoolConnection<Postgres>, content: &Content) -> CourseId {
     let draft = courses::create(conn, content).await.unwrap();
-    courses::publish(conn, draft.course, draft.number)
+    courses::publish(conn, draft.course, draft.number, None)
         .await
         .unwrap();
     draft.course
+}
+
+/// A course whose version 1, `content`, is published, written as a build
+/// older than the schema's version 7 wrote it: this build's own functions
+/// read a column that version adds.
+async fn kept(conn: &mut PoolConnection<Postgres>, content: &Content) -> CourseId {
+    let id: i64 = sqlx::query_scalar(
+        "WITH course AS ( \
+           INSERT INTO magic_certifications.courses DEFAULT VALUES RETURNING id) \
+         INSERT INTO magic_certifications.versions (course_id, number, content, published_at) \
+         SELECT id, 1, $1, now() FROM course RETURNING course_id",
+    )
+    .bind(sqlx::types::Json(content))
+    .fetch_one(&mut **conn)
+    .await
+    .unwrap();
+    CourseId(id)
+}
+
+/// `learner` enrolled in version `number` of `course`, written as a build
+/// older than the schema's version 7 wrote it.
+async fn kept_enrollment(
+    conn: &mut PoolConnection<Postgres>,
+    course: CourseId,
+    number: i32,
+    learner: &str,
+) -> EnrollmentId {
+    let id: i64 = sqlx::query_scalar(
+        "INSERT INTO magic_certifications.enrollments (course_id, number, learner) \
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(course.0)
+    .bind(number)
+    .bind(learner)
+    .fetch_one(&mut **conn)
+    .await
+    .unwrap();
+    EnrollmentId(id)
 }
 
 async fn installed(pool: &PgPool) -> PoolConnection<Postgres> {
@@ -116,7 +154,7 @@ async fn a_database_of_the_first_version_takes_the_second_step_alone(pool: PgPoo
         .await
         .unwrap();
     // What the first version kept: a course, published.
-    let course = published(&mut conn, &content("Course")).await;
+    let course = kept(&mut conn, &content("Course")).await;
     sqlx::raw_sql(&schema::migration(2).unwrap())
         .execute(&mut *conn)
         .await
@@ -127,10 +165,7 @@ async fn a_database_of_the_first_version_takes_the_second_step_alone(pool: PgPoo
             .await
             .unwrap();
     assert_eq!(version, 2);
-    let id = enrollments::enroll(&mut conn, course, "ana")
-        .await
-        .unwrap()
-        .id;
+    let id = kept_enrollment(&mut conn, course, 1, "ana").await;
     // An attempt as the second version keeps it: this build writes one only
     // in a database of its own version.
     let attempts: i64 = sqlx::query_scalar(
@@ -160,15 +195,17 @@ async fn a_database_of_the_fifth_version_takes_the_sixth_step_alone(pool: PgPool
     }
     // What the fifth version kept: an enrollment in version 2 of a course,
     // with an attempt submitted and one open, neither saying its version.
-    let course = published(&mut conn, &content("First")).await;
-    let draft = courses::open_draft(&mut conn, course).await.unwrap();
-    courses::publish(&mut conn, course, draft.number)
-        .await
-        .unwrap();
-    let id = enrollments::enroll(&mut conn, course, "ana")
-        .await
-        .unwrap()
-        .id;
+    let course = kept(&mut conn, &content("First")).await;
+    sqlx::query(
+        "INSERT INTO magic_certifications.versions (course_id, number, content, published_at) \
+         SELECT course_id, 2, content, now() FROM magic_certifications.versions \
+          WHERE course_id = $1",
+    )
+    .bind(course.0)
+    .execute(&mut *conn)
+    .await
+    .unwrap();
+    let id = kept_enrollment(&mut conn, course, 2, "ana").await;
     sqlx::query(
         "INSERT INTO magic_certifications.attempts \
                 (enrollment_id, quiz, number, questions, honor_code_accepted_at, \
@@ -182,10 +219,13 @@ async fn a_database_of_the_fifth_version_takes_the_sixth_step_alone(pool: PgPool
     .await
     .unwrap();
 
-    sqlx::raw_sql(&schema::migration(6).unwrap())
-        .execute(&mut *conn)
-        .await
-        .unwrap();
+    // The sixth step, and those after it, which this build reads through.
+    for step in 6..=schema::SCHEMA_VERSION {
+        sqlx::raw_sql(&schema::migration(step).unwrap())
+            .execute(&mut *conn)
+            .await
+            .unwrap();
+    }
     schema::verify(&mut conn).await.unwrap();
 
     // Each attempt was started in the version its enrollment takes.
@@ -224,7 +264,7 @@ async fn an_enrollment_keeps_its_version_when_a_newer_one_is_published(pool: PgP
     courses::save(&mut conn, course, draft.number, &second)
         .await
         .unwrap();
-    courses::publish(&mut conn, course, draft.number)
+    courses::publish(&mut conn, course, draft.number, None)
         .await
         .unwrap();
 
@@ -261,7 +301,9 @@ async fn publish_next(conn: &mut PoolConnection<Postgres>, course: CourseId, con
     courses::save(conn, course, draft.number, content)
         .await
         .unwrap();
-    courses::publish(conn, course, draft.number).await.unwrap();
+    courses::publish(conn, course, draft.number, None)
+        .await
+        .unwrap();
 }
 
 #[sqlx::test]
@@ -1015,7 +1057,7 @@ async fn whoever_enrolls_while_a_version_is_published_starts_in_it(pool: PgPool)
 
     // The application publishes and moves its learners in one transaction.
     let mut tx = pool.begin().await.unwrap();
-    courses::publish(&mut tx, course, draft.number)
+    courses::publish(&mut tx, course, draft.number, None)
         .await
         .unwrap();
     let moved = enrollments::advance(&mut tx, course).await.unwrap();
@@ -1068,7 +1110,7 @@ async fn whoever_is_being_enrolled_when_a_version_is_published_is_moved_to_it(po
         let pool = pool.clone();
         async move {
             let mut tx = pool.begin().await.unwrap();
-            courses::publish(&mut tx, course, draft.number)
+            courses::publish(&mut tx, course, draft.number, None)
                 .await
                 .unwrap();
             let moved = enrollments::advance(&mut tx, course).await.unwrap();
@@ -1087,4 +1129,312 @@ async fn whoever_is_being_enrolled_when_a_version_is_published_is_moved_to_it(po
         moved.iter().map(|e| (e.id, e.version)).collect::<Vec<_>>(),
         [(bea.id, 2)]
     );
+}
+
+#[sqlx::test]
+async fn answers_are_saved_on_an_open_attempt_and_grade_nothing(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let course = published(&mut conn, &content("Course")).await;
+    let id = enrollments::enroll(&mut conn, course, "ana")
+        .await
+        .unwrap()
+        .id;
+    let open = enrollments::start(&mut conn, id, "first", true, &mut first)
+        .await
+        .unwrap();
+    assert_eq!(open.saved, []);
+
+    // Saved, they are read back with the attempt, which stays open.
+    let chosen = [Answer::new("q1", ["no"])];
+    let saved = enrollments::save(&mut conn, open.id, &chosen)
+        .await
+        .unwrap();
+    assert_eq!(saved.saved, chosen);
+    assert!(!saved.is_submitted());
+    assert_eq!(saved.questions, open.questions);
+    assert_eq!(
+        enrollments::attempt(&mut conn, open.id).await.unwrap(),
+        saved
+    );
+    assert_eq!(enrollments::attempts(&mut conn, id).await.unwrap(), [saved]);
+    // They grade nothing.
+    let progress = enrollments::progress(&mut conn, id).await.unwrap();
+    assert_eq!(progress.quizzes[0].best, None);
+    assert_eq!(progress.quizzes[0].open, Some(open.id));
+
+    // Saved again, they replace those saved before; none empties them.
+    let both = [Answer::new("q2", ["yes"]), Answer::new("q1", ["yes"])];
+    assert_eq!(
+        enrollments::save(&mut conn, open.id, &both)
+            .await
+            .unwrap()
+            .saved,
+        both
+    );
+    // An answer the attempt would not take is not saved, as it is not
+    // submitted: the attempt says so itself, with no database.
+    let not_asked = [Answer::new("q3", ["yes"])];
+    assert_eq!(
+        refused(enrollments::save(&mut conn, open.id, &not_asked).await),
+        ("answers[0].question".into(), InvalidCode::NotAsked)
+    );
+    let held = enrollments::attempt(&mut conn, open.id).await.unwrap();
+    assert_eq!(held.saved, both);
+    assert_eq!(held.check(&both), Ok(()));
+    assert_eq!(
+        held.check(&not_asked).unwrap_err().code(),
+        InvalidCode::NotAsked
+    );
+    assert_eq!(
+        held.check(&[Answer::new("q1", ["yes", "no"])])
+            .unwrap_err()
+            .part(),
+        "answers[0].choices"
+    );
+
+    // Submitted, it is graded by what is submitted, not by what was saved,
+    // and keeps nothing saved.
+    let graded = enrollments::submit(&mut conn, open.id, &[Answer::new("q1", ["yes"])])
+        .await
+        .unwrap();
+    assert_eq!(graded.saved, []);
+    assert_eq!(graded.outcome.as_ref().unwrap().score.correct, 1);
+    assert_eq!(
+        refused(enrollments::save(&mut conn, open.id, &both).await),
+        ("attempt".into(), InvalidCode::Submitted)
+    );
+    assert!(matches!(
+        enrollments::save(&mut conn, magic_certifications::AttemptId(999), &[]).await,
+        Err(Error::NoAttempt(_))
+    ));
+}
+
+#[sqlx::test]
+async fn answers_saved_while_an_attempt_is_submitted_wait_and_are_refused(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let course = published(&mut conn, &content("Course")).await;
+    let id = enrollments::enroll(&mut conn, course, "ana")
+        .await
+        .unwrap()
+        .id;
+    let open = enrollments::start(&mut conn, id, "first", true, &mut first)
+        .await
+        .unwrap();
+
+    // The attempt is submitted in a transaction not committed yet.
+    let mut submitting = pool.begin().await.unwrap();
+    enrollments::submit(&mut submitting, open.id, &[Answer::new("q1", ["yes"])])
+        .await
+        .unwrap();
+    let saving = tokio::spawn({
+        let pool = pool.clone();
+        async move {
+            let mut conn = pool.acquire().await.unwrap();
+            enrollments::save(&mut conn, open.id, &[Answer::new("q1", ["no"])]).await
+        }
+    });
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(!saving.is_finished());
+    submitting.commit().await.unwrap();
+
+    // The save that waited finds it submitted, and changes nothing.
+    assert_eq!(
+        refused(saving.await.unwrap()),
+        ("attempt".into(), InvalidCode::Submitted)
+    );
+    let graded = enrollments::attempt(&mut conn, open.id).await.unwrap();
+    assert_eq!(graded.outcome.unwrap().score.correct, 1);
+}
+
+#[sqlx::test]
+async fn the_progress_counts_the_lessons_seen_and_the_quizzes_taken(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let mut sectioned = content("Course");
+    sectioned.syllabus.insert(
+        0,
+        Item::Section(magic_certifications::Section::new("start", "Start")),
+    );
+    let course = published(&mut conn, &sectioned).await;
+    let id = enrollments::enroll(&mut conn, course, "ana")
+        .await
+        .unwrap()
+        .id;
+    let stands = |progress: &magic_certifications::Progress| {
+        (progress.done, progress.steps, progress.percent())
+    };
+    // A lesson and two quizzes: the section is no step.
+    let progress = enrollments::progress(&mut conn, id).await.unwrap();
+    assert_eq!(stands(&progress), (0, 3, 0));
+    enrollments::see(&mut conn, id, "welcome").await.unwrap();
+    enrollments::see(&mut conn, id, "welcome").await.unwrap();
+    let progress = enrollments::progress(&mut conn, id).await.unwrap();
+    assert_eq!(stands(&progress), (1, 3, 33));
+    // A quiz is done once an attempt of it is submitted, not while one is
+    // open, and once however many are.
+    let open = enrollments::start(&mut conn, id, "first", true, &mut first)
+        .await
+        .unwrap();
+    let progress = enrollments::progress(&mut conn, id).await.unwrap();
+    assert_eq!(stands(&progress), (1, 3, 33));
+    enrollments::submit(&mut conn, open.id, &[]).await.unwrap();
+    take(&mut conn, id, "first", 2).await;
+    let progress = enrollments::progress(&mut conn, id).await.unwrap();
+    assert_eq!(stands(&progress), (2, 3, 66));
+    take(&mut conn, id, "second", 0).await;
+    let progress = enrollments::progress(&mut conn, id).await.unwrap();
+    assert_eq!(stands(&progress), (3, 3, 100));
+
+    // Moved to a version that adds a lesson, it has one more step to do.
+    let mut longer = sectioned.clone();
+    longer
+        .syllabus
+        .push(Item::Lesson(Lesson::new("more", "More", "videos/more.mp4")));
+    publish_next(&mut conn, course, &longer).await;
+    enrollments::advance(&mut conn, course).await.unwrap();
+    let progress = enrollments::progress(&mut conn, id).await.unwrap();
+    assert_eq!(stands(&progress), (3, 4, 75));
+}
+
+#[sqlx::test]
+async fn who_a_publication_would_move_is_read_before_it_and_locks_no_one(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let one_attempt = content("First").settings(Settings::default().attempts(1));
+    let course = published(&mut conn, &one_attempt).await;
+    let enroll = |learner: &'static str| {
+        let pool = pool.clone();
+        async move {
+            let mut conn = pool.acquire().await.unwrap();
+            enrollments::enroll(&mut conn, course, learner)
+                .await
+                .unwrap()
+                .id
+        }
+    };
+    // In progress: not started, and half-way. Over: claimed, and failed.
+    let ana = enroll("ana").await;
+    let bea = enroll("bea").await;
+    take(&mut conn, bea, "first", 2).await;
+    let cid = enroll("cid").await;
+    take(&mut conn, cid, "first", 2).await;
+    take(&mut conn, cid, "second", 2).await;
+    enrollments::claim(&mut conn, cid).await.unwrap();
+    let dan = enroll("dan").await;
+    take(&mut conn, dan, "first", 0).await;
+    let ids = |enrollments: &[magic_certifications::Enrollment]| {
+        enrollments.iter().map(|e| e.id).collect::<Vec<_>>()
+    };
+
+    // Before there is a draft, no one is behind the version they take.
+    assert_eq!(
+        enrollments::would_advance(&mut conn, course, 1)
+            .await
+            .unwrap(),
+        []
+    );
+    let draft = courses::open_draft(&mut conn, course).await.unwrap();
+    let would = enrollments::would_advance(&mut conn, course, draft.number)
+        .await
+        .unwrap();
+    assert_eq!(ids(&would), [ana, bea]);
+    // They are answered as they are: no one was moved.
+    assert!(would.iter().all(|e| e.version == 1));
+    assert!(matches!(
+        enrollments::would_advance(&mut conn, course, 9).await,
+        Err(Error::NoVersion { number: 9, .. })
+    ));
+    assert!(matches!(
+        enrollments::would_advance(&mut conn, CourseId(999), 1).await,
+        Err(Error::NoVersion { .. })
+    ));
+
+    // It is read while the course is being published and a learner is
+    // answering, without waiting for either; and neither waits for it.
+    let mut publishing = pool.begin().await.unwrap();
+    courses::publish(&mut publishing, course, draft.number, None)
+        .await
+        .unwrap();
+    let mut answering = pool.begin().await.unwrap();
+    enrollments::start(&mut answering, bea, "second", true, &mut first)
+        .await
+        .unwrap();
+    let read = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        enrollments::would_advance(&mut conn, course, draft.number),
+    )
+    .await
+    .expect("it waits for no lock")
+    .unwrap();
+    assert_eq!(ids(&read), [ana, bea]);
+    answering.commit().await.unwrap();
+    // The publication moves, in its transaction, those it said it would.
+    let moved = enrollments::advance(&mut publishing, course).await.unwrap();
+    publishing.commit().await.unwrap();
+    assert_eq!(ids(&moved), ids(&read));
+    assert_eq!(
+        enrollments::would_advance(&mut conn, course, draft.number)
+            .await
+            .unwrap(),
+        []
+    );
+}
+
+#[sqlx::test]
+async fn a_preview_draws_and_grades_as_an_attempt_does(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let content = content("Preview");
+    let course = published(&mut conn, &content).await;
+    let enrolled = enrollments::enroll(&mut conn, course, "ana").await.unwrap();
+    let Item::Quiz(quiz) = &content.syllabus[1] else {
+        unreachable!()
+    };
+    // The same numbers, twice: once for the attempt, once for the preview.
+    let numbers = |seed: usize| {
+        let mut n = seed;
+        move |bound: usize| {
+            n = n.wrapping_mul(31).wrapping_add(7);
+            n % bound.max(1)
+        }
+    };
+    let mut orders = Vec::new();
+    // Every question right, then the first alone, then none answered.
+    for (seed, right) in [(0, 2), (1, 1), (5, 0)] {
+        let attempt = enrollments::start(&mut conn, enrolled.id, "first", true, &mut numbers(seed))
+            .await
+            .unwrap();
+        let drawn = quiz.draw(&mut numbers(seed));
+        assert_eq!(drawn, attempt.questions);
+        let keys: Vec<&str> = drawn.iter().map(|q| q.key.as_str()).collect();
+        orders.push(keys.join(" "));
+
+        // What is no answer to it is refused alike, and grades nothing.
+        let not_asked = ["q1", "q2", "q3"]
+            .into_iter()
+            .find(|key| !keys.contains(key))
+            .unwrap();
+        let wrong = [Answer::new(not_asked, ["yes"])];
+        let previewed = quiz.grade(&keys, &wrong).unwrap_err();
+        assert_eq!(
+            refused(enrollments::submit(&mut conn, attempt.id, &wrong).await),
+            (previewed.part().to_owned(), previewed.code())
+        );
+
+        let answers: Vec<Answer> = keys
+            .iter()
+            .take(right)
+            .map(|key| Answer::new(*key, ["yes"]))
+            .collect();
+        let previewed = quiz.grade(&keys, &answers).unwrap();
+        let submitted = enrollments::submit(&mut conn, attempt.id, &answers)
+            .await
+            .unwrap();
+        assert_eq!(usize::from(previewed.score.correct), right);
+        assert_eq!(Some(previewed), submitted.outcome);
+    }
+    // The numbers did draw differently, or the comparison held nothing.
+    orders.dedup();
+    assert!(orders.len() > 1, "{orders:?}");
+
+    // A key given twice is asked once, as no attempt asks a question twice.
+    let twice = quiz.grade(&["q1", "q1"], &[]).unwrap();
+    assert_eq!((twice.score.asked, twice.answers.len()), (1, 1));
 }

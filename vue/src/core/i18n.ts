@@ -48,6 +48,7 @@ const invalid: Record<InvalidCode, string> = {
   no_choice: 'This question has no such choice.',
   number: 'This is not a certificate number.',
   revoked: 'This certificate was revoked.',
+  stale: 'This draft was saved since it was read. Read it again.',
 }
 
 /** The package's words, in English. */
@@ -71,8 +72,10 @@ export const MESSAGES_EN: MessageTable = {
   'syllabus.attempts_left': plural('{n} attempt left', '{n} attempts left'),
   'syllabus.spent': 'No attempts left',
   'syllabus.empty': 'This course has nothing to take yet.',
+  'syllabus.progress': '{done} of {steps} done',
 
   // Where an enrollment stands.
+  'status.not_started': 'Not started',
   'status.in_progress': 'In progress',
   'status.claimable': 'Certified: claim the certificate',
   'status.claimed': 'Certificate claimed',
@@ -167,12 +170,11 @@ export const MESSAGES_EN: MessageTable = {
   'editor.choices': 'Choices',
   'editor.add_choice': 'Add a choice',
   'editor.choice': 'Choice',
+  'editor.choice_n': 'Choice {n}',
   'editor.correct': 'Correct',
   'editor.remove': 'Remove',
   'editor.up': 'Move up',
   'editor.down': 'Move down',
-  'editor.save': 'Save',
-  'editor.saving': 'Saving…',
   'editor.publish': 'Publish',
   'editor.publishing': 'Publishing…',
 

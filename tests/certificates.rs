@@ -17,7 +17,15 @@ const TODAY: Date = date!(2026 - 12 - 15);
 
 /// One quiz of one question, its first choice right, valid 12 months.
 async fn course(conn: &mut PoolConnection<Postgres>) -> CourseId {
-    let content = Content::new("Using the app")
+    let draft = courses::create(conn, &content()).await.unwrap();
+    courses::publish(conn, draft.course, draft.number, None)
+        .await
+        .unwrap();
+    draft.course
+}
+
+fn content() -> Content {
+    Content::new("Using the app")
         .settings(Settings::default().valid_for_months(12))
         .item(Item::Quiz(Quiz::new("basics", "The basics", 1).question(
             Question::new(
@@ -28,12 +36,45 @@ async fn course(conn: &mut PoolConnection<Postgres>) -> CourseId {
                     Choice::new("no", "Nothing", false),
                 ],
             ),
-        )));
-    let draft = courses::create(conn, &content).await.unwrap();
-    courses::publish(conn, draft.course, draft.number)
-        .await
-        .unwrap();
-    draft.course
+        )))
+}
+
+/// A course whose version 1, `content`, is published, written as a build
+/// older than the schema's version 7 wrote it: this build's own functions
+/// read a column that version adds.
+async fn kept(conn: &mut PoolConnection<Postgres>, content: &Content) -> CourseId {
+    let id: i64 = sqlx::query_scalar(
+        "WITH course AS ( \
+           INSERT INTO magic_certifications.courses DEFAULT VALUES RETURNING id) \
+         INSERT INTO magic_certifications.versions (course_id, number, content, published_at) \
+         SELECT id, 1, $1, now() FROM course RETURNING course_id",
+    )
+    .bind(sqlx::types::Json(content))
+    .fetch_one(&mut **conn)
+    .await
+    .unwrap();
+    CourseId(id)
+}
+
+/// `learner` enrolled in version `number` of `course`, written as a build
+/// older than the schema's version 7 wrote it.
+async fn kept_enrollment(
+    conn: &mut PoolConnection<Postgres>,
+    course: CourseId,
+    number: i32,
+    learner: &str,
+) -> EnrollmentId {
+    let id: i64 = sqlx::query_scalar(
+        "INSERT INTO magic_certifications.enrollments (course_id, number, learner) \
+         VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(course.0)
+    .bind(number)
+    .bind(learner)
+    .fetch_one(&mut **conn)
+    .await
+    .unwrap();
+    EnrollmentId(id)
 }
 
 async fn installed(pool: &PgPool) -> PoolConnection<Postgres> {
@@ -518,7 +559,7 @@ async fn the_registry_is_paged_bounded_and_searched_ignoring_case_and_accents(po
     }
     assert_eq!(
         refused(registry::listed(&mut conn, &Search::new("a".repeat(256)), TODAY).await),
-        ("search".into(), InvalidCode::TooLong)
+        ("text".into(), InvalidCode::TooLong)
     );
     let page = registry::listed(&mut conn, &Search::new("").page(0, 100), TODAY)
         .await
@@ -537,11 +578,8 @@ async fn a_database_of_the_second_version_takes_the_third_step_alone(pool: PgPoo
     }
     // What the second version kept, as its build wrote it: an enrollment
     // that answered its one question right and claimed its certificate.
-    let course = course(&mut conn).await;
-    let id = enrollments::enroll(&mut conn, course, "ana")
-        .await
-        .unwrap()
-        .id;
+    let course = kept(&mut conn, &content()).await;
+    let id = kept_enrollment(&mut conn, course, 1, "ana").await;
     sqlx::query(
         "INSERT INTO magic_certifications.attempts \
                 (enrollment_id, quiz, number, questions, honor_code_accepted_at, \
@@ -622,4 +660,121 @@ async fn a_certificate_is_never_deleted_nor_changed_once_revoked_whoever_writes(
     .unwrap();
     let read = certificates::certificate(&mut conn, kept.id).await.unwrap();
     assert_eq!(read.number.as_str(), "000-000-001");
+}
+
+#[sqlx::test]
+async fn the_staff_search_every_certificate_valid_or_not_listed_or_not(pool: PgPool) {
+    let mut conn = installed(&pool).await;
+    let course = course(&mut conn).await;
+    // Listed and valid; not listed; revoked; and one expired by today.
+    let listed = issue(&mut conn, course, "l1", "José Pérez", 1).await;
+    let listed = certificates::list(&mut conn, listed.id, true)
+        .await
+        .unwrap();
+    let unlisted = issue(&mut conn, course, "l2", "PEREZ Ruiz", 2).await;
+    let revoked = issue(&mut conn, course, "l3", "Ana Álvarez", 3).await;
+    let revoked = certificates::revoke(&mut conn, revoked.id, "Issued by mistake")
+        .await
+        .unwrap();
+    let old = enrolled(&mut conn, course, "l4", "yes").await;
+    let expired = certificates::claim(
+        &mut conn,
+        old,
+        "Zoë Núñez",
+        TODAY.replace_year(TODAY.year() - 5).unwrap(),
+        &mut always(4),
+    )
+    .await
+    .unwrap();
+    assert_eq!(expired.validity(TODAY), Validity::Expired);
+    let holders = |page: &magic_certifications::CertificatePage| {
+        page.certificates
+            .iter()
+            .map(|c| c.holder.clone())
+            .collect::<Vec<_>>()
+    };
+
+    // The registry lists one of them; the staff find every one, whole, in
+    // the order of their names.
+    let public = registry::listed(&mut conn, &Search::new(""), TODAY)
+        .await
+        .unwrap();
+    assert_eq!(public.total, 1);
+    let all = certificates::search(&mut conn, &Search::new(""))
+        .await
+        .unwrap();
+    assert_eq!(all.total, 4);
+    assert_eq!(
+        holders(&all),
+        ["Ana Álvarez", "José Pérez", "PEREZ Ruiz", "Zoë Núñez"]
+    );
+    assert_eq!(
+        all.certificates,
+        [
+            revoked.clone(),
+            listed.clone(),
+            unlisted.clone(),
+            expired.clone()
+        ]
+    );
+    assert_eq!(
+        all.certificates[0].revocation.as_deref(),
+        Some("Issued by mistake")
+    );
+    assert_eq!(all.certificates[1].learner, "l1");
+
+    // By every word of the name, in any order, whatever its case and
+    // accents; by a number, as it is typed.
+    let found = |text: &str| Search::new(text);
+    let page = certificates::search(&mut conn, &found("perez"))
+        .await
+        .unwrap();
+    assert_eq!(holders(&page), ["José Pérez", "PEREZ Ruiz"]);
+    let page = certificates::search(&mut conn, &found("RUIZ pérez"))
+        .await
+        .unwrap();
+    assert_eq!(holders(&page), ["PEREZ Ruiz"]);
+    let page = certificates::search(&mut conn, &found("nunez zoe"))
+        .await
+        .unwrap();
+    assert_eq!(holders(&page), ["Zoë Núñez"]);
+    let typed = revoked.number.as_str().to_lowercase().replace('-', " ");
+    let page = certificates::search(&mut conn, &found(&typed))
+        .await
+        .unwrap();
+    assert_eq!(page.certificates, [revoked]);
+    let page = certificates::search(&mut conn, &found("no one"))
+        .await
+        .unwrap();
+    assert_eq!((page.total, page.certificates.len()), (0, 0));
+    // A wildcard is a character like any other.
+    let page = certificates::search(&mut conn, &found("%")).await.unwrap();
+    assert_eq!(page.total, 0);
+
+    // Paged, with the total on every page, and none past the last.
+    let page = certificates::search(&mut conn, &Search::new("").page(1, 2))
+        .await
+        .unwrap();
+    assert_eq!(
+        (page.total, holders(&page)),
+        (4, vec!["José Pérez".to_owned(), "PEREZ Ruiz".to_owned()])
+    );
+    let page = certificates::search(&mut conn, &Search::new("").page(4, 2))
+        .await
+        .unwrap();
+    assert_eq!((page.total, page.certificates.len()), (4, 0));
+
+    // Bounded as the registry's is.
+    assert_eq!(
+        refused(certificates::search(&mut conn, &Search::new("").page(0, 0)).await),
+        ("limit".into(), InvalidCode::OutOfRange)
+    );
+    assert_eq!(
+        refused(certificates::search(&mut conn, &Search::new("").page(0, 101)).await),
+        ("limit".into(), InvalidCode::OutOfRange)
+    );
+    assert_eq!(
+        refused(certificates::search(&mut conn, &Search::new("x".repeat(256))).await),
+        ("text".into(), InvalidCode::TooLong)
+    );
 }

@@ -28,19 +28,21 @@ pub(crate) type VersionRow = (
     Json<Content>,
     OffsetDateTime,
     Option<OffsetDateTime>,
+    i32,
 );
 
-const VERSION: &str = "SELECT course_id, number, content, created_at, published_at \
+const VERSION: &str = "SELECT course_id, number, content, created_at, published_at, revision \
                        FROM magic_certifications.versions";
 
 pub(crate) fn version_of(
-    (course, number, Json(content), created_at, published_at): VersionRow,
+    (course, number, Json(content), created_at, published_at, revision): VersionRow,
 ) -> Version {
     Version {
         course: CourseId(course),
         number,
         created_at,
         published_at,
+        revision,
         content,
     }
 }
@@ -61,7 +63,7 @@ pub async fn create(conn: &mut PgConnection, content: &Content) -> Result<Versio
     let row: VersionRow = sqlx::query_as(
         "INSERT INTO magic_certifications.versions (course_id, number, content) \
          VALUES ($1, 1, $2) \
-         RETURNING course_id, number, content, created_at, published_at",
+         RETURNING course_id, number, content, created_at, published_at, revision",
     )
     .bind(id)
     .bind(Json(content))
@@ -216,6 +218,37 @@ pub(crate) async fn share(conn: &mut PgConnection, id: CourseId) -> Result<(), E
         .ok_or(Error::NoCourse(id))
 }
 
+/// Counts a write of a draft of the course `id`, which the caller holds
+/// locked, and answers the revision the draft written takes. The count is
+/// the course's and only grows, so a draft discarded and opened again
+/// under its number never takes a revision it had.
+async fn revise(conn: &mut PgConnection, id: CourseId) -> Result<i32, Error> {
+    Ok(sqlx::query_scalar(
+        "UPDATE magic_certifications.courses SET revision = revision + 1 \
+          WHERE id = $1 RETURNING revision",
+    )
+    .bind(id.0)
+    .fetch_one(&mut *conn)
+    .await?)
+}
+
+/// Refuses `read`, the revision an editor read, when it is no longer
+/// `version`'s: it was written since.
+fn fresh(version: &Version, read: Option<i32>) -> Result<(), Error> {
+    if read.is_some_and(|read| read != version.revision) {
+        return Err(Invalid::new(
+            "revision",
+            InvalidCode::Stale,
+            format!(
+                "is no longer the draft's, which was saved since: it is at revision {}",
+                version.revision
+            ),
+        )
+        .into());
+    }
+    Ok(())
+}
+
 /// Version `number` of the course `id`, which is a draft, the course
 /// locked until the transaction ends.
 pub(crate) async fn draft(
@@ -275,21 +308,23 @@ pub async fn open_draft(conn: &mut PgConnection, id: CourseId) -> Result<Version
             .into());
         }
     };
+    let revision = revise(&mut tx, id).await?;
     let row: VersionRow = sqlx::query_as(
-        "INSERT INTO magic_certifications.versions (course_id, number, content) \
-         VALUES ($1, $2, $3) \
-         RETURNING course_id, number, content, created_at, published_at",
+        "INSERT INTO magic_certifications.versions (course_id, number, content, revision) \
+         VALUES ($1, $2, $3, $4) \
+         RETURNING course_id, number, content, created_at, published_at, revision",
     )
     .bind(id.0)
     .bind(number)
     .bind(Json(&content))
+    .bind(revision)
     .fetch_one(&mut *tx)
     .await?;
     // The features its lessons cover, as the version it copies has them.
     sqlx::query(
         "INSERT INTO magic_certifications.lesson_features \
-                (course_id, number, lesson, feature, fingerprint) \
-         SELECT course_id, $2, lesson, feature, fingerprint \
+                (course_id, number, lesson, feature, fingerprint, title) \
+         SELECT course_id, $2, lesson, feature, fingerprint, title \
            FROM magic_certifications.lesson_features WHERE course_id = $1 AND number = $2 - 1",
     )
     .bind(id.0)
@@ -320,14 +355,16 @@ pub async fn open_first(
     content.check()?;
     let mut tx = conn.begin().await?;
     lock(&mut tx, id).await?;
+    let revision = revise(&mut tx, id).await?;
     let row: Option<VersionRow> = sqlx::query_as(
-        "INSERT INTO magic_certifications.versions (course_id, number, content) \
-         SELECT $1, 1, $2 WHERE NOT EXISTS \
+        "INSERT INTO magic_certifications.versions (course_id, number, content, revision) \
+         SELECT $1, 1, $2, $3 WHERE NOT EXISTS \
                 (SELECT 1 FROM magic_certifications.versions WHERE course_id = $1) \
-         RETURNING course_id, number, content, created_at, published_at",
+         RETURNING course_id, number, content, created_at, published_at, revision",
     )
     .bind(id.0)
     .bind(Json(content))
+    .bind(revision)
     .fetch_optional(&mut *tx)
     .await?;
     let Some(row) = row else {
@@ -358,8 +395,11 @@ pub async fn open_first(
     Ok(version_of(row))
 }
 
-/// Saves `content` as version `number` of the course `id`, a draft. A
-/// lesson it no longer has is unlinked from the features it covered.
+/// Saves `content` as version `number` of the course `id`, a draft,
+/// whatever it held: its revision is one more. A lesson it no longer has
+/// is unlinked from the features it covered. An editor that must not write
+/// over what another saved meanwhile sends the revision it read to
+/// [`edit`].
 ///
 /// # Errors
 ///
@@ -374,15 +414,91 @@ pub async fn save(
 ) -> Result<Version, Error> {
     let mut tx = conn.begin().await?;
     draft(&mut tx, id, number).await?;
+    let saved = write(&mut tx, id, number, content).await?;
+    tx.commit().await?;
+    Ok(saved)
+}
+
+/// Edits version `number` of the course `id`, a draft, in one step:
+/// `change` is handed its content as it is now, the course locked, and
+/// what it leaves is saved — checked as [`save`] checks it, the revision
+/// one more — with what `change` answers. It is where a part of a draft is
+/// edited ([`Content::add`], [`Content::set`], [`Content::move_item`],
+/// [`Content::set_question`]…) without the rest being sent, and where an
+/// edit is decided against the draft as it is, not as it was read.
+///
+/// `revision` is the [`Version::revision`] the editor read, when what it
+/// sends was decided on that reading: a draft saved since is refused, and
+/// nothing is written. None edits the draft as it is, which is right for
+/// an edit that names its part by key and holds whatever the rest became.
+///
+/// `change` fails with the application's own error, which only has to
+/// hold the crate's (`From<Error>`): when it does, nothing is written.
+///
+/// ```no_run
+/// use magic_certifications::{courses, CourseId, Error, Item, Lesson};
+///
+/// # async fn run(pool: sqlx::PgPool, course: CourseId, revision: i32) -> Result<(), Error> {
+/// let mut conn = pool.acquire().await?;
+/// let (draft, title) = courses::edit(&mut conn, course, 2, Some(revision), |content| {
+///     content.add(Item::Lesson(Lesson::new("orders", "Orders", "")))?;
+///     content.move_item("orders", 0, None)?;
+///     Ok::<_, Error>(content.title.clone())
+/// })
+/// .await?;
+/// assert_eq!(draft.revision, revision + 1);
+/// # let _ = title;
+/// # Ok(())
+/// # }
+/// ```
+///
+/// # Errors
+///
+/// What `change` fails with; and, as the application's error,
+/// [`Error::Refused`] with [`InvalidCode::Stale`] at `revision` when the
+/// draft was saved since that revision, with [`InvalidCode::Published`] at
+/// `version` when the version is published, or when what `change` left
+/// does not [check](Content::check); [`Error::NoVersion`];
+/// [`Error::Database`].
+pub async fn edit<T, E, F>(
+    conn: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+    revision: Option<i32>,
+    change: F,
+) -> Result<(Version, T), E>
+where
+    E: From<Error>,
+    F: FnOnce(&mut Content) -> Result<T, E>,
+{
+    let mut tx = conn.begin().await.map_err(Error::from)?;
+    let mut version = draft(&mut tx, id, number).await?;
+    fresh(&version, revision)?;
+    let answer = change(&mut version.content)?;
+    let saved = write(&mut tx, id, number, &version.content).await?;
+    tx.commit().await.map_err(Error::from)?;
+    Ok((saved, answer))
+}
+
+/// Writes `content` as version `number` of the course `id`, a draft the
+/// caller holds locked ([`draft`]), its revision one more.
+async fn write(
+    tx: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+    content: &Content,
+) -> Result<Version, Error> {
     content.check()?;
+    let revision = revise(&mut *tx, id).await?;
     let row: VersionRow = sqlx::query_as(
-        "UPDATE magic_certifications.versions SET content = $3 \
+        "UPDATE magic_certifications.versions SET content = $3, revision = $4 \
           WHERE course_id = $1 AND number = $2 \
-         RETURNING course_id, number, content, created_at, published_at",
+         RETURNING course_id, number, content, created_at, published_at, revision",
     )
     .bind(id.0)
     .bind(number)
     .bind(Json(content))
+    .bind(revision)
     .fetch_one(&mut *tx)
     .await?;
     // A lesson the draft no longer has covers nothing.
@@ -403,7 +519,6 @@ pub async fn save(
     .bind(&lessons)
     .execute(&mut *tx)
     .await?;
-    tx.commit().await?;
     Ok(version_of(row))
 }
 
@@ -413,7 +528,9 @@ pub async fn save(
 /// when there is one. Answers the version as it was. A course's only
 /// version, never published, is discarded too: the course is left with no
 /// version, its title empty, until [`open_first`] opens version 1 again
-/// with its content. Since the number is used
+/// with its content. The draft opened next under the number takes a
+/// revision the discarded one never had, so an edit or a publication
+/// decided on the discarded one is refused as stale. Since the number is used
 /// again, rows the application keys by version number beside the crate's
 /// (and the videos it stored for the draft's lessons) are its own to remove
 /// with it.
@@ -444,22 +561,32 @@ pub async fn discard(conn: &mut PgConnection, id: CourseId, number: i32) -> Resu
 /// Publishes version `number` of the course `id`: from now on it never
 /// changes, and a person who starts the course starts it.
 ///
+/// `revision` is the [`Version::revision`] of the draft its publisher
+/// read, when what is published must be what they read: a draft written
+/// since is refused rather than published as someone else left it, which
+/// nothing could undo. With `None` the draft is published as it is.
+///
 /// # Errors
 ///
-/// [`Error::Refused`] when its content is not
+/// [`Error::Refused`] with [`InvalidCode::Stale`] at `revision` when the
+/// draft was written since that revision, when its content is not
 /// [publishable](Content::check_publishable), or with
 /// [`InvalidCode::Published`] at `version` when it is published already;
 /// [`Error::NoVersion`]; [`Error::Database`].
-pub async fn publish(conn: &mut PgConnection, id: CourseId, number: i32) -> Result<Version, Error> {
+pub async fn publish(
+    conn: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+    revision: Option<i32>,
+) -> Result<Version, Error> {
     let mut tx = conn.begin().await?;
-    draft(&mut tx, id, number)
-        .await?
-        .content
-        .check_publishable()?;
+    let draft = draft(&mut tx, id, number).await?;
+    fresh(&draft, revision)?;
+    draft.content.check_publishable()?;
     let row: VersionRow = sqlx::query_as(
         "UPDATE magic_certifications.versions SET published_at = now() \
           WHERE course_id = $1 AND number = $2 \
-         RETURNING course_id, number, content, created_at, published_at",
+         RETURNING course_id, number, content, created_at, published_at, revision",
     )
     .bind(id.0)
     .bind(number)

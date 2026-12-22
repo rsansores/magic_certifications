@@ -71,13 +71,14 @@ type AttemptRow = (
     OffsetDateTime,
     Option<OffsetDateTime>,
     Option<Json<Vec<Answer>>>,
+    Json<Vec<Answer>>,
 );
 
 /// The columns of an [`AttemptRow`], in its order.
 macro_rules! attempt_columns {
     () => {
         "id, enrollment_id, quiz, version, number, questions, \
-         honor_code_accepted_at, started_at, submitted_at, answers"
+         honor_code_accepted_at, started_at, submitted_at, answers, saved"
     };
 }
 
@@ -309,38 +310,50 @@ pub async fn submit(
     let mut tx = conn.begin().await?;
     let enrollment = EnrollmentId(attempt_row(&mut tx, id).await?.1);
     let state = State::read(&mut tx, enrollment, true).await?;
-    let row = state
-        .attempts
-        .iter()
-        .find(|row| row.0 == id.0)
-        .ok_or(Error::NoAttempt(id))?;
-    if row.8.is_some() {
-        return Err(Invalid::new(
-            "attempt",
-            InvalidCode::Submitted,
-            "was submitted, and is never answered again",
-        )
-        .into());
-    }
-    if state.enrollment.claimed_at.is_some() {
-        return Err(claimed().into());
-    }
-    let started_in = state.started_in(row);
-    let quiz = started_in
-        .quiz(&row.2)
-        .ok_or_else(|| Error::NoQuiz(row.2.clone()))?;
-    let asked = asked(quiz, &row.5 .0);
-    check_answers(&asked, answers)?;
+    let (started_in, asked) = state.answering(id, answers)?;
     let correct = mark(&asked, answers).iter().filter(|m| m.right).count();
     let row: AttemptRow = sqlx::query_as(concat!(
         "UPDATE magic_certifications.attempts \
-            SET submitted_at = now(), answers = $2, correct = $3 \
+            SET submitted_at = now(), answers = $2, correct = $3, saved = '[]' \
           WHERE id = $1 RETURNING ",
         attempt_columns!()
     ))
     .bind(id.0)
     .bind(Json(answers))
     .bind(i16::try_from(correct).unwrap_or(i16::MAX))
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(attempt_of(&row, started_in))
+}
+
+/// Saves `answers` on the attempt `id`, which stays open: what its learner
+/// has chosen so far, kept so that they continue it where they left it, on
+/// any device. They replace those saved before, grade nothing, and are
+/// read back as [`Attempt::saved`]; the attempt is graded only by what
+/// [`submit`] is sent.
+///
+/// # Errors
+///
+/// As [`submit`]: [`Error::Refused`] with [`InvalidCode::Submitted`] at
+/// `attempt` when it was submitted already, [`InvalidCode::Claimed`] at
+/// `enrollment` when the certificate was claimed, or at an answer
+/// ([`Attempt::check`]); [`Error::NoAttempt`]; [`Error::Database`].
+pub async fn save(
+    conn: &mut PgConnection,
+    id: AttemptId,
+    answers: &[Answer],
+) -> Result<Attempt, Error> {
+    let mut tx = conn.begin().await?;
+    let enrollment = EnrollmentId(attempt_row(&mut tx, id).await?.1);
+    let state = State::read(&mut tx, enrollment, true).await?;
+    let (started_in, _) = state.answering(id, answers)?;
+    let row: AttemptRow = sqlx::query_as(concat!(
+        "UPDATE magic_certifications.attempts SET saved = $2 WHERE id = $1 RETURNING ",
+        attempt_columns!()
+    ))
+    .bind(id.0)
+    .bind(Json(answers))
     .fetch_one(&mut *tx)
     .await?;
     tx.commit().await?;
@@ -413,31 +426,7 @@ pub async fn advance(conn: &mut PgConnection, id: CourseId) -> Result<Vec<Enroll
     let Some(newest) = courses::newest_published(&mut tx, id).await? else {
         return Ok(Vec::new());
     };
-    let behind: Vec<(i64, bool)> = sqlx::query_as(
-        "SELECT e.id, EXISTS (SELECT FROM magic_certifications.attempts a \
-                               WHERE a.enrollment_id = e.id) \
-           FROM magic_certifications.enrollments e \
-          WHERE e.course_id = $1 AND e.number < $2 AND e.claimed_at IS NULL \
-          ORDER BY e.id FOR UPDATE OF e",
-    )
-    .bind(id.0)
-    .bind(newest.number)
-    .fetch_all(&mut *tx)
-    .await?;
-    // Only an enrollment with attempts may have failed: the others are
-    // moved unread.
-    let mut moving = Vec::with_capacity(behind.len());
-    for (enrollment, attempted) in behind {
-        let failed = attempted
-            && State::read(&mut tx, EnrollmentId(enrollment), false)
-                .await?
-                .progress()
-                .status
-                == Status::Failed;
-        if !failed {
-            moving.push(enrollment);
-        }
-    }
+    let moving = in_progress_behind(&mut tx, id, newest.number, true).await?;
     let rows: Vec<EnrollmentRow> = sqlx::query_as(
         "UPDATE magic_certifications.enrollments SET number = $2 WHERE id = ANY($1) \
          RETURNING id, course_id, number, learner, enrolled_at, claimed_at, grade",
@@ -450,6 +439,75 @@ pub async fn advance(conn: &mut PgConnection, id: CourseId) -> Result<Vec<Enroll
     let mut moved: Vec<Enrollment> = rows.into_iter().map(enrollment_of).collect();
     moved.sort_by_key(|enrollment| enrollment.id.0);
     Ok(moved)
+}
+
+/// The enrollments of the course `id` that [`advance`] would move were
+/// version `number` its newest published, the oldest first, as they are
+/// now: what an editor is shown before publishing a draft — how many
+/// learners in progress the publication would reach, and who. They are
+/// those taking an older version that have neither claimed their
+/// certificate nor failed; the same selection [`advance`] makes, with the
+/// number of the draft about to be published, or of the newest published
+/// for a move not made yet.
+///
+/// It only reads, and locks nothing: no learner waits for it, nor a
+/// publication. So it answers as of its reads — an enrollment made, or an
+/// attempt submitted, between it and the publication may add or take one.
+///
+/// # Errors
+///
+/// [`Error::NoVersion`]; [`Error::Database`].
+pub async fn would_advance(
+    conn: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+) -> Result<Vec<Enrollment>, Error> {
+    courses::version(conn, id, number).await?;
+    let moving = in_progress_behind(conn, id, number, false).await?;
+    let rows: Vec<EnrollmentRow> =
+        sqlx::query_as(&format!("{ENROLLMENT} WHERE id = ANY($1) ORDER BY id"))
+            .bind(&moving)
+            .fetch_all(&mut *conn)
+            .await?;
+    Ok(rows.into_iter().map(enrollment_of).collect())
+}
+
+/// The enrollments of the course `id` in a version older than `number`
+/// that have neither claimed their certificate nor failed, the oldest
+/// first: locked until the transaction ends when `lock`.
+async fn in_progress_behind(
+    conn: &mut PgConnection,
+    id: CourseId,
+    number: i32,
+    lock: bool,
+) -> Result<Vec<i64>, Error> {
+    let behind: Vec<(i64, bool)> = sqlx::query_as(&format!(
+        "SELECT e.id, EXISTS (SELECT FROM magic_certifications.attempts a \
+                               WHERE a.enrollment_id = e.id) \
+           FROM magic_certifications.enrollments e \
+          WHERE e.course_id = $1 AND e.number < $2 AND e.claimed_at IS NULL \
+          ORDER BY e.id{}",
+        if lock { " FOR UPDATE OF e" } else { "" }
+    ))
+    .bind(id.0)
+    .bind(number)
+    .fetch_all(&mut *conn)
+    .await?;
+    // Only an enrollment with attempts may have failed: the others are
+    // in progress unread.
+    let mut in_progress = Vec::with_capacity(behind.len());
+    for (enrollment, attempted) in behind {
+        let failed = attempted
+            && State::read(conn, EnrollmentId(enrollment), false)
+                .await?
+                .progress()
+                .status
+                == Status::Failed;
+        if !failed {
+            in_progress.push(enrollment);
+        }
+    }
+    Ok(in_progress)
 }
 
 /// Claims the certificate of the enrollment `id`, whose final grade
@@ -561,6 +619,40 @@ impl State {
         self.earlier.get(&row.3).unwrap_or(&self.version)
     }
 
+    /// The version the attempt `id` was started in and the questions it
+    /// asks, for `answers` to be written on it: it is open, its enrollment
+    /// has not claimed its certificate, and they are answers to it.
+    fn answering(
+        &self,
+        id: AttemptId,
+        answers: &[Answer],
+    ) -> Result<(&Version, Vec<&Question>), Error> {
+        let row = self
+            .attempts
+            .iter()
+            .find(|row| row.0 == id.0)
+            .ok_or(Error::NoAttempt(id))?;
+        if row.8.is_some() {
+            return Err(Invalid::new(
+                "attempt",
+                InvalidCode::Submitted,
+                "was submitted, and is never answered again",
+            )
+            .into());
+        }
+        if self.enrollment.claimed_at.is_some() {
+            return Err(claimed().into());
+        }
+        let started_in = self.started_in(row);
+        let quiz = started_in
+            .quiz(&row.2)
+            .ok_or_else(|| Error::NoQuiz(row.2.clone()))?;
+        let asked = asked(quiz, &row.5 .0);
+        let asking: Vec<AskedQuestion> = asked.iter().copied().map(AskedQuestion::from).collect();
+        check_answers(&asking, answers)?;
+        Ok((started_in, asked))
+    }
+
     /// Claims the certificate of an enrollment read locked and not claimed
     /// yet, at its grade, which no longer moves.
     async fn freeze(&mut self, conn: &mut PgConnection) -> Result<(), Error> {
@@ -659,8 +751,17 @@ impl State {
             Some(frozen) => frozen,
             None => grading::final_grade(&standings.iter().map(|s| s.best).collect::<Vec<_>>()),
         };
+        let seen: Vec<String> = self
+            .lessons()
+            .filter(|lesson| self.seen.contains(&lesson.key))
+            .map(|lesson| lesson.key.clone())
+            .collect();
+        let count = |n: usize| u16::try_from(n).unwrap_or(u16::MAX);
+        let taken = quizzes.iter().filter(|(_, s)| s.attempts > 0).count();
         Progress {
             enrollment: self.enrollment.clone(),
+            done: count(seen.len() + taken),
+            steps: count(self.lessons().count() + quizzes.len()),
             quizzes: quizzes
                 .into_iter()
                 .map(|(quiz, s)| QuizProgress {
@@ -672,11 +773,7 @@ impl State {
                     open: s.open,
                 })
                 .collect(),
-            seen: self
-                .lessons()
-                .filter(|lesson| self.seen.contains(&lesson.key))
-                .map(|lesson| lesson.key.clone())
-                .collect(),
+            seen,
             grade,
             status,
         }
@@ -717,17 +814,73 @@ fn draw(quiz: &Quiz, random: &mut dyn Random) -> Vec<String> {
     pool[..draws].iter().map(|q| q.key.clone()).collect()
 }
 
-/// The questions of `quiz` of the keys `keys`, in their order.
-fn asked<'a>(quiz: &'a Quiz, keys: &[String]) -> Vec<&'a Question> {
-    let pool: HashMap<&str, &Question> =
+impl Quiz {
+    /// The questions an attempt of this quiz would ask: its number of
+    /// questions, drawn at random from its pool by `random`, in random
+    /// order, as [`start`] draws them — and none kept. With
+    /// [`Quiz::grade`], a quiz is taken with nothing recorded: what an
+    /// editor's preview of a draft does, with no enrollment and no attempt.
+    ///
+    /// ```
+    /// use magic_certifications::{Answer, Choice, Question, Quiz};
+    ///
+    /// let quiz = Quiz::new("basics", "The basics", 1).question(Question::new(
+    ///     "keeps",
+    ///     "What does the app keep?",
+    ///     [Choice::new("records", "Your records", true), Choice::new("nothing", "Nothing", false)],
+    /// ));
+    /// let asked = quiz.draw(&mut |_bound: usize| 0);
+    /// let drawn: Vec<&str> = asked.iter().map(|q| q.key.as_str()).collect();
+    /// let outcome = quiz.grade(&drawn, &[Answer::new("keeps", ["records"])]).unwrap();
+    /// assert_eq!((outcome.score.correct, outcome.score.asked), (1, 1));
+    /// ```
+    #[must_use]
+    pub fn draw(&self, random: &mut dyn Random) -> Vec<AskedQuestion> {
+        let keys = draw(self, random);
+        asked(self, &keys)
+            .into_iter()
+            .map(AskedQuestion::from)
+            .collect()
+    }
+
+    /// Grades `answers` to the questions of the keys `drawn`, in their
+    /// order, as [`submit`] grades an attempt that drew them: right is
+    /// exactly the correct choices, and a question left unanswered is
+    /// wrong. A key the pool does not hold asks nothing, as in an attempt,
+    /// and neither does a key given again: no attempt asks a question
+    /// twice. It records nothing.
+    ///
+    /// # Errors
+    ///
+    /// The first answer that is not one to those questions, as
+    /// [`Attempt::check`] refuses it.
+    pub fn grade<K: AsRef<str>>(
+        &self,
+        drawn: &[K],
+        answers: &[Answer],
+    ) -> Result<Outcome, Invalid> {
+        let asked = asked(self, drawn);
+        let asking: Vec<AskedQuestion> = asked.iter().copied().map(AskedQuestion::from).collect();
+        check_answers(&asking, answers)?;
+        let answers = mark(&asked, answers);
+        Ok(Outcome {
+            score: score(&answers),
+            answers,
+        })
+    }
+}
+
+/// The questions of `quiz` of the keys `keys`, in their order, each once.
+fn asked<'a, K: AsRef<str>>(quiz: &'a Quiz, keys: &[K]) -> Vec<&'a Question> {
+    let mut pool: HashMap<&str, &Question> =
         quiz.questions.iter().map(|q| (q.key.as_str(), q)).collect();
     keys.iter()
-        .filter_map(|key| pool.get(key.as_str()).copied())
+        .filter_map(|key| pool.remove(key.as_ref()))
         .collect()
 }
 
 /// Refuses an answer to what was not asked, or of what is not offered.
-fn check_answers(asked: &[&Question], answers: &[Answer]) -> Result<(), Invalid> {
+pub(crate) fn check_answers(asked: &[AskedQuestion], answers: &[Answer]) -> Result<(), Invalid> {
     if answers.len() > asked.len() {
         return Err(Invalid::new(
             "answers",
@@ -812,8 +965,19 @@ fn score(marked: &[Marked]) -> Score {
 }
 
 fn attempt_of(row: &AttemptRow, version: &Version) -> Attempt {
-    let (id, enrollment, quiz, started_in, number, Json(keys), honor, started, submitted, answers) =
-        row;
+    let (
+        id,
+        enrollment,
+        quiz,
+        started_in,
+        number,
+        Json(keys),
+        honor,
+        started,
+        submitted,
+        answers,
+        Json(saved),
+    ) = row;
     let asked = version
         .quiz(quiz)
         .map(|q| asked(q, keys))
@@ -835,6 +999,11 @@ fn attempt_of(row: &AttemptRow, version: &Version) -> Attempt {
         started_at: *started,
         submitted_at: *submitted,
         questions: asked.into_iter().map(AskedQuestion::from).collect(),
+        saved: if submitted.is_some() {
+            Vec::new()
+        } else {
+            saved.clone()
+        },
         outcome,
     }
 }
@@ -903,7 +1072,7 @@ mod tests {
     #[test]
     fn an_answer_is_to_what_was_asked_of_what_was_offered() {
         let quiz = quiz();
-        let asked: Vec<&Question> = quiz.questions[..2].iter().collect();
+        let asked: Vec<AskedQuestion> = quiz.questions[..2].iter().map(Into::into).collect();
         let refused = |answers: &[Answer]| {
             let invalid = check_answers(&asked, answers).unwrap_err();
             (invalid.part().to_owned(), invalid.code())

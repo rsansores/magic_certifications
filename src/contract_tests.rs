@@ -50,12 +50,14 @@ fn versions() -> [Version; 2] {
         number: 1,
         created_at: datetime!(2026-12-01 09:00 UTC),
         published_at: Some(datetime!(2026-12-02 10:30 UTC)),
+        revision: 4,
         content: content(),
     };
     let mut second = first.clone();
     second.number = 2;
     second.created_at = datetime!(2026-12-10 16:00 UTC);
     second.published_at = None;
+    second.revision = 9;
     if let Item::Lesson(lesson) = &mut second.content.syllabus[0] {
         lesson.duration = 372;
     }
@@ -179,6 +181,7 @@ pub(crate) fn learning() -> (Progress, [Attempt; 2]) {
         started_at: datetime!(2026-12-03 08:30 UTC),
         submitted_at: Some(datetime!(2026-12-03 08:41 UTC)),
         questions: asked(["q3", "q1"]),
+        saved: vec![],
         outcome: Some(Outcome {
             score: Score::new(1, 2),
             answers: vec![
@@ -202,6 +205,7 @@ pub(crate) fn learning() -> (Progress, [Attempt; 2]) {
         started_at: datetime!(2026-12-04 10:00 UTC),
         submitted_at: None,
         questions: asked(["q2", "q3"]),
+        saved: vec![Answer::new("q2", ["yes"])],
         outcome: None,
         ..submitted.clone()
     };
@@ -216,6 +220,8 @@ pub(crate) fn learning() -> (Progress, [Attempt; 2]) {
             open: Some(open.id),
         }],
         seen: vec!["welcome".into()],
+        done: 2,
+        steps: 2,
         grade: grading::final_grade(&[Some(Score::new(1, 2))]),
         status: Status::InProgress,
     };
@@ -296,6 +302,14 @@ pub(crate) fn certificates() -> (Certificate, Listed, [Verification; 4]) {
 fn the_json_of_a_certificate_is_the_contract() {
     let (certificate, listed, verifications) = certificates();
     fixture("certificate", "Certificate", &certificate);
+    fixture(
+        "page",
+        "CertificatePage",
+        CertificatePage {
+            certificates: vec![certificate.clone()],
+            total: 34,
+        },
+    );
     fixture("listed", "Listed", &listed);
     fixture("verifications", "Array<Verification>", &verifications);
 
@@ -385,9 +399,10 @@ pub(crate) fn coverage() -> (Vec<Feature>, Vec<LessonFeatures>, Coverage) {
         Feature::new("orders/cancel.feature", "Cancel an order", "9b07"),
         Feature::new("billing/invoice.feature", "Invoice an order", "e3d2"),
     ];
-    let link = |feature: &str, fingerprint: &str| Link {
+    let link = |feature: &str, fingerprint: &str, title: &str| Link {
         feature: feature.into(),
         fingerprint: fingerprint.into(),
+        title: title.into(),
     };
     let lessons = vec![
         LessonFeatures {
@@ -399,15 +414,15 @@ pub(crate) fn coverage() -> (Vec<Feature>, Vec<LessonFeatures>, Coverage) {
             lesson: "orders".into(),
             title: "Orders".into(),
             features: vec![
-                link("orders/cancel.feature", "51f0"),
-                link("orders/create.feature", "c41a"),
-                link("orders/edit.feature", "77aa"),
+                link("orders/cancel.feature", "51f0", "Cancel an order"),
+                link("orders/create.feature", "c41a", "Create an order"),
+                link("orders/edit.feature", "77aa", "Edit an order"),
             ],
         },
         LessonFeatures {
             lesson: "recap".into(),
             title: "Recap".into(),
-            features: vec![link("orders/create.feature", "c41a")],
+            features: vec![link("orders/create.feature", "c41a", "")],
         },
     ];
     let coverage = Coverage::of(&lessons, &features);
@@ -421,6 +436,14 @@ fn the_json_of_a_coverage_is_the_contract() {
     fixture("features", "Array<Feature>", &features);
     fixture("lessons", "Array<LessonFeatures>", &lessons);
     fixture("coverage", "Coverage", &coverage);
+    // Each feature the lesson covers as it is now: changed, unchanged, and
+    // gone under the title its link kept.
+    let linked = lessons[1].situations(&features);
+    assert_eq!(
+        linked.iter().map(|l| l.situation).collect::<Vec<_>>(),
+        [Situation::Changed, Situation::Unchanged, Situation::Gone]
+    );
+    fixture("linked", "Array<LinkedFeature>", &linked);
 }
 
 /// The grade of quizzes, where an enrollment on them stands, at each
@@ -519,10 +542,9 @@ fn the_package_grades_as_the_crate_does() {
     );
 }
 
-/// What a version holds, at each bound and past it: the package refuses
-/// what the crate refuses, at the same part, with the same code.
-#[test]
-fn the_package_refuses_what_the_crate_refuses() {
+/// Versions, most of them refused somewhere: each bound of a version
+/// from both sides, by what it is a case of.
+pub(crate) fn verdict_cases() -> Vec<(&'static str, Content)> {
     type Edit = fn(&mut Content);
     fn quiz(c: &mut Content) -> &mut Quiz {
         match &mut c.syllabus[1] {
@@ -536,7 +558,7 @@ fn the_package_refuses_what_the_crate_refuses() {
             Item::Quiz(_) | Item::Section(_) => unreachable!(),
         }
     }
-    let cases: Vec<(&str, Edit)> = vec![
+    let cases: Vec<(&'static str, Edit)> = vec![
         ("a whole version", |_| {}),
         ("a blank title", |c| c.title = "  ".into()),
         ("the longest title", |c| c.title = "t".repeat(LONGEST_TITLE)),
@@ -680,11 +702,23 @@ fn the_package_refuses_what_the_crate_refuses() {
         }),
         ("nothing at all", |c| c.syllabus.clear()),
     ];
-    let verdicts: Vec<serde_json::Value> = cases
+    cases
         .into_iter()
         .map(|(case, edit)| {
             let mut c = content();
             edit(&mut c);
+            (case, c)
+        })
+        .collect()
+}
+
+/// What a version holds, at each bound and past it: the package refuses
+/// what the crate refuses, at the same part, with the same code.
+#[test]
+fn the_package_refuses_what_the_crate_refuses() {
+    let verdicts: Vec<serde_json::Value> = verdict_cases()
+        .into_iter()
+        .map(|(case, c)| {
             let saved = c.check().err();
             let published = c.check_publishable().err();
             serde_json::json!({
@@ -692,6 +726,7 @@ fn the_package_refuses_what_the_crate_refuses() {
                 "content": c,
                 "saved": saved.as_ref().map(|i| serde_json::json!({"part": i.part(), "code": i.code()})),
                 "published": published.as_ref().map(|i| serde_json::json!({"part": i.part(), "code": i.code()})),
+                "faults": c.publish_faults().iter().map(|i| serde_json::json!({"part": i.part(), "code": i.code()})).collect::<Vec<_>>(),
             })
         })
         .collect();
@@ -703,7 +738,7 @@ fn the_package_refuses_what_the_crate_refuses() {
              UPDATE_CONTRACT=1 rewrites it.\n\
              import type {{ Content, InvalidCode }} from '../types.js'\n\n\
              type Verdict = {{ part: string; code: InvalidCode }} | null\n\n\
-             export default {json} satisfies Array<{{ case: string; content: Content; saved: Verdict; published: Verdict }}>\n"
+             export default {json} satisfies Array<{{ case: string; content: Content; saved: Verdict; published: Verdict; faults: Array<NonNullable<Verdict>> }}>\n"
         ),
     );
 }
@@ -724,6 +759,8 @@ fn the_package_knows_the_crates_bounds() {
          export const LONGEST_VIDEO = {LONGEST_VIDEO}\n\
          /** The most seconds a lesson says its video lasts. */\n\
          export const LONGEST_DURATION = {LONGEST_DURATION}\n\
+         /** The longest address a player reads a video at, in characters. */\n\
+         export const LONGEST_ADDRESS = {LONGEST_ADDRESS}\n\
          /** The most lessons, quizzes and sections a syllabus holds. */\n\
          export const MOST_ITEMS = {MOST_ITEMS}\n\
          /** The most questions a quiz's pool holds. */\n\
@@ -854,9 +891,12 @@ fn the_packages_types_are_generated_from_these() {
         (Validity::docs(), Validity::decl(&cfg)),
         (Listing::docs(), Listing::decl(&cfg)),
         (Listed::docs(), Listed::decl(&cfg)),
+        (CertificatePage::docs(), CertificatePage::decl(&cfg)),
         (Verification::docs(), Verification::decl(&cfg)),
         (Feature::docs(), Feature::decl(&cfg)),
         (Link::docs(), Link::decl(&cfg)),
+        (Situation::docs(), Situation::decl(&cfg)),
+        (LinkedFeature::docs(), LinkedFeature::decl(&cfg)),
         (LessonFeatures::docs(), LessonFeatures::decl(&cfg)),
         (VersionLessons::docs(), VersionLessons::decl(&cfg)),
         (Covered::docs(), Covered::decl(&cfg)),
@@ -875,4 +915,258 @@ fn the_packages_types_are_generated_from_these() {
         text.push('\n');
     }
     matches_contract("types.ts", &text);
+}
+
+/// The package edits a draft part by part as the crate does: each edit of
+/// a known content, and the content after it — none when it is refused, or
+/// names what the content has not.
+#[test]
+fn the_package_edits_a_draft_as_the_crate_does() {
+    use serde_json::json;
+    type Change = Box<dyn Fn(&mut Content) -> Result<(), Error>>;
+    let lesson = |key: &str, title: &str| Item::Lesson(Lesson::new(key, title, ""));
+    let section = |key: &str, title: &str| Item::Section(Section::new(key, title));
+    // `welcome`, then the section `start` over `orders` and the quiz
+    // `basics`, then the section `further` over `recap`.
+    let sectioned = || {
+        let [quiz] = [content().syllabus.remove(1)];
+        Content::new("Using the app")
+            .item(lesson("welcome", "Welcome"))
+            .item(section("start", "Getting started"))
+            .item(lesson("orders", "Orders"))
+            .item(quiz)
+            .item(section("further", "Going further"))
+            .item(lesson("recap", "Recap"))
+    };
+    let mut reworded = question("q2");
+    reworded.text = "Reworded?".into();
+    let mut none_correct = question("q3");
+    none_correct.choices[0].correct = false;
+    let cases: Vec<(&str, serde_json::Value, Change)> = vec![
+        (
+            "a lesson added at the end",
+            json!({"op": "add", "item": lesson("next", "Next")}),
+            Box::new(move |c| c.add(lesson("next", "Next"))),
+        ),
+        (
+            "a key added twice",
+            json!({"op": "add", "item": section("orders", "Orders again")}),
+            Box::new(move |c| c.add(section("orders", "Orders again"))),
+        ),
+        (
+            "a lesson replaced where it is",
+            json!({"op": "set", "item": lesson("orders", "Taking orders")}),
+            Box::new(move |c| c.set(lesson("orders", "Taking orders"))),
+        ),
+        (
+            "a lesson replaced with a blank title",
+            json!({"op": "set", "item": lesson("orders", " ")}),
+            Box::new(move |c| c.set(lesson("orders", " "))),
+        ),
+        (
+            "a quiz's key set as a lesson",
+            json!({"op": "set", "item": lesson("basics", "No lesson")}),
+            Box::new(move |c| c.set(lesson("basics", "No lesson"))),
+        ),
+        (
+            "a section renamed",
+            json!({"op": "set", "item": section("start", "First steps")}),
+            Box::new(move |c| c.set(section("start", "First steps"))),
+        ),
+        (
+            "a lesson removed",
+            json!({"op": "remove", "key": "orders"}),
+            Box::new(|c| c.remove("orders").map(|_| ())),
+        ),
+        (
+            "a section removed, its items kept",
+            json!({"op": "remove", "key": "further"}),
+            Box::new(|c| c.remove("further").map(|_| ())),
+        ),
+        (
+            "nothing of the key removed",
+            json!({"op": "remove", "key": "nowhere"}),
+            Box::new(|c| c.remove("nowhere").map(|_| ())),
+        ),
+        (
+            "an item moved to the start of the syllabus",
+            json!({"op": "move_item", "key": "recap", "position": 0, "section": null}),
+            Box::new(|c| c.move_item("recap", 0, None)),
+        ),
+        (
+            "an item moved past the end",
+            json!({"op": "move_item", "key": "welcome", "position": 99, "section": null}),
+            Box::new(|c| c.move_item("welcome", 99, None)),
+        ),
+        (
+            "an item moved right under a section",
+            json!({"op": "move_item", "key": "welcome", "position": 0, "section": "further"}),
+            Box::new(|c| c.move_item("welcome", 0, Some("further"))),
+        ),
+        (
+            "an item moved to the end of a section",
+            json!({"op": "move_item", "key": "recap", "position": 99, "section": "start"}),
+            Box::new(|c| c.move_item("recap", 99, Some("start"))),
+        ),
+        (
+            "an item moved within its own section",
+            json!({"op": "move_item", "key": "basics", "position": 0, "section": "start"}),
+            Box::new(|c| c.move_item("basics", 0, Some("start"))),
+        ),
+        (
+            "a section moved as an item",
+            json!({"op": "move_item", "key": "start", "position": 0, "section": null}),
+            Box::new(|c| c.move_item("start", 0, None)),
+        ),
+        (
+            "an item moved into no section of the key",
+            json!({"op": "move_item", "key": "recap", "position": 0, "section": "orders"}),
+            Box::new(|c| c.move_item("recap", 0, Some("orders"))),
+        ),
+        (
+            "a section moved first, with its items",
+            json!({"op": "move_section", "key": "further", "position": 0}),
+            Box::new(|c| c.move_section("further", 0)),
+        ),
+        (
+            "a section moved past the last",
+            json!({"op": "move_section", "key": "start", "position": 9}),
+            Box::new(|c| c.move_section("start", 9)),
+        ),
+        (
+            "a lesson moved as a section",
+            json!({"op": "move_section", "key": "orders", "position": 0}),
+            Box::new(|c| c.move_section("orders", 0)),
+        ),
+        (
+            "a question added to a pool",
+            json!({"op": "add_question", "quiz": "basics", "question": question("q4")}),
+            Box::new(|c| c.add_question("basics", question("q4"))),
+        ),
+        (
+            "a question added to a lesson",
+            json!({"op": "add_question", "quiz": "orders", "question": question("q4")}),
+            Box::new(|c| c.add_question("orders", question("q4"))),
+        ),
+        (
+            "a question replaced where it is",
+            json!({"op": "set_question", "quiz": "basics", "question": reworded}),
+            Box::new(move |c| c.set_question("basics", reworded.clone())),
+        ),
+        (
+            "a question replaced with no correct choice",
+            json!({"op": "set_question", "quiz": "basics", "question": none_correct}),
+            Box::new(move |c| c.set_question("basics", none_correct.clone())),
+        ),
+        (
+            "no question of the key replaced",
+            json!({"op": "set_question", "quiz": "basics", "question": question("q9")}),
+            Box::new(|c| c.set_question("basics", question("q9"))),
+        ),
+        (
+            "a question moved first",
+            json!({"op": "move_question", "quiz": "basics", "question": "q3", "position": 0}),
+            Box::new(|c| c.move_question("basics", "q3", 0)),
+        ),
+        (
+            "a question moved past the end",
+            json!({"op": "move_question", "quiz": "basics", "question": "q1", "position": 99}),
+            Box::new(|c| c.move_question("basics", "q1", 99)),
+        ),
+        (
+            "a question removed",
+            json!({"op": "remove_question", "quiz": "basics", "question": "q2"}),
+            Box::new(|c| c.remove_question("basics", "q2").map(|_| ())),
+        ),
+        (
+            "no question of the key removed",
+            json!({"op": "remove_question", "quiz": "basics", "question": "q9"}),
+            Box::new(|c| c.remove_question("basics", "q9").map(|_| ())),
+        ),
+    ];
+    let before = sectioned();
+    before.check().unwrap();
+    let edits: Vec<serde_json::Value> = cases
+        .iter()
+        .map(|(case, edit, change)| {
+            let mut content = before.clone();
+            let after = match change(&mut content) {
+                Ok(()) => Some(content),
+                Err(_) => {
+                    assert_eq!(content, before, "{case}: refused, and changed");
+                    None
+                }
+            };
+            json!({"case": case, "edit": edit, "after": after})
+        })
+        .collect();
+    assert!(edits.iter().any(|e| e["after"].is_null()));
+    let json = serde_json::to_string_pretty(&json!({"content": before, "edits": edits})).unwrap();
+    matches_contract(
+        "fixtures/edits.ts",
+        &format!(
+            "// Generated by magic_certifications' `the_package_edits_a_draft_as_the_crate_does`: \
+             UPDATE_CONTRACT=1 rewrites it.\n\
+             import type {{ Content }} from '../types.js'\n\
+             import type {{ Edit }} from '../../edit.js'\n\n\
+             export default {json} satisfies {{ content: Content; edits: Array<{{ case: string; edit: Edit; after: Content | null }}> }}\n"
+        ),
+    );
+}
+
+/// The package draws and grades a quiz with nothing recorded as the crate
+/// does: what a quiz asks of a draw, and how answers to it are marked.
+#[test]
+fn the_package_previews_a_quiz_as_the_crate_does() {
+    let Item::Quiz(mut quiz) = content().syllabus.remove(1) else {
+        unreachable!()
+    };
+    quiz.questions[2].multiple = true;
+    quiz.questions[2].choices[1].correct = true;
+    // The numbers the draw was given, in order: the package draws with the
+    // same and asks the same.
+    let numbers = [2usize, 0];
+    let mut given = numbers.iter().copied();
+    let asked = quiz.draw(&mut |_bound: usize| given.next().unwrap());
+    let drawn: Vec<&str> = asked.iter().map(|q| q.key.as_str()).collect();
+    assert_eq!(drawn, ["q3", "q2"]);
+    let graded_of = |drawn: &[&str], answers: &[Answer]| {
+        let outcome = quiz.grade(drawn, answers);
+        serde_json::json!({
+            "drawn": drawn,
+            "answers": answers,
+            "outcome": outcome.as_ref().ok(),
+            "refused": outcome.as_ref().err().map(|i| serde_json::json!({"part": i.part(), "code": i.code()})),
+        })
+    };
+    let graded = |answers: &[Answer]| graded_of(&drawn, answers);
+    let cases = [
+        // A key given again is asked once, and one the pool has not, never.
+        graded_of(
+            &["q3", "q3", "q9", "q2", "q3"],
+            &[Answer::new("q3", ["yes", "no"])],
+        ),
+        graded_of(&["q2", "q2"], &[]),
+        graded(&[Answer::new("q3", ["yes", "no"]), Answer::new("q2", ["no"])]),
+        graded(&[Answer::new("q3", ["yes"])]),
+        graded(&[]),
+        graded(&[Answer::new("q1", ["yes"])]),
+        graded(&[Answer::new("q2", ["yes", "no"])]),
+        graded(&[Answer::new("q2", ["maybe"])]),
+        graded(&[Answer::new("q2", []), Answer::new("q2", [])]),
+    ];
+    let json = serde_json::to_string_pretty(&serde_json::json!({
+        "quiz": quiz, "numbers": numbers, "asked": asked, "cases": cases,
+    }))
+    .unwrap();
+    matches_contract(
+        "fixtures/preview.ts",
+        &format!(
+            "// Generated by magic_certifications' `the_package_previews_a_quiz_as_the_crate_does`: \
+             UPDATE_CONTRACT=1 rewrites it.\n\
+             import type {{ Answer, AskedQuestion, InvalidCode, Outcome, Quiz }} from '../types.js'\n\n\
+             export default {json} satisfies {{\n  quiz: Quiz\n  numbers: number[]\n  asked: AskedQuestion[]\n  \
+             cases: Array<{{ drawn: string[]; answers: Answer[]; outcome: Outcome | null; refused: {{ part: string; code: InvalidCode }} | null }}>\n}}\n"
+        ),
+    );
 }

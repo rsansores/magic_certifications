@@ -3,7 +3,7 @@
 // feature is covered when a lesson covers it, stale or not; a lesson is
 // stale when a feature it covers changed fingerprint, or left the list.
 
-import type { Coverage, Covered, Feature, LessonFeatures, Stale } from './contract/types.js'
+import type { Coverage, Covered, Feature, LessonFeatures, LinkedFeature, Stale } from './contract/types.js'
 
 /** The coverage of `features`, the application's list, by `lessons`, those of
  * a version in the order of its syllabus. A key the list holds twice counts
@@ -39,4 +39,23 @@ export function coverageOf(lessons: readonly LessonFeatures[], features: readonl
   }
   const share = listed.size === 0 ? null : Math.round((1000 * covered.length) / listed.size) / 10
   return { covered, uncovered, share, stale }
+}
+
+/**
+ * Each feature `lesson` covers, in the lesson's order, as it is now by
+ * `features`, the application's list — as the crate's
+ * `LessonFeatures::situations`: `unchanged` while its fingerprint is the one
+ * the link kept, `changed` otherwise, both under the title the list gives it;
+ * `gone` once the list no longer has it, under the title the link kept, empty
+ * when it kept none. A key the list holds twice is read as it is first.
+ */
+export function linkedOf(lesson: LessonFeatures, features: readonly Feature[]): LinkedFeature[] {
+  const listed = new Map<string, Feature>()
+  for (const feature of features) if (!listed.has(feature.key)) listed.set(feature.key, feature)
+  return lesson.features.map((link): LinkedFeature => {
+    const feature = listed.get(link.feature)
+    if (!feature) return { feature: link.feature, title: link.title, situation: 'gone' }
+    const situation = feature.fingerprint === link.fingerprint ? 'unchanged' : 'changed'
+    return { feature: link.feature, title: feature.title, situation }
+  })
 }

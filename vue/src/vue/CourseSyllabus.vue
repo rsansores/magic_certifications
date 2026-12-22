@@ -2,7 +2,9 @@
 // The syllabus of a course as its learner takes it: each section's
 // heading; each lesson, to watch, with whether it was seen and how long its
 // video lasts; and each quiz with its best, the attempts left and whether
-// one can be started or continued; where the learner stands as a whole.
+// one can be started or continued; where the learner stands as a whole,
+// and how far along. `progress` is left out while it is not read, and null
+// for a learner with no enrollment, who has not started.
 // Picking a lesson says `watch`, a quiz `take`.
 import type { Coursework, Lesson, Progress, QuizOutline } from '../core/contract/types.js'
 import type { Messages } from '../core/i18n.js'
@@ -23,7 +25,7 @@ defineSlots<{
   empty?: () => unknown
 }>()
 
-const { rows, status, t, showScore } = useSyllabus(
+const { rows, status, enrolled, done, steps, percent, t, showScore } = useSyllabus(
   () => props.coursework,
   () => props.progress,
   { locale: () => props.locale, messages: () => props.messages },
@@ -31,12 +33,22 @@ const { rows, status, t, showScore } = useSyllabus(
 </script>
 
 <template>
-  <section class="mc-syllabus" :data-status="status ?? undefined">
+  <section
+    class="mc-syllabus"
+    :data-status="status ?? undefined"
+    :data-enrolled="enrolled == null ? undefined : String(enrolled)"
+  >
     <header v-if="coursework" class="mc-syllabus-header">
       <slot name="header" :coursework="coursework">
         <h2>{{ coursework.title }}</h2>
         <p v-if="coursework.summary">{{ coursework.summary }}</p>
         <p v-if="status" class="mc-status" :data-status="status">{{ t(`status.${status}`) }}</p>
+        <p v-else-if="enrolled === false" class="mc-status" data-status="not_started">
+          {{ t('status.not_started') }}
+        </p>
+        <p v-if="enrolled != null" class="mc-progress" :data-percent="percent">
+          {{ t('syllabus.progress', { done, steps }) }}
+        </p>
       </slot>
     </header>
     <ol v-if="rows.length > 0" class="mc-steps">
@@ -79,10 +91,10 @@ const { rows, status, t, showScore } = useSyllabus(
                   : t('syllabus.not_taken')
               }}
             </span>
-            <span v-if="row.progress" class="mc-attempts-left" :data-left="row.progress.attempts_left">
+            <span v-if="row.attemptsLeft != null" class="mc-attempts-left" :data-left="row.attemptsLeft">
               {{
-                row.progress.attempts_left > 0
-                  ? t('syllabus.attempts_left', { n: row.progress.attempts_left })
+                row.attemptsLeft > 0
+                  ? t('syllabus.attempts_left', { n: row.attemptsLeft })
                   : t('syllabus.spent')
               }}
             </span>

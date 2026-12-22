@@ -61,6 +61,15 @@ created_at: string,
  */
 published_at: string | null, 
 /**
+ * Which write of its course's drafts left it as it is: one more each
+ * time it is saved, and never one a draft of its course had before,
+ * a discarded one included. An editor sends back the revision it
+ * read, and a draft saved since is neither written over nor
+ * published. A published version keeps the revision it was published
+ * at.
+ */
+revision: number, 
+/**
  * What it teaches.
  */
 content: Content, };
@@ -363,7 +372,7 @@ reason: string, };
  * What is wrong with a part of a write, as a code a front end words in
  * its language.
  */
-export type InvalidCode = "empty" | "too_long" | "character" | "too_many" | "too_few" | "out_of_range" | "key" | "duplicate_key" | "no_correct_choice" | "single_choice" | "draws" | "no_quiz" | "no_video" | "published" | "draft_open" | "not_published" | "honor_code" | "attempts_spent" | "attempt_open" | "submitted" | "claimed" | "failed" | "below_passing" | "not_asked" | "no_choice" | "number" | "revoked";
+export type InvalidCode = "empty" | "too_long" | "character" | "too_many" | "too_few" | "out_of_range" | "key" | "duplicate_key" | "no_correct_choice" | "single_choice" | "draws" | "no_quiz" | "no_video" | "published" | "draft_open" | "not_published" | "honor_code" | "attempts_spent" | "attempt_open" | "submitted" | "claimed" | "failed" | "below_passing" | "not_asked" | "no_choice" | "number" | "revoked" | "stale";
 
 /**
  * An enrollment, as the application names it.
@@ -430,6 +439,17 @@ quizzes: Array<QuizProgress>,
  * quiz is taken whatever was seen.
  */
 seen: Array<string>, 
+/**
+ * How many of its steps are done: the lessons seen and the quizzes
+ * with an attempt submitted. It says how far along the course is, and
+ * grades nothing.
+ */
+done: number, 
+/**
+ * How many steps its version has: its lessons and its quizzes. A
+ * section is no step.
+ */
+steps: number, 
 /**
  * The final grade, with one decimal: the plain average of the quizzes'
  * grades, a quiz never taken counting as 0; once claimed, the grade it
@@ -540,6 +560,12 @@ submitted_at: string | null,
  * The questions it drew, in the order it asks them.
  */
 questions: Array<AskedQuestion>, 
+/**
+ * The answers saved on it while it is open, for its learner to
+ * continue it where it was left; none once it is submitted, when the
+ * outcome says what was chosen.
+ */
+saved: Array<Answer>, 
 /**
  * How it went; none while it is open.
  */
@@ -856,6 +882,20 @@ listings: Array<Listing>,
 total: number, };
 
 /**
+ * A page of certificates, as the application's staff search them, and how
+ * many there are in all.
+ */
+export type CertificatePage = { 
+/**
+ * The certificates of the page.
+ */
+certificates: Array<Certificate>, 
+/**
+ * How many match the search, on every page.
+ */
+total: number, };
+
+/**
  * What the public registry answers for a number: whether it is valid, and
  * its holder's name only when they agreed to be listed.
  */
@@ -928,7 +968,38 @@ feature: string,
  * Its fingerprint, as it was when the lesson was linked to it or its
  * video was last confirmed.
  */
-fingerprint: string, };
+fingerprint: string, 
+/**
+ * Its title, as it was then: what it is still called once the
+ * application no longer lists it. Empty for a link made before titles
+ * were kept, until the lesson is linked or confirmed again.
+ */
+title: string, };
+
+/**
+ * Whether a feature a lesson covers is still what its video shows, by
+ * the application's list of now.
+ */
+export type Situation = "unchanged" | "changed" | "gone";
+
+/**
+ * A feature a lesson covers, as it is now: its title, and whether it is
+ * still what the lesson's video shows.
+ */
+export type LinkedFeature = { 
+/**
+ * The feature's key.
+ */
+feature: string, 
+/**
+ * Its title: as the application lists it now, or, once it no longer
+ * does, as the link kept it — empty when the link kept none.
+ */
+title: string, 
+/**
+ * Whether it is still what the lesson's video shows.
+ */
+situation: Situation, };
 
 /**
  * A lesson of a version, and the features it covers.

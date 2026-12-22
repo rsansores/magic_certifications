@@ -35,6 +35,15 @@ pub enum Error {
     /// The version has no quiz of the key.
     #[error("the version has no quiz `{0}`")]
     NoQuiz(String),
+    /// The version has no section of the key.
+    #[error("the version has no section `{0}`")]
+    NoSection(String),
+    /// The syllabus has no lesson, quiz or section of the key.
+    #[error("the syllabus has nothing keyed `{0}`")]
+    NoItem(String),
+    /// The quiz has no question of the key.
+    #[error("the quiz has no question `{0}`")]
+    NoQuestion(String),
     /// No enrollment has the id.
     #[error("no enrollment is {0}")]
     NoEnrollment(EnrollmentId),

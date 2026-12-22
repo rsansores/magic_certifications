@@ -10,6 +10,8 @@ export const LONGEST_KEY = 64
 export const LONGEST_VIDEO = 1024
 /** The most seconds a lesson says its video lasts. */
 export const LONGEST_DURATION = 86400
+/** The longest address a player reads a video at, in characters. */
+export const LONGEST_ADDRESS = 4096
 /** The most lessons, quizzes and sections a syllabus holds. */
 export const MOST_ITEMS = 200
 /** The most questions a quiz's pool holds. */

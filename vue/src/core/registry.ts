@@ -31,7 +31,7 @@ export function pagesOf(total: number, size: number = PAGE_SIZE): number {
   return Math.max(1, Math.ceil(total / limitOf(size)))
 }
 
-/** Why the crate would refuse to search for `text`, at `search`; null when it would not. */
+/** Why the crate would refuse to search for `text`, at `text` as its `Search::check` names it; null when it would not. */
 export function searchRefusal(text: string): Refusal | null {
-  return textRefusal('search', text.trim(), LONGEST_SEARCH, false)
+  return textRefusal('text', text.trim(), LONGEST_SEARCH, false)
 }

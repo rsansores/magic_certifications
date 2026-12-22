@@ -1,6 +1,7 @@
 //! What a learner does in a course: an enrollment in a version, the
 //! attempts of its quizzes, and where it stands.
 
+use crate::check::Invalid;
 use crate::grading::{Grade, Score, Status};
 use crate::model::{CourseId, Item, Lesson, Question, Section, Settings, Version};
 use serde::{Deserialize, Serialize};
@@ -152,6 +153,15 @@ pub struct Progress {
         schema(value_type = Vec<crate::feature::keys::LessonKey>, max_items = 200)
     )]
     pub seen: Vec<String>,
+    /// How many of its steps are done: the lessons seen and the quizzes
+    /// with an attempt submitted. It says how far along the course is, and
+    /// grades nothing.
+    #[cfg_attr(feature = "utoipa", schema(minimum = 0, maximum = 200))]
+    pub done: u16,
+    /// How many steps its version has: its lessons and its quizzes. A
+    /// section is no step.
+    #[cfg_attr(feature = "utoipa", schema(minimum = 0, maximum = 200))]
+    pub steps: u16,
     /// The final grade, with one decimal: the plain average of the quizzes'
     /// grades, a quiz never taken counting as 0; once claimed, the grade it
     /// was claimed with. The status says whether it certifies, compared
@@ -161,6 +171,21 @@ pub struct Progress {
     pub grade: Grade,
     /// Where it stands.
     pub status: Status,
+}
+
+impl Progress {
+    /// How much of the course is done, from 0 to 100: the steps done over
+    /// the steps there are, rounded down, so that it reads 100 only once
+    /// every lesson was seen and every quiz taken; 0 for a version with no
+    /// step.
+    #[must_use]
+    pub fn percent(&self) -> u8 {
+        if self.steps == 0 {
+            return 0;
+        }
+        let percent = u32::from(self.done.min(self.steps)) * 100 / u32::from(self.steps);
+        u8::try_from(percent).unwrap_or(100)
+    }
 }
 
 /// Where an enrollment stands on one quiz.
@@ -239,6 +264,11 @@ pub struct Attempt {
     /// The questions it drew, in the order it asks them.
     #[cfg_attr(feature = "utoipa", schema(min_items = 1, max_items = 500))]
     pub questions: Vec<AskedQuestion>,
+    /// The answers saved on it while it is open, for its learner to
+    /// continue it where it was left; none once it is submitted, when the
+    /// outcome says what was chosen.
+    #[cfg_attr(feature = "utoipa", schema(max_items = 500))]
+    pub saved: Vec<Answer>,
     /// How it went; none while it is open.
     pub outcome: Option<Outcome>,
 }
@@ -248,6 +278,22 @@ impl Attempt {
     #[must_use]
     pub fn is_submitted(&self) -> bool {
         self.submitted_at.is_some()
+    }
+
+    /// Whether `answers` are answers to this attempt, as
+    /// [`enrollments::save`](crate::enrollments::save) and
+    /// [`enrollments::submit`](crate::enrollments::submit) check them: each
+    /// to a question it asked, once, choosing choices the question offers,
+    /// one at most of a single-choice question. A question left out is
+    /// unanswered, and refused by neither.
+    ///
+    /// # Errors
+    ///
+    /// The first answer that is not, at `answers[i].question`,
+    /// `answers[i].choices` or `answers[i].choices[k]` — or `answers` when
+    /// there are more than questions — and why.
+    pub fn check(&self, answers: &[Answer]) -> Result<(), Invalid> {
+        crate::enrollments::check_answers(&self.questions, answers)
     }
 }
 

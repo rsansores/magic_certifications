@@ -42,6 +42,7 @@ export default {
       ]
     }
   ],
+  "saved": [],
   "outcome": {
     "score": {
       "correct": 1,
