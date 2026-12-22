@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0 — unreleased
+## 0.6.0 — 2026-12-22
 
 A syllabus in sections, the lessons a learner has seen, and the enrollments in progress moved to the newest version.
 

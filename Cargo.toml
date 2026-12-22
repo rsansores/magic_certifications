@@ -1,6 +1,6 @@
 [package]
 name = "magic_certifications"
-version = "0.5.4"
+version = "0.6.0"
 description = "Certification courses for the people who use your app, kept in your PostgreSQL database: a syllabus of video lessons and quizzes, published version by version, and served from your own handlers"
 keywords = ["postgres", "certification", "course", "quiz", "sqlx"]
 categories = ["database", "web-programming"]
