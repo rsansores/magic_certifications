@@ -2,7 +2,7 @@
 //! attempts of its quizzes, and where it stands.
 
 use crate::grading::{Grade, Score, Status};
-use crate::model::{CourseId, Item, Lesson, Question, Settings, Version};
+use crate::model::{CourseId, Item, Lesson, Question, Section, Settings, Version};
 use serde::{Deserialize, Serialize};
 use time::OffsetDateTime;
 
@@ -83,7 +83,9 @@ impl From<&str> for ChoiceKey {
 }
 
 /// A learner enrolled in a course, in the version that was its newest
-/// published when they were: they keep it whatever is published later.
+/// published when they were: they keep it until the application moves the
+/// course's enrollments to a newer one
+/// ([`enrollments::advance`](crate::enrollments::advance)).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[cfg_attr(
@@ -91,7 +93,7 @@ impl From<&str> for ChoiceKey {
     derive(utoipa::ToSchema),
     schema(
         as = CertificationEnrollment,
-        description = "A learner enrolled in a course, in the version that was its newest published when they were, which they keep whatever is published later."
+        description = "A learner enrolled in a course, in the version that was its newest published when they were, which they keep until the application moves the course's enrollments to a newer one."
     )
 )]
 #[non_exhaustive]
@@ -132,7 +134,7 @@ pub struct Enrollment {
     derive(utoipa::ToSchema),
     schema(
         as = CertificationProgress,
-        description = "Where an enrollment stands: on each quiz of its version, its final grade and its status."
+        description = "Where an enrollment stands: on each quiz of its version, the lessons it has seen, its final grade and its status."
     )
 )]
 #[non_exhaustive]
@@ -142,6 +144,14 @@ pub struct Progress {
     /// Each quiz of its version, in the order of the syllabus.
     #[cfg_attr(feature = "utoipa", schema(max_items = 200))]
     pub quizzes: Vec<QuizProgress>,
+    /// The keys of the lessons of its version its learner has seen, as the
+    /// application said, in the order of the syllabus. It grades nothing: a
+    /// quiz is taken whatever was seen.
+    #[cfg_attr(
+        feature = "utoipa",
+        schema(value_type = Vec<crate::feature::keys::LessonKey>, max_items = 200)
+    )]
+    pub seen: Vec<String>,
     /// The final grade, with one decimal: the plain average of the quizzes'
     /// grades, a quiz never taken counting as 0; once claimed, the grade it
     /// was claimed with. The status says whether it certifies, compared
@@ -206,6 +216,11 @@ pub struct Attempt {
     /// The quiz's key.
     #[cfg_attr(feature = "utoipa", schema(min_length = 1, max_length = 64))]
     pub quiz: String,
+    /// The number of the version it was started in, whose quiz it asks and
+    /// is graded by: the enrollment's own, unless it was moved to a newer
+    /// one since.
+    #[cfg_attr(feature = "utoipa", schema(minimum = 1))]
+    pub version: i32,
     /// Which of the quiz's attempts it is, from 1.
     #[cfg_attr(feature = "utoipa", schema(minimum = 1, maximum = 10))]
     pub number: u8,
@@ -451,7 +466,8 @@ pub struct Coursework {
     pub summary: String,
     /// The settings it is graded by.
     pub settings: Settings,
-    /// Its lessons and quizzes, in the order they are taken.
+    /// Its lessons and quizzes, in the order they are taken, and the
+    /// sections that head them.
     #[cfg_attr(feature = "utoipa", schema(max_items = 200))]
     pub syllabus: Vec<Step>,
 }
@@ -487,22 +503,28 @@ impl From<&Version> for Coursework {
                         description: quiz.description.clone(),
                         draws: quiz.draws,
                     }),
+                    Item::Section(section) => Step::Section(section.clone()),
                 })
                 .collect(),
         }
     }
 }
 
-/// A step of a syllabus as its learner takes it: a lesson to watch, or a
-/// quiz to take, whose questions only an attempt asks.
+/// A step of a syllabus as its learner takes it: a lesson to watch, a quiz
+/// to take, whose questions only an attempt asks, or a section, the heading
+/// of the steps after it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(tag = "kind", rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Step {
     /// A video to watch.
     Lesson(Lesson),
     /// Questions to answer, graded.
     Quiz(QuizOutline),
+    /// A heading: the steps after it, up to the next one, are its part of
+    /// the course.
+    Section(Section),
 }
 
 /// The schema of a learner's step: each alternative a closed object of its
@@ -511,14 +533,14 @@ pub enum Step {
 mod step_schema {
     use super::{QuizOutline, Step};
     use crate::model::item_schema::tagged;
-    use crate::model::Lesson;
+    use crate::model::{Lesson, Section};
     use std::borrow::Cow;
     use utoipa::openapi::schema::{Discriminator, OneOfBuilder, Schema};
     use utoipa::openapi::{Ref, RefOr};
     use utoipa::{PartialSchema, ToSchema};
 
     /// Each alternative: its tag, its schema's name, and what it is.
-    const ALTERNATIVES: [(&str, &str, &str); 2] = [
+    const ALTERNATIVES: [(&str, &str, &str); 3] = [
         (
             "lesson",
             "CertificationLessonStep",
@@ -528,6 +550,11 @@ mod step_schema {
             "quiz",
             "CertificationQuizStep",
             "A quiz of a syllabus, as its learner takes it: without its questions.",
+        ),
+        (
+            "section",
+            "CertificationSectionStep",
+            "A section of a syllabus, as its learner reads it: the heading of the steps after it.",
         ),
     ];
 
@@ -540,7 +567,7 @@ mod step_schema {
                     one_of.item(Ref::new(reference(name)))
                 })
                 .description(Some(
-                    "A step of a syllabus as its learner takes it, told apart by its kind: a lesson to watch, or a quiz to take.",
+                    "A step of a syllabus as its learner takes it, told apart by its kind: a lesson to watch, a quiz to take, or a section, the heading of the steps after it.",
                 ))
                 .discriminator(Some(Discriminator::with_mapping(
                     "kind",
@@ -556,9 +583,14 @@ mod step_schema {
         }
 
         fn schemas(schemas: &mut Vec<(String, RefOr<Schema>)>) {
-            let [(lesson, lesson_name, lesson_is), (quiz, quiz_name, quiz_is)] = ALTERNATIVES;
+            let [(lesson, lesson_name, lesson_is), (quiz, quiz_name, quiz_is), (section, section_name, section_is)] =
+                ALTERNATIVES;
             schemas.push((lesson_name.to_owned(), tagged::<Lesson>(lesson, lesson_is)));
             schemas.push((quiz_name.to_owned(), tagged::<QuizOutline>(quiz, quiz_is)));
+            schemas.push((
+                section_name.to_owned(),
+                tagged::<Section>(section, section_is),
+            ));
         }
     }
 }

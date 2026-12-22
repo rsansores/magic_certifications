@@ -18,7 +18,7 @@ export { default as CourseEditor } from './vue/CourseEditor.vue'
 export { default as FeatureCoverage } from './vue/FeatureCoverage.vue'
 
 export { useSyllabus } from './vue/useSyllabus.js'
-export type { Syllabus, SyllabusRow, QuizState } from './vue/useSyllabus.js'
+export type { Syllabus, SyllabusRow, SyllabusStep, SyllabusGroup, QuizState } from './vue/useSyllabus.js'
 export { usePlayer } from './vue/usePlayer.js'
 export type { Player, PlayerOptions, PlayerState } from './vue/usePlayer.js'
 export { useQuizAttempt } from './vue/useQuizAttempt.js'

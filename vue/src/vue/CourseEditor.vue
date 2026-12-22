@@ -1,13 +1,13 @@
 <script setup lang="ts">
 // A course's version as its editor writes it: its title, summary and
-// settings; its syllabus of lessons and quizzes, in order; each quiz's
+// settings; its syllabus of sections, lessons and quizzes, in order; each quiz's
 // pool of questions and each question's choices, and which are correct.
 // Each refusal shows beside its part before anything is sent; a published
 // version is read only. Says `saved` and `published` with the version the
 // application answered, and `open` with a version picked in `versions`.
 import type { Content, Version, VersionSummary } from '../core/contract/types.js'
 import type { Messages } from '../core/i18n.js'
-import { MOST_QUESTIONS } from '../core/contract/limits.js'
+import { LONGEST_DURATION, MOST_QUESTIONS } from '../core/contract/limits.js'
 import FieldRefusal from './FieldRefusal.vue'
 import { useCourseEditor } from './useCourseEditor.js'
 
@@ -129,9 +129,7 @@ const setVideo = (i: number, video: string) => {
             :data-kind="item.kind"
             :data-invalid="refusalAt(`syllabus[${i}]`)?.code"
           >
-            <span class="mc-step-kind">{{
-              item.kind === 'lesson' ? t('syllabus.lesson') : t('syllabus.quiz')
-            }}</span>
+            <span class="mc-step-kind">{{ t(`syllabus.${item.kind}`) }}</span>
             <label class="mc-field">
               {{ t('editor.key') }}
               <input v-model="item.key" />
@@ -142,11 +140,13 @@ const setVideo = (i: number, video: string) => {
               <input v-model="item.title" />
             </label>
             <FieldRefusal :refusal="refusalAt(`syllabus[${i}].title`)" :t="t" />
-            <label class="mc-field">
-              {{ t('editor.description') }}
-              <textarea v-model="item.description" />
-            </label>
-            <FieldRefusal :refusal="refusalAt(`syllabus[${i}].description`)" :t="t" />
+            <template v-if="item.kind !== 'section'">
+              <label class="mc-field">
+                {{ t('editor.description') }}
+                <textarea v-model="item.description" />
+              </label>
+              <FieldRefusal :refusal="refusalAt(`syllabus[${i}].description`)" :t="t" />
+            </template>
 
             <template v-if="item.kind === 'lesson'">
               <slot
@@ -162,8 +162,13 @@ const setVideo = (i: number, video: string) => {
                 </label>
               </slot>
               <FieldRefusal :refusal="refusalAt(`syllabus[${i}].video`)" :t="t" />
+              <label class="mc-field">
+                {{ t('editor.duration') }}
+                <input v-model.number="item.duration" type="number" min="0" :max="LONGEST_DURATION" />
+              </label>
+              <FieldRefusal :refusal="refusalAt(`syllabus[${i}].duration`)" :t="t" />
             </template>
-            <template v-else>
+            <template v-else-if="item.kind === 'quiz'">
               <label class="mc-field">
                 {{ t('editor.draws') }}
                 <input v-model.number="item.draws" type="number" min="1" :max="MOST_QUESTIONS" />
@@ -256,6 +261,9 @@ const setVideo = (i: number, video: string) => {
         <FieldRefusal :refusal="refusalOn('syllabus')" :t="t" />
         <button type="button" class="mc-add" @click="editor.addLesson()">{{ t('editor.add_lesson') }}</button>
         <button type="button" class="mc-add" @click="editor.addQuiz()">{{ t('editor.add_quiz') }}</button>
+        <button type="button" class="mc-add" @click="editor.addSection()">
+          {{ t('editor.add_section') }}
+        </button>
       </fieldset>
 
       <div v-if="!readOnly" class="mc-editor-actions">

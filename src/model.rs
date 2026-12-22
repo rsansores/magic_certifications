@@ -172,7 +172,7 @@ pub struct VersionSummary {
     derive(utoipa::ToSchema),
     schema(
         as = CertificationContent,
-        description = "What a version of a course teaches: its title and summary, the settings it is graded by, and its syllabus of lessons and quizzes in order."
+        description = "What a version of a course teaches: its title and summary, the settings it is graded by, and its syllabus of lessons and quizzes in order, under the headings of its sections."
     )
 )]
 #[serde(deny_unknown_fields)]
@@ -189,7 +189,8 @@ pub struct Content {
     /// The settings it is graded by.
     #[serde(default)]
     pub settings: Settings,
-    /// Its lessons and quizzes, in the order they are taken.
+    /// Its lessons and quizzes, in the order they are taken, and the
+    /// sections that head them.
     #[serde(default)]
     #[cfg_attr(feature = "utoipa", schema(max_items = 200))]
     pub syllabus: Vec<Item>,
@@ -328,17 +329,22 @@ impl Default for Settings {
 ///         "title": "Welcome",
 ///         "description": "",
 ///         "video": "videos/welcome.mp4",
+///         "duration": 0,
 ///     }),
 /// );
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(tag = "kind", rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum Item {
     /// A video to watch.
     Lesson(Lesson),
     /// Questions to answer, graded.
     Quiz(Quiz),
+    /// A heading: the lessons and quizzes after it, up to the next one,
+    /// are its part of the course.
+    Section(Section),
 }
 
 impl Item {
@@ -348,6 +354,7 @@ impl Item {
         match self {
             Item::Lesson(lesson) => &lesson.key,
             Item::Quiz(quiz) => &quiz.key,
+            Item::Section(section) => &section.key,
         }
     }
 
@@ -357,6 +364,7 @@ impl Item {
         match self {
             Item::Lesson(lesson) => &lesson.title,
             Item::Quiz(quiz) => &quiz.title,
+            Item::Section(section) => &section.title,
         }
     }
 }
@@ -366,14 +374,14 @@ impl Item {
 /// not be.
 #[cfg(feature = "utoipa")]
 pub(crate) mod item_schema {
-    use super::{Item, Lesson, Quiz};
+    use super::{Item, Lesson, Quiz, Section};
     use std::borrow::Cow;
     use utoipa::openapi::schema::{Discriminator, ObjectBuilder, OneOfBuilder, Schema, Type};
     use utoipa::openapi::{Ref, RefOr};
     use utoipa::{PartialSchema, ToSchema};
 
     /// Each alternative: its tag, its schema's name, and what it is.
-    const ALTERNATIVES: [(&str, &str, &str); 2] = [
+    const ALTERNATIVES: [(&str, &str, &str); 3] = [
         (
             "lesson",
             "CertificationLessonItem",
@@ -383,6 +391,11 @@ pub(crate) mod item_schema {
             "quiz",
             "CertificationQuizItem",
             "A quiz of a syllabus, as a step of it.",
+        ),
+        (
+            "section",
+            "CertificationSectionItem",
+            "A section of a syllabus, as a step of it: the heading of the lessons and quizzes after it.",
         ),
     ];
 
@@ -413,7 +426,7 @@ pub(crate) mod item_schema {
                     one_of.item(Ref::new(reference(name)))
                 })
                 .description(Some(
-                    "A step of a syllabus, told apart by its kind: a lesson to watch, or a quiz to take.",
+                    "A step of a syllabus, told apart by its kind: a lesson to watch, a quiz to take, or a section, the heading of the steps after it.",
                 ))
                 .discriminator(Some(Discriminator::with_mapping(
                     "kind",
@@ -429,9 +442,14 @@ pub(crate) mod item_schema {
         }
 
         fn schemas(schemas: &mut Vec<(String, RefOr<Schema>)>) {
-            let [(lesson, lesson_name, lesson_is), (quiz, quiz_name, quiz_is)] = ALTERNATIVES;
+            let [(lesson, lesson_name, lesson_is), (quiz, quiz_name, quiz_is), (section, section_name, section_is)] =
+                ALTERNATIVES;
             schemas.push((lesson_name.to_owned(), tagged::<Lesson>(lesson, lesson_is)));
             schemas.push((quiz_name.to_owned(), tagged::<Quiz>(quiz, quiz_is)));
+            schemas.push((
+                section_name.to_owned(),
+                tagged::<Section>(section, section_is),
+            ));
             <Quiz as ToSchema>::schemas(schemas);
         }
     }
@@ -472,6 +490,11 @@ pub struct Lesson {
     #[serde(default)]
     #[cfg_attr(feature = "utoipa", schema(max_length = 1_024))]
     pub video: String,
+    /// How many seconds its video lasts, as its editor says: what a
+    /// syllabus shows beside it. 0 when it is not said.
+    #[serde(default)]
+    #[cfg_attr(feature = "utoipa", schema(minimum = 0, maximum = 86_400))]
+    pub duration: u32,
 }
 
 impl Lesson {
@@ -482,6 +505,7 @@ impl Lesson {
             title: title.into(),
             description: String::new(),
             video: video.into(),
+            duration: 0,
         }
     }
 
@@ -490,6 +514,60 @@ impl Lesson {
     pub fn description(mut self, description: impl Into<String>) -> Self {
         self.description = description.into();
         self
+    }
+
+    /// With a video that lasts `seconds`.
+    #[must_use]
+    pub fn duration(mut self, seconds: u32) -> Self {
+        self.duration = seconds;
+        self
+    }
+}
+
+/// A section: the heading of the lessons and quizzes after it in the
+/// syllabus, up to the next section. It teaches and grades nothing; a
+/// syllabus with none is one list.
+///
+/// ```
+/// use magic_certifications::{Content, Item, Lesson, Section};
+///
+/// let content = Content::new("Using the app")
+///     .item(Item::Section(Section::new("basics", "The basics")))
+///     .item(Item::Lesson(Lesson::new("welcome", "Welcome", "videos/welcome.mp4")));
+/// assert_eq!(content.check(), Ok(()));
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[cfg_attr(
+    feature = "utoipa",
+    derive(utoipa::ToSchema),
+    schema(
+        as = CertificationSection,
+        description = "A section of a syllabus: the heading of the lessons and quizzes after it, up to the next section."
+    )
+)]
+#[serde(deny_unknown_fields)]
+#[non_exhaustive]
+pub struct Section {
+    /// Its key, unique in its syllabus: lowercase letters, digits, `-` and
+    /// `_`, starting with a letter or a digit.
+    #[cfg_attr(
+        feature = "utoipa",
+        schema(min_length = 1, max_length = 64, pattern = "^[a-z0-9][a-z0-9_-]*$")
+    )]
+    pub key: String,
+    /// Its title.
+    #[cfg_attr(feature = "utoipa", schema(min_length = 1, max_length = 255))]
+    pub title: String,
+}
+
+impl Section {
+    /// The section `key`, titled `title`.
+    pub fn new(key: impl Into<String>, title: impl Into<String>) -> Self {
+        Self {
+            key: key.into(),
+            title: title.into(),
+        }
     }
 }
 

@@ -6,7 +6,9 @@
 //! DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres cargo run --example course
 //! ```
 
-use magic_certifications::{courses, schema, Choice, Content, Item, Lesson, Question, Quiz};
+use magic_certifications::{
+    courses, schema, Choice, Content, Item, Lesson, Question, Quiz, Section,
+};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -17,9 +19,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let content = Content::new("Using the app")
         .summary("What everyone who uses the app knows.")
+        .item(Item::Section(Section::new("start", "Getting started")))
         .item(Item::Lesson(
             Lesson::new("welcome", "Welcome", "videos/welcome.mp4")
-                .description("The app, at a glance."),
+                .description("The app, at a glance.")
+                .duration(372),
         ))
         .item(Item::Quiz(Quiz::new("basics", "The basics", 1).question(
             Question::new(

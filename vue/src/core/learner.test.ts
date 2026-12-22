@@ -6,7 +6,16 @@ import draft from './contract/fixtures/draft.js'
 import type { Attempt, AskedQuestion, Content } from './contract/types.js'
 import { blankAnswers, choose, isChosen, markOf, unansweredOf } from './attempt.js'
 import { checkContent, checkPublishable } from './check.js'
-import { freshKey, newChoice, newLesson, newQuestion, newQuiz } from './course.js'
+import {
+  freshKey,
+  minutesOf,
+  newChoice,
+  newLesson,
+  newQuestion,
+  newQuiz,
+  newSection,
+  sectionsOf,
+} from './course.js'
 import { formatDay, formatGrade, MESSAGES_EN, normalizeLocale, translator } from './i18n.js'
 import { INVALID_CODES } from './contract/codes.js'
 import { isAt, refusalOf } from './refusal.js'
@@ -92,6 +101,26 @@ describe('a new part of a version', () => {
     quiz.questions.push(newQuestion(quiz))
     expect(quiz.questions[1]!.key).toBe('question-2')
     expect(newChoice(question)).toEqual({ key: 'choice-3', text: '', correct: false })
+  })
+})
+
+describe('a section of a syllabus', () => {
+  it('is added with a key of its own and a title to write, and asks nothing else', () => {
+    const content: Content = structuredClone(draft.content)
+    const n = content.syllabus.length
+    const before = sectionsOf(content).map((s) => s.key)
+    const section = newSection(content)
+    expect(section).toEqual({ kind: 'section', key: 'section-1', title: '' })
+    content.syllabus.push(section)
+    expect(checkContent(content)).toEqual({ part: `syllabus[${n}].title`, code: 'empty' })
+    section.title = 'Closing'
+    expect(checkContent(content)).toBeNull()
+    expect(checkPublishable(content)).toBeNull()
+    expect(sectionsOf(content).map((s) => s.key)).toEqual([...before, 'section-1'])
+  })
+
+  it('shows a video in whole minutes, one at least, none when its duration is not said', () => {
+    expect([0, 1, 29, 89, 90, 372, 86_400].map(minutesOf)).toEqual([null, 1, 1, 1, 2, 6, 1440])
   })
 })
 

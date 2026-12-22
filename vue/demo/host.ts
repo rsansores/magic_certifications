@@ -28,6 +28,7 @@ import {
   expiryOf,
   finalGrade,
   parseNumber,
+  lessonsOf,
   quizzesOf,
   statusOf,
   validityOf,
@@ -96,7 +97,7 @@ export function coursework(): Coursework {
     summary,
     settings,
     syllabus: syllabus.map((item) =>
-      item.kind === 'lesson'
+      item.kind !== 'quiz'
         ? item
         : {
             kind: 'quiz',
@@ -135,9 +136,20 @@ export function progress(): Progress {
       grade: claimed?.grade ?? null,
     },
     quizzes,
+    seen: lessonsOf(published.content)
+      .map((lesson) => lesson.key)
+      .filter((key) => seen.has(key)),
     grade,
     status: statusOf(quizzes, settings.passing_grade, claimed != null),
   }
+}
+
+/** The lessons the learner opened: what the crate's `enrollments::see` keeps. */
+const seen = new Set<string>()
+
+/** Says the learner has seen `lesson`, as a handler over `enrollments::see` would. */
+export function see(lesson: Lesson): void {
+  seen.add(lesson.key)
 }
 
 export async function address(lesson: Lesson): Promise<Address> {
@@ -153,6 +165,7 @@ export async function start(quiz: string): Promise<Attempt> {
     id: attempts.length + 1,
     enrollment: 1,
     quiz,
+    version: 1,
     number: attempts.filter((a) => a.quiz === quiz).length + 1,
     honor_code_accepted_at: now(),
     started_at: now(),

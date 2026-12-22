@@ -17,7 +17,8 @@ export default {
       "key": "welcome",
       "title": "Welcome",
       "description": "The app, at a glance.",
-      "video": "videos/welcome.mp4"
+      "video": "videos/welcome.mp4",
+      "duration": 0
     },
     {
       "kind": "quiz",

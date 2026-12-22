@@ -55,6 +55,60 @@ describe('useSyllabus', () => {
   })
 })
 
+describe('a syllabus in sections', () => {
+  const sectioned: Coursework = {
+    ...(coursework as Coursework),
+    syllabus: [
+      { kind: 'lesson', key: 'hello', title: 'Hello', description: '', video: 'v', duration: 20 },
+      { kind: 'section', key: 'start', title: 'Getting started' },
+      ...(coursework as Coursework).syllabus,
+      { kind: 'section', key: 'further', title: 'Going further' },
+      { kind: 'lesson', key: 'reports', title: 'Reports', description: '', video: 'v', duration: 372 },
+    ],
+  }
+
+  it('heads each part with its section, the steps before the first under none', () => {
+    const state = run(() => useSyllabus(sectioned, progress as Progress))
+    expect(state.rows.value.map((r) => r.kind)).toEqual([
+      'lesson',
+      'section',
+      'lesson',
+      'quiz',
+      'section',
+      'lesson',
+    ])
+    expect(state.groups.value.map((g) => [g.section?.title ?? null, g.steps.map((s) => s.key)])).toEqual([
+      [null, ['hello']],
+      ['Getting started', ['welcome', 'basics']],
+      ['Going further', ['reports']],
+    ])
+    const plain = run(() => useSyllabus(coursework as Coursework, progress as Progress))
+    expect(plain.groups.value.map((g) => [g.section, g.steps.length])).toEqual([[null, 2]])
+    expect(run(() => useSyllabus(null, null)).groups.value).toEqual([])
+  })
+
+  it('says which lessons were seen and how long each lasts, in whole minutes', () => {
+    const state = run(() => useSyllabus(sectioned, progress as Progress))
+    const lessons = state.rows.value.flatMap((r) => (r.kind === 'lesson' ? [[r.key, r.seen, r.minutes]] : []))
+    expect(lessons).toEqual([
+      ['hello', false, 1],
+      ['welcome', true, null],
+      ['reports', false, 6],
+    ])
+    const unread = run(() => useSyllabus(sectioned, null))
+    expect(unread.rows.value.some((r) => r.kind === 'lesson' && r.seen)).toBe(false)
+  })
+
+  it('goes on at the first lesson not seen, or the quiz with an attempt to take', () => {
+    const at = (given: Progress | null) => run(() => useSyllabus(sectioned, given)).next.value?.key ?? null
+    expect(at(progress as Progress)).toBe('hello')
+    expect(at({ ...(progress as Progress), seen: ['hello', 'welcome'] })).toBe('basics')
+    expect(at({ ...(claimed as Progress), seen: ['hello', 'welcome'] })).toBe('reports')
+    expect(at({ ...(claimed as Progress), seen: ['hello', 'welcome', 'reports'] })).toBeNull()
+    expect(at(null)).toBeNull()
+  })
+})
+
 describe('usePlayer', () => {
   const lesson = coursework.syllabus[0] as Lesson
 

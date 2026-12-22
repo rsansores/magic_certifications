@@ -19,12 +19,14 @@ export const content: Content = {
   summary: 'What everyone who writes in Notes knows: writing, finding and sharing a note.',
   settings: { passing_grade: 80, attempts: 3, valid_for_months: 36 },
   syllabus: [
+    { kind: 'section', key: 'writing-notes', title: 'Writing' },
     {
       kind: 'lesson',
       key: 'writing',
       title: 'Writing a note',
       description: 'A note, its title and its tags.',
       video: VIDEO,
+      duration: 596,
     },
     {
       kind: 'quiz',
@@ -58,12 +60,14 @@ export const content: Content = {
         },
       ],
     },
+    { kind: 'section', key: 'sharing-notes', title: 'Sharing' },
     {
       kind: 'lesson',
       key: 'sharing',
       title: 'Finding and sharing',
       description: 'The search, and a note shared with others.',
       video: VIDEO,
+      duration: 596,
     },
     {
       kind: 'quiz',

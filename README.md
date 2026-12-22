@@ -25,14 +25,18 @@ in your browser.
 ## A course, version by version
 
 A course is taught by its versions. A version holds a title, a summary, the
-settings it is graded by, and a syllabus: lessons — each a video — and
-quizzes — each a pool of questions, of which every attempt draws some at
-random — in the order they are taken.
+settings it is graded by, and a syllabus: lessons — each a video, with
+the seconds it lasts when you say them — and quizzes — each a pool of
+questions, of which every attempt draws some at random — in the order they
+are taken, under the headings of its sections (`Item::Section`) when it has
+any.
 
 A version is a **draft** until it is **published**, and once it is, it never
 changes: not by the crate, and not by anything else that writes to the
-database, which refuses it too. A person who starts a course keeps the
-version they started, whatever is published after it. The next version is
+database, which refuses it too. Publishing moves no one: a person who
+started a course keeps the version they started until your application
+moves those still in progress to the newest
+([`enrollments::advance`](#learners-an-enrollment-attempts-and-the-grade)). The next version is
 opened as a draft copied from the newest published, one draft at a time,
 and a draft may be discarded instead: the next one opened takes its number
 again, and a course whose only draft was discarded opens version 1 again,
@@ -128,8 +132,8 @@ bounded as the crate checks it.
 ## Learners: an enrollment, attempts and the grade
 
 A learner — whoever your application says, by an identifier the crate does
-not read — is **enrolled** in a course, in its newest version published,
-and keeps that version whatever is published later. They start an
+not read — is **enrolled** in a course, in its newest version published.
+They start an
 **attempt** of a quiz once they accept the honor code: it draws the quiz's
 number of questions from its pool at random, in random order — from a
 source of random numbers you give it, so that a test fixes it — and stays
@@ -177,6 +181,8 @@ if progress.status == Status::Claimable {
 | enroll a learner                  | `enrollments::enroll`           | `Enrollment`, or `Invalid` (409 / 422) |
 | a learner's enrollments           | `enrollments::of_learner`       | `Enrollment[]`                      |
 | where an enrollment stands        | `enrollments::progress`         | `Progress`                          |
+| a lesson was opened               | `enrollments::see`              | nothing, or `Error::NoLesson`       |
+| move those in progress to the newest version | `enrollments::advance` | `Enrollment[]`, those moved         |
 | the version it takes, its lessons | `enrollments::version`          | `Coursework`: no question, no answer |
 | play one of its lessons          | `address`, given the `Coursework` | `Address`                          |
 | start an attempt                  | `enrollments::start`            | `Attempt`, or `Invalid` (409 / 422) |
@@ -186,6 +192,45 @@ if progress.status == Status::Claimable {
 
 The grade is worked out with no database too, in
 [`grading`](src/grading.rs), and by the Vue package alike.
+
+A lesson a learner opened is **seen** (`enrollments::see`), once and for
+good: `Progress::seen` lists them in the order of the syllabus, for a
+syllabus that ticks them and offers the next. It is no part of the grade,
+and no lesson has to be seen before a quiz is taken.
+
+An enrollment keeps the version it was enrolled in until you move it. When
+you publish a version and want those still taking the course to take it,
+call `enrollments::advance` — in the transaction that published, if they
+are to change together; whoever enrolls meanwhile waits for it, and starts
+in the newest:
+
+```rust,no_run
+use magic_certifications::{courses, enrollments, CourseId};
+
+# async fn run(pool: sqlx::PgPool, course: CourseId, draft: i32) -> Result<(), magic_certifications::Error> {
+let mut tx = pool.begin().await?;
+courses::publish(&mut tx, course, draft).await?;
+let moved = enrollments::advance(&mut tx, course).await?;
+tx.commit().await?;
+println!("{} enrollments now take the newest version", moved.len());
+# Ok(())
+# }
+```
+
+Every enrollment that has not claimed its certificate nor failed moves to
+the newest published version. What it did comes along, by key: the best of
+a quiz the new version still has, under the same key, is still its best —
+graded as the version the attempt was started in graded it, since those
+were the questions asked — and its attempts still count against the new
+version's allowance; a quiz the new version adds is not taken yet, and one
+it drops no longer counts. A key names a quiz for good: bring a key back
+and its quiz is back with the attempts it had, so a different quiz takes a
+key of its own. An attempt left open is submitted against the
+questions it drew, and counts for the same quiz. The lessons seen stay
+seen where the new version keeps their keys. The final grade is the new
+version's — the average of its quizzes, at its passing grade — so an
+enrollment that could claim and had not may have a quiz left to take. A
+claimed certificate and a failed enrollment are never moved.
 
 ## The certificate and its public registry
 

@@ -27,6 +27,7 @@ pub async fn magic_certifications::coverage::lessons(&mut sqlx_postgres::connect
 pub async fn magic_certifications::coverage::lessons_of_course(&mut sqlx_postgres::connection::PgConnection, magic_certifications::CourseId) -> core::result::Result<alloc::vec::Vec<magic_certifications::VersionLessons>, magic_certifications::Error>
 pub async fn magic_certifications::coverage::link(&mut sqlx_postgres::connection::PgConnection, magic_certifications::CourseId, i32, &str, &[magic_certifications::Feature]) -> core::result::Result<magic_certifications::LessonFeatures, magic_certifications::Error>
 pub mod magic_certifications::enrollments
+pub async fn magic_certifications::enrollments::advance(&mut sqlx_postgres::connection::PgConnection, magic_certifications::CourseId) -> core::result::Result<alloc::vec::Vec<magic_certifications::Enrollment>, magic_certifications::Error>
 pub async fn magic_certifications::enrollments::attempt(&mut sqlx_postgres::connection::PgConnection, magic_certifications::AttemptId) -> core::result::Result<magic_certifications::Attempt, magic_certifications::Error>
 pub async fn magic_certifications::enrollments::attempts(&mut sqlx_postgres::connection::PgConnection, magic_certifications::EnrollmentId) -> core::result::Result<alloc::vec::Vec<magic_certifications::Attempt>, magic_certifications::Error>
 pub async fn magic_certifications::enrollments::claim(&mut sqlx_postgres::connection::PgConnection, magic_certifications::EnrollmentId) -> core::result::Result<magic_certifications::Progress, magic_certifications::Error>
@@ -34,6 +35,7 @@ pub async fn magic_certifications::enrollments::enroll(&mut sqlx_postgres::conne
 pub async fn magic_certifications::enrollments::enrollment(&mut sqlx_postgres::connection::PgConnection, magic_certifications::EnrollmentId) -> core::result::Result<magic_certifications::Enrollment, magic_certifications::Error>
 pub async fn magic_certifications::enrollments::of_learner(&mut sqlx_postgres::connection::PgConnection, &str) -> core::result::Result<alloc::vec::Vec<magic_certifications::Enrollment>, magic_certifications::Error>
 pub async fn magic_certifications::enrollments::progress(&mut sqlx_postgres::connection::PgConnection, magic_certifications::EnrollmentId) -> core::result::Result<magic_certifications::Progress, magic_certifications::Error>
+pub async fn magic_certifications::enrollments::see(&mut sqlx_postgres::connection::PgConnection, magic_certifications::EnrollmentId, &str) -> core::result::Result<(), magic_certifications::Error>
 pub async fn magic_certifications::enrollments::start(&mut sqlx_postgres::connection::PgConnection, magic_certifications::EnrollmentId, &str, bool, &mut dyn magic_certifications::Random) -> core::result::Result<magic_certifications::Attempt, magic_certifications::Error>
 pub async fn magic_certifications::enrollments::submit(&mut sqlx_postgres::connection::PgConnection, magic_certifications::AttemptId, &[magic_certifications::Answer]) -> core::result::Result<magic_certifications::Attempt, magic_certifications::Error>
 pub async fn magic_certifications::enrollments::version(&mut sqlx_postgres::connection::PgConnection, magic_certifications::EnrollmentId) -> core::result::Result<magic_certifications::Coursework, magic_certifications::Error>
@@ -155,6 +157,7 @@ pub mod magic_certifications::limits
 pub const magic_certifications::limits::DEFAULT_LISTED: u16
 pub const magic_certifications::limits::FEWEST_CHOICES: usize
 pub const magic_certifications::limits::LONGEST_ADDRESS: usize
+pub const magic_certifications::limits::LONGEST_DURATION: u32
 pub const magic_certifications::limits::LONGEST_FEATURE: usize
 pub const magic_certifications::limits::LONGEST_FINGERPRINT: usize
 pub const magic_certifications::limits::LONGEST_HOLDER: usize
@@ -266,9 +269,10 @@ impl core::marker::Unpin for magic_certifications::InvalidCode
 impl core::marker::UnsafeUnpin for magic_certifications::InvalidCode
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::InvalidCode
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::InvalidCode
-pub enum magic_certifications::Item
+#[non_exhaustive] pub enum magic_certifications::Item
 pub magic_certifications::Item::Lesson(magic_certifications::Lesson)
 pub magic_certifications::Item::Quiz(magic_certifications::Quiz)
+pub magic_certifications::Item::Section(magic_certifications::Section)
 impl magic_certifications::Item
 pub fn magic_certifications::Item::key(&self) -> &str
 pub fn magic_certifications::Item::title(&self) -> &str
@@ -326,9 +330,10 @@ impl core::marker::Unpin for magic_certifications::grading::Status
 impl core::marker::UnsafeUnpin for magic_certifications::grading::Status
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::grading::Status
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::grading::Status
-pub enum magic_certifications::Step
+#[non_exhaustive] pub enum magic_certifications::Step
 pub magic_certifications::Step::Lesson(magic_certifications::Lesson)
 pub magic_certifications::Step::Quiz(magic_certifications::QuizOutline)
+pub magic_certifications::Step::Section(magic_certifications::Section)
 impl core::clone::Clone for magic_certifications::Step
 pub fn magic_certifications::Step::clone(&self) -> Self
 impl core::cmp::Eq for magic_certifications::Step
@@ -500,6 +505,7 @@ pub magic_certifications::Attempt::questions: alloc::vec::Vec<magic_certificatio
 pub magic_certifications::Attempt::quiz: alloc::string::String
 pub magic_certifications::Attempt::started_at: time::offset_date_time::OffsetDateTime
 pub magic_certifications::Attempt::submitted_at: core::option::Option<time::offset_date_time::OffsetDateTime>
+pub magic_certifications::Attempt::version: i32
 impl magic_certifications::Attempt
 pub fn magic_certifications::Attempt::is_submitted(&self) -> bool
 impl core::clone::Clone for magic_certifications::Attempt
@@ -1077,11 +1083,13 @@ impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::Invalid
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Invalid
 #[non_exhaustive] pub struct magic_certifications::Lesson
 pub magic_certifications::Lesson::description: alloc::string::String
+pub magic_certifications::Lesson::duration: u32
 pub magic_certifications::Lesson::key: alloc::string::String
 pub magic_certifications::Lesson::title: alloc::string::String
 pub magic_certifications::Lesson::video: alloc::string::String
 impl magic_certifications::Lesson
 pub fn magic_certifications::Lesson::description(self, impl core::convert::Into<alloc::string::String>) -> Self
+pub fn magic_certifications::Lesson::duration(self, u32) -> Self
 pub fn magic_certifications::Lesson::new(impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>) -> Self
 impl core::clone::Clone for magic_certifications::Lesson
 pub fn magic_certifications::Lesson::clone(&self) -> Self
@@ -1266,6 +1274,7 @@ impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Outcome
 pub magic_certifications::Progress::enrollment: magic_certifications::Enrollment
 pub magic_certifications::Progress::grade: magic_certifications::grading::Grade
 pub magic_certifications::Progress::quizzes: alloc::vec::Vec<magic_certifications::QuizProgress>
+pub magic_certifications::Progress::seen: alloc::vec::Vec<alloc::string::String>
 pub magic_certifications::Progress::status: magic_certifications::grading::Status
 impl core::clone::Clone for magic_certifications::Progress
 pub fn magic_certifications::Progress::clone(&self) -> Self
@@ -1463,6 +1472,35 @@ impl core::marker::Unpin for magic_certifications::Search
 impl core::marker::UnsafeUnpin for magic_certifications::Search
 impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::Search
 impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Search
+#[non_exhaustive] pub struct magic_certifications::Section
+pub magic_certifications::Section::key: alloc::string::String
+pub magic_certifications::Section::title: alloc::string::String
+impl magic_certifications::Section
+pub fn magic_certifications::Section::new(impl core::convert::Into<alloc::string::String>, impl core::convert::Into<alloc::string::String>) -> Self
+impl core::clone::Clone for magic_certifications::Section
+pub fn magic_certifications::Section::clone(&self) -> Self
+impl core::cmp::Eq for magic_certifications::Section
+impl core::cmp::PartialEq for magic_certifications::Section
+pub fn magic_certifications::Section::eq(&self, &Self) -> bool
+impl core::fmt::Debug for magic_certifications::Section
+pub fn magic_certifications::Section::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for magic_certifications::Section
+impl serde_core::ser::Serialize for magic_certifications::Section
+pub fn magic_certifications::Section::serialize<__S>(&self, __S) -> core::result::Result<<__S as serde_core::ser::Serializer>::Ok, <__S as serde_core::ser::Serializer>::Error> where __S: serde_core::ser::Serializer
+impl utoipa::ToSchema for magic_certifications::Section
+pub fn magic_certifications::Section::name() -> alloc::borrow::Cow<'static, str>
+pub fn magic_certifications::Section::schemas(&mut alloc::vec::Vec<(alloc::string::String, utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>)>)
+impl utoipa::__dev::ComposeSchema for magic_certifications::Section
+pub fn magic_certifications::Section::compose(alloc::vec::Vec<utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>>) -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema>
+impl<'de> serde_core::de::Deserialize<'de> for magic_certifications::Section
+pub fn magic_certifications::Section::deserialize<__D>(__D) -> core::result::Result<Self, <__D as serde_core::de::Deserializer>::Error> where __D: serde_core::de::Deserializer<'de>
+impl core::marker::Freeze for magic_certifications::Section
+impl core::marker::Send for magic_certifications::Section
+impl core::marker::Sync for magic_certifications::Section
+impl core::marker::Unpin for magic_certifications::Section
+impl core::marker::UnsafeUnpin for magic_certifications::Section
+impl core::panic::unwind_safe::RefUnwindSafe for magic_certifications::Section
+impl core::panic::unwind_safe::UnwindSafe for magic_certifications::Section
 #[non_exhaustive] pub struct magic_certifications::Settings
 pub magic_certifications::Settings::attempts: u8
 pub magic_certifications::Settings::passing_grade: u8

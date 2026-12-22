@@ -80,7 +80,7 @@ fn syllabus_lessons(version: &Version, rows: Vec<(String, String, String)>) -> V
                 title: lesson.title.clone(),
                 features: by_lesson.remove(&lesson.key).unwrap_or_default(),
             }),
-            crate::Item::Quiz(_) => None,
+            crate::Item::Quiz(_) | crate::Item::Section(_) => None,
         })
         .collect()
 }

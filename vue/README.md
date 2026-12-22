@@ -26,7 +26,7 @@ may use as it is:
 
 | View                  | Composable                                        | What it gives                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | --------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CourseSyllabus`      | `useSyllabus(coursework, progress)`               | `rows`, each lesson and each quiz beside where the learner stands on it (`state`: `not_taken`, `open`, `taken`, `spent`; `canStart`, `canResume`); `status`, `grade`, `passing`                                                                                                                                                                                                                                                                                       |
+| `CourseSyllabus`      | `useSyllabus(coursework, progress)`               | `rows`, each section's heading, each lesson (`seen`, and the `minutes` its video lasts) and each quiz beside where the learner stands on it (`state`: `not_taken`, `open`, `taken`, `spent`; `canStart`, `canResume`); `groups`, the same steps under their section; `next`, where the learner goes on (none before the progress is read); `status`, `grade`, `passing`                                                                                               |
 | `LessonPlayer`        | `usePlayer(lesson, { address })`                  | `src`, the address `address(lesson)` gave; `state` (`idle`, `loading`, `ready`, `failed`); `onError`, which asks again, once, for an address that expired; `onPlayable`, said once the video plays; `load`                                                                                                                                                                                                                                                            |
 | `QuizAttempt`         | `useQuizAttempt(quiz, { start, resume, submit })` | `phase` (`honor_code`, `resumable`, `answering`, `result`, `spent`); `accepted`, without which `start` asks nothing and says `honor_code`; `attempt`, `choose`, `chosen`, `unanswered`, `submit`, `mark`; `attemptsLeft`; `again`, the honor code again for the next                                                                                                                                                                                                  |
 | `GradeClaim`          | `useGrade(progress, { passing, holder, claim })`  | `grade`, `status`, `passing`; `holder`, the name the certificate prints, checked as the crate checks it (`holderInvalid`); `canClaim`, `claim`, `certificate`                                                                                                                                                                                                                                                                                                         |
@@ -53,6 +53,11 @@ const quiz = useQuizAttempt(() => props.quiz, {
 // quiz.phase.value === 'honor_code' until quiz.accepted.value is true and quiz.start() is called.
 ```
 
+A lesson is seen once your application says so: the package calls no
+server, so your player's handler calls the crate's `enrollments::see` when
+the learner opens the lesson (or ends its video — yours to decide) and reads
+the progress again; `seen` and `next` follow it.
+
 ### Your own look
 
 The views carry no style. Each draws semantic markup with `mc-*` classes,
@@ -62,7 +67,7 @@ and says every state as a `data-*` attribute — `data-phase`, `data-status`,
 `<p class="mc-refusal" data-part="…" data-code="…">`. A slot draws what is
 yours: the honor code's words (`honorCode`), a player (`player`), a
 certificate's actions (`actions`, its document's download), a video's upload
-in the editor (`video`), a step of the syllabus (`lesson`, `quiz`), a
+in the editor (`video`), a step of the syllabus (`section`, `lesson`, `quiz`), a
 feature of the coverage (`feature`, a link to where it is described). A design
 system that wants its own components calls the composables instead.
 
