@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.7.0 — unreleased
+## 0.7.0 — 2026-12-22
 
 What an application had to write around the library is the library's: a draft edited part by part, the answers of an open attempt, how far along a learner is, a preview, what a lesson covers feature by feature, the staff's search, and a Vue package that keeps nothing its host answered. The upgrade steps are at the end.
 
