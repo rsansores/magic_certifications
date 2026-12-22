@@ -41,7 +41,7 @@ time = { version = "0.3", default-features = false, features = ["std", "serde", 
 # Folds accents out of the names the public registry is searched by.
 unicode-normalization = "0.1"
 utoipa = { version = "5", optional = true, features = ["time"] }
-validator = { version = "0.20", optional = true, default-features = false }
+validator = { version = "0.21", optional = true, default-features = false }
 
 [dev-dependencies]
 # The key patterns of the OpenAPI schemas, matched by their test.
