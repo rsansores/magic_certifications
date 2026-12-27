@@ -95,6 +95,7 @@ describe('the states a view shows', () => {
     expect(html).toMatch(/data-kind="lesson"/)
     expect(html).toMatch(/data-state="open"/)
     expect(html).toContain('data-resume="true"')
+    expect(html.match(/data-done="true"/g)).toHaveLength(2)
     expect(text(html)).toContain('Best: 50.0')
     expect(text(html)).toContain('2 attempts left')
   })
@@ -600,7 +601,7 @@ describe('the states a view shows', () => {
     expect(html).toContain('class="mc-take"')
     // Before the progress is read, nothing is offered, and nothing said of it.
     const unread = await render(CourseSyllabus, { coursework })
-    expect(unread).not.toMatch(/data-enrolled|mc-take|mc-progress|mc-attempts-left/)
+    expect(unread).not.toMatch(/data-enrolled|data-done|mc-take|mc-progress|mc-attempts-left/)
     const taken = await render(CourseSyllabus, { coursework, progress })
     expect(taken).toContain('data-enrolled="true"')
     expect(text(taken)).toContain('2 of 2 done')

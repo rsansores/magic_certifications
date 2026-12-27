@@ -3,8 +3,9 @@
 // which stay open whatever happens, each with whether it was seen and how
 // long its video lasts; each quiz with its best, its attempts left and
 // whether one can be started or continued; the sections that head them,
-// and the same steps grouped by section; how far along the course is; and
-// the grade as a whole.
+// and the same steps grouped by section; which steps are done, where the
+// learner goes on, and how far along the course is; and the grade as a
+// whole.
 //
 // The progress is given as the application read it: `undefined` while it is
 // not read yet, when nothing can be started; `null` when the learner has no
@@ -35,6 +36,8 @@ export type SyllabusRow =
       lesson: Lesson
       /** Whether the learner has seen it; false before the progress is read. */
       seen: boolean
+      /** Whether the step is done, as the crate counts it: a lesson is once seen. */
+      done: boolean
       /** The whole minutes its video lasts; none when its duration is not said. */
       minutes: number | null
     }
@@ -46,6 +49,8 @@ export type SyllabusRow =
       /** Where the learner stands on it; none before the progress is read, and with no enrollment. */
       progress: QuizProgress | null
       state: QuizState
+      /** Whether the step is done, as the crate counts it: an attempt submitted, whatever its grade; false before the progress is read. */
+      done: boolean
       /** The attempts that may still be submitted: the version's with no enrollment; none before the progress is read. */
       attemptsLeft: number | null
       /** Whether an attempt can be started: one left, none open, the course neither claimed nor failed. With no enrollment, whether the version allows one. */
@@ -95,6 +100,7 @@ export function useSyllabus(
           key: step.key,
           lesson: step,
           seen: seen.has(step.key),
+          done: seen.has(step.key),
           minutes: minutesOf(step.duration),
         }
       const quiz: QuizOutline = {
@@ -111,6 +117,7 @@ export function useSyllabus(
         quiz,
         progress: standing,
         state: stateOf(standing),
+        done: (standing?.attempts ?? 0) > 0,
         attemptsLeft: standing?.attempts_left ?? allowed,
         canStart:
           allowed != null
@@ -132,13 +139,14 @@ export function useSyllabus(
     }
     return out
   })
-  /** The first lesson not seen, or quiz with an attempt to start or continue: where the learner goes on — the first step with no enrollment; none before the progress is read. */
+  /** Where the learner goes on: the first lesson not seen, quiz never submitted that can be started, or quiz with an attempt to continue. A quiz submitted is not gone back to for the attempts it has left: taking it again is the learner's to choose. None before the progress is read, and once nothing is left. */
   const next = computed<SyllabusStep | null>(() =>
     enrolled.value == null
       ? null
       : (rows.value.find(
           (row): row is SyllabusStep =>
-            (row.kind === 'lesson' && !row.seen) || (row.kind === 'quiz' && (row.canStart || row.canResume)),
+            (row.kind === 'lesson' && !row.done) ||
+            (row.kind === 'quiz' && (row.canResume || (row.canStart && !row.done))),
         ) ?? null),
   )
   /** The final grade, with one decimal as the crate gives it: 0 with no enrollment; none before the progress is read. */
