@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+Where a course goes on, and which of its steps are done.
+
+- **`magic_certifications_vue`**, `useSyllabus`: each lesson and each quiz says whether it is **`done`** (new), as the crate counts `Progress::done`: a lesson seen, a quiz with an attempt submitted. The `CourseSyllabus` view marks them with `data-done`.
+- **`next`** no longer goes back to a quiz already submitted because it has attempts left: it is the first lesson not seen, quiz never submitted that can be started, or quiz with an attempt that can be continued (`canResume`), and none once nothing is left, whether or not the course is passed. An application that offered the retry through `next` offers it with the quiz's `canStart`, which is unchanged.
+- The crate: nothing changes but the version, which is the package's. No change to the API, no schema step.
+
 ## 0.7.0 — 2026-12-22
 
 What an application had to write around the library is the library's: a draft edited part by part, the answers of an open attempt, how far along a learner is, a preview, what a lesson covers feature by feature, the staff's search, and a Vue package that keeps nothing its host answered. The upgrade steps are at the end.

@@ -2,9 +2,10 @@
 // The syllabus of a course as its learner takes it: each section's
 // heading; each lesson, to watch, with whether it was seen and how long its
 // video lasts; and each quiz with its best, the attempts left and whether
-// one can be started or continued; where the learner stands as a whole,
-// and how far along. `progress` is left out while it is not read, and null
-// for a learner with no enrollment, who has not started.
+// one can be started or continued; which of them are done (`data-done`);
+// where the learner stands as a whole, and how far along. `progress` is
+// left out while it is not read, and null for a learner with no
+// enrollment, who has not started.
 // Picking a lesson says `watch`, a quiz `take`.
 import type { Coursework, Lesson, Progress, QuizOutline } from '../core/contract/types.js'
 import type { Messages } from '../core/i18n.js'
@@ -58,6 +59,7 @@ const { rows, status, enrolled, done, steps, percent, t, showScore } = useSyllab
         class="mc-step"
         :data-kind="row.kind"
         :data-seen="(row.kind === 'lesson' && row.seen) || undefined"
+        :data-done="(row.kind !== 'section' && row.done) || undefined"
       >
         <template v-if="row.kind === 'section'">
           <slot name="section" :row="row">

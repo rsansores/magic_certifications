@@ -139,7 +139,21 @@ describe('a syllabus in sections', () => {
     expect(unread.rows.value.some((r) => r.kind === 'lesson' && r.seen)).toBe(false)
   })
 
-  it('goes on at the first lesson not seen, or the quiz with an attempt to take', () => {
+  it('says which steps are done: a lesson seen, a quiz with an attempt submitted', () => {
+    const at = (given: Progress | null | undefined) =>
+      run(() => useSyllabus(sectioned, given))
+        .groups.value.flatMap((group) => group.steps)
+        .flatMap((step) => (step.done ? [step.key] : []))
+    // The quiz is done while another attempt of it is open.
+    expect(at(progress as Progress)).toEqual(['welcome', 'basics'])
+    // An attempt open, and none submitted.
+    const begun = { ...progress.quizzes[0]!, attempts: 0, best: null }
+    expect(at({ ...(progress as Progress), quizzes: [begun] })).toEqual(['welcome'])
+    expect(at(null)).toEqual([])
+    expect(at(undefined)).toEqual([])
+  })
+
+  it('goes on at the first lesson not seen, or the quiz not submitted or left open', () => {
     const at = (given: Progress | null | undefined) =>
       run(() => useSyllabus(sectioned, given)).next.value?.key ?? null
     expect(at(progress as Progress)).toBe('hello')
@@ -149,6 +163,29 @@ describe('a syllabus in sections', () => {
     expect(at(undefined)).toBeNull()
     // With no enrollment, at the first step.
     expect(at(null)).toBe('hello')
+    const quizzed = (
+      quiz: Partial<Progress['quizzes'][number]>,
+      status: Progress['status'] = 'in_progress',
+    ) =>
+      at({
+        ...(progress as Progress),
+        seen: ['hello', 'welcome'],
+        quizzes: [{ ...progress.quizzes[0]!, ...quiz }],
+        status,
+      })
+    // Never submitted, whether or not an attempt is open.
+    expect(quizzed({ attempts: 0, attempts_left: 3, best: null, open: null })).toBe('basics')
+    expect(quizzed({ attempts: 0, attempts_left: 3, best: null })).toBe('basics')
+    // Submitted with attempts left, it is not gone back to, though it can be started.
+    expect(quizzed({ open: null })).toBe('reports')
+    expect(quizzed({ open: null }, 'claimable')).toBe('reports')
+    // An attempt left open is gone back to only while the course takes it.
+    expect(quizzed({})).toBe('basics')
+    expect(quizzed({}, 'claimable')).toBe('basics')
+    expect(quizzed({}, 'claimed')).toBe('reports')
+    expect(quizzed({}, 'failed')).toBe('reports')
+    // Nor is one no attempt of can be started.
+    expect(quizzed({ attempts: 0, attempts_left: 3, best: null, open: null }, 'failed')).toBe('reports')
   })
 })
 
