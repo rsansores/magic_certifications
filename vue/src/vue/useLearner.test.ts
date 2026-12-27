@@ -179,6 +179,11 @@ describe('a syllabus in sections', () => {
     // Submitted with attempts left, it is not gone back to, though it can be started.
     expect(quizzed({ open: null })).toBe('reports')
     expect(quizzed({ open: null }, 'claimable')).toBe('reports')
+    // An attempt left open is gone back to only while the course takes it.
+    expect(quizzed({})).toBe('basics')
+    expect(quizzed({}, 'claimable')).toBe('basics')
+    expect(quizzed({}, 'claimed')).toBe('reports')
+    expect(quizzed({}, 'failed')).toBe('reports')
     // Nor is one no attempt of can be started.
     expect(quizzed({ attempts: 0, attempts_left: 3, best: null, open: null }, 'failed')).toBe('reports')
   })

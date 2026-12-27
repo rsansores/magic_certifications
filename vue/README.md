@@ -135,9 +135,13 @@ the progress again; `seen`, `done` and `next` follow it.
 A step is `done` as the crate counts it: a lesson once seen, a quiz once an
 attempt of it is submitted, whatever its grade. `next` is the first step the
 learner has left: a lesson not seen, a quiz never submitted that can be
-started, or one with an attempt open. It never goes back to a quiz already
-submitted because it has attempts left; offer another with the quiz's own
-`canStart`.
+started, or one with an attempt that can be continued (`canResume`). It
+never goes back to a quiz already submitted because it has attempts left;
+offer another with the quiz's own `canStart`.
+
+`next` is none once nothing is left, which does not say the course is
+passed: `status` does. While it is `in_progress` with no `next`, the quizzes
+to take again are those with `canStart`.
 
 ### Your own look
 

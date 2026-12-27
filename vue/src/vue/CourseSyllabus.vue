@@ -3,8 +3,9 @@
 // heading; each lesson, to watch, with whether it was seen and how long its
 // video lasts; and each quiz with its best, the attempts left and whether
 // one can be started or continued; which of them are done (`data-done`);
-// where the learner stands as a whole, and how far along. `progress` is left out while it is not read, and null
-// for a learner with no enrollment, who has not started.
+// where the learner stands as a whole, and how far along. `progress` is
+// left out while it is not read, and null for a learner with no
+// enrollment, who has not started.
 // Picking a lesson says `watch`, a quiz `take`.
 import type { Coursework, Lesson, Progress, QuizOutline } from '../core/contract/types.js'
 import type { Messages } from '../core/i18n.js'
