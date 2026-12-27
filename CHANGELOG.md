@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — 2026-12-27
 
 Where a course goes on, and which of its steps are done.
 
